@@ -75,6 +75,7 @@ bool AWildWolf::CanSee(const AActor* Player) const
 
 void AWildWolf::Disengage()
 {
+    Ailments = {};
     if (!Combat.Engaged) return;
     Combat = Wolves::FCombat(Combat.Stats);
     GetCharacterMovement()->StopMovementImmediately();
@@ -127,11 +128,17 @@ int32 AWildWolf::Update(float Delta, const AActor* Player)
         Disengage();
         return 0;
     }
+    if (Ailments.Remaining[Spells::Stun] > 0)
+    {
+        GetCharacterMovement()->StopMovementImmediately();
+        Combat.Bite = 0;
+        return 0;
+    }
     const FVector Direction = (Goal-Here).GetSafeNormal2D();
     SetActorRotation(Direction.Rotation());
     const int32 Damage = Combat.Tick(Delta,Distance<=Wolves::BiteRange);
     if (Distance>Wolves::BiteRange && Combat.Bite<=0 && Combat.Hit<=0)
-        AddMovementInput(Direction,1,true);
+        AddMovementInput(Direction,1.f-.01f*Ailments.Amount[Spells::Slow],true);
     else GetCharacterMovement()->StopMovementImmediately();
     Animate(Delta);
     return Damage;

@@ -131,6 +131,7 @@ Training::FStats UHeirSave::Effective() const
 
 void UHeirSave::StartKit()
 {
+    FitSpells();
     if (!HasOutfit()) Appearance = 3;
     Items.Reset();
     bTriedEmber = bTriedAsh = bTriedHuman = bTriedElf = false;
@@ -583,7 +584,7 @@ void ACyradilController::QuickDrink()
 void ACyradilController::ToggleInventory()
 {
     if (!Hero || Hero->bCreating || Speaker != INDEX_NONE) return;
-    if (bInventory)
+    if (bInventory || bSpellbook)
     {
         ClosePanels();
         return;
@@ -605,7 +606,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
         + SOverlay::Slot()
         [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(0,0,0,bInventory ? .55f : 0))
+            .BorderBackgroundColor(FLinearColor(0,0,0,(bInventory || bSpellbook) ? .65f : 0))
         ]
         + SOverlay::Slot()[Panel]);
     bShowMouseCursor = true;
@@ -615,6 +616,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
 void ACyradilController::ClosePanels()
 {
     if (!Busy() || Speaker != INDEX_NONE) return;
+    bSpellbook = false;
     bInventory = false;
     OpenBag = INDEX_NONE;
     bShowMouseCursor = false;

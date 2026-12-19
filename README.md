@@ -20,6 +20,30 @@ Each basic attack randomly picks one of five motions for the equipped weapon: li
 
 A new heir starts with the Human outfit and the class's default weapon. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
 
+## Spells and techniques
+
+In the hall or village, press **K** to open the [spellbook](Art/Spells/Spellbook.png). Pick a spell and click a slot or press **1–5** to assign it. Assigning a spell already on your bar swaps the two slots. Close the book with **K** or **Escape**, then press **1–5** to cast. Your five slots and mastery counts are saved separately for each class. Click and Space still perform the basic attack.
+
+Each class starts with three abilities. Another unlocks at levels 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 24, 28, 32, 36, 40 and 45. Select a locked spell to preview its three ranks. Land 10 successful casts to earn rank II and 30 total to earn rank III. Each cast counts once, including a hit on the training dummy or a successful self-cast. Hitting several enemies or dealing damage over time gives no extra mastery.
+
+Each ability has its own icon, windup and impact. The [casting comparison](Art/Spells/Casting.jpg) shows five abilities mid-cast and on release. The class links below show all 20 rank III effects for each class.
+
+| Class | Resource | Examples |
+| --- | --- | --- |
+| [Mage](Art/Spells/Mage.jpg) | Mana | Cinder Tongue, Gravity Well, Death of a Star |
+| [Warrior](Art/Spells/Warrior.jpg) | Stamina | Raking Cut, Shin Sweep, Iron Tortoise |
+| [Priest](Art/Spells/Priest.jpg) | Mana | Prayer of Dawn, Veil of Faith, Final Judgment |
+| [Assassin](Art/Spells/Assassin.jpg) | Stamina | Find the Seam, Fan of Razors, Twist the Knife |
+| [Archer](Art/Spells/Archer.jpg) | Stamina | Snap Shot, Pinning Shot, Firepot Arrow |
+
+Each resource starts at 100. Regeneration begins one second after casting at 8 mana or 11 stamina per second. Each ability has its own cooldown even if moved to another slot. A cast needs a target in reach unless it affects only the caster. Damage scales with the equipped basic attack. The book displays damage, reach, status effects, costs and cooldowns. [See the five classes in combat](Art/Spells/Combat.jpg).
+
+The game blends the weapon clips with the torso, hand and aim poses in [SpellMotion.h](Source/Cyradil/SpellMotion.h). The same spell always starts from the same clip. The effects in [SpellEffects.cpp](Source/Cyradil/SpellEffects.cpp) follow the cast and recovery timers. [Compare the previous and current effects](Art/Spells/ShaderComparison.jpg).
+
+The [spell surface shader](Tools/spell.usf) animates the facets and edges as a cast lands. A [second shader](Tools/spell_light.usf) adds soft light, sparks and trails. Both fade at intersections with the scene. The Mac build runs [the material generator](Tools/spell.py) when either shader changes or a material is missing.
+
+The spell gallery test saves two views per ability in `Saved/Screenshots/MacEditor`. Files starting with `Vfx1_` show windup and `Vfx2_` show impact, numbered in class and spellbook order from 00 to 99.
+
 ## Legendary swords
 
 Legendary swords are rare loot. Each Elite kill has a 3% chance to drop one of the seven, raised by Luck like other drops. Any class can carry one, but only warriors can equip it. Each one swings like the longsword, with the same reach, motions and Strength scaling. Every sword has its own stats, glowing runes, a light that follows the blade and a matching hit flash.
@@ -144,13 +168,15 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Scroll | Zoom |
 | Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
 | R | Draw or stow your weapon without attacking |
+| K | Open or close your class spellbook |
+| 1–5 | Cast a spell, or assign the selected spell while the book is open |
 | E | Inspect the mission board, open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
-| Escape | Close the inventory or a loot bag, or leave a conversation early |
+| Escape | Close the spellbook, inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
-Staff and scepter attacks cost 12 mana. Bow, sword and dirk attacks cost 8 stamina. Sprinting drains 15 stamina per second. At zero stamina you walk until you recover 20. Both pools hold 100 and start regenerating 0.65 seconds after use, at 10 mana and 20 stamina per second. The four spell icons are placeholders.
+Staff and scepter attacks cost 12 mana. Bow, sword and dirk attacks cost 8 stamina. Sprinting drains 15 stamina per second. At zero stamina you walk until you recover 20. After a basic attack or sprint, the spent resource starts recovering after 0.65 seconds at 10 mana or 20 stamina per second. Spells draw from the same pools and use the recovery rates listed above. The five numbered slots show your equipped spells, cooldowns and level requirements.
 
 Press **R** to keep your weapon drawn while exploring and fighting. Press **R** again to put it away. Attacking with a stowed weapon draws it automatically for 1.6 seconds after your last attack. Attacks without a target use the same recovery time and deal no damage.
 
@@ -306,7 +332,7 @@ Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to 
 
 [Creator](Art/Ash/Creator.png) · [Equipment](Art/Ash/Equipment.png) · [Fitting pose](Art/Ash/AshFitting.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Cloaks in game](Art/Ash/CapesInGame.png) · [Blender model](Art/Ash/Ash.blend)
 
-Ash uses the supplied Meshy T-pose FBX with its 4K base color texture. The 17-bone rig has 13,117 triangles after cutting and closing the equipment seams. The creator and gameplay use the same head, body and hands. Cyradil’s movement, combat and weapon targets drive the rig. The FBX running animation is excluded. The collar belongs to the tunic. Each gear section has independent vertices, so changing cloaks leaves the hair and tail intact.
+Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 triangles and no texture coordinates. The fitting script transfers the UVs and 4K base color from the matching textured remesh. The finished Blender model has 438,430 triangles and keeps both original arms and hands. The creator and gameplay use the same 17-bone rig and Cyradil’s movement, combat and weapon targets. The collar belongs to the coat. The coat, gloves, boots and cape have independent vertices, so gear changes keep the hair, horns and tail intact.
 
 #### Ember
 
@@ -327,14 +353,14 @@ script="import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py"
 Tools/mac.sh play -CyradilSmoke "-$heir" -unattended
 ```
 
-Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, extract the supplied T-pose Running ZIP and set `ASH_FBX` to its FBX path. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
+Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, set `ASH_HIGH` to `Meshy_AI_Male_Voxel_Elf_T_Pose_20261219_generate.fbx` and `ASH_TEXTURED` to the FBX extracted from `Meshy_AI_Male_Voxel_Elf_T_Pose_Remeshed_20261219_texture_remesh_tri_fbx.zip`. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
 
 ```sh
-blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_FBX"
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_HIGH" "$ASH_TEXTURED"
 blender -b -Y "$EMBER_BLEND" --python-exit-code 1 -P Art/Ember/create.py
 ```
 
-Append `--neutral` for Ash or `-- --neutral` for Ember to write a gameplay pose to `.artifacts/meshy` instead.
+For a gameplay pose in `.artifacts/meshy`, append `--neutral` for Ash or `-- --neutral` for Ember.
 
 ### Character motion
 
@@ -391,6 +417,10 @@ The sheet is saved as `Art/gear/head.png`, one tier per row. Add `--focus 12` to
 Tools/mac.sh editor
 Tools/mac.sh play -CyradilSmoke -unattended
 Tools/mac.sh play -CyradilSmoke -CyradilWolves -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilSpells -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilSpells -CyradilSpellGallery -unattended -benchmark -fps=30
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/spells.cpp -o /tmp/cyradil-spells
+/tmp/cyradil-spells
 Tools/mac.sh package
 python3 Tests/art.py
 python3 Tests/goblins.py

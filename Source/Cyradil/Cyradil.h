@@ -6,7 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SaveGame.h"
 #include "Training.h"
-#include "Resources.h"
+#include "Spells.h"
 #include "GoblinCombat.h"
 #include "GoblinModel.h"
 #include "Loot.h"
@@ -118,6 +118,12 @@ public:
         return {Job,Hood,Cloak,Coat,Gloves,Boots,Held,Effective()};
     }
 
+    UPROPERTY() TArray<int32> SpellCasts;
+    UPROPERTY() TArray<int32> SpellSlots;
+    int32 CastCount(int32 Id) const { return SpellCasts[Job*Spells::Count+Id]; }
+    int32 BoundSpell(int32 Key) const { return SpellSlots[Job*Spells::Slots+Key]; }
+    void FitSpells();
+    void BindSpell(int32 Key, int32 Id);
     void Validate();
     /** Replaces the inventory with the new-heir kit: the class's default weapon and plain torso, hands and feet. */
     void StartKit();
@@ -163,15 +169,15 @@ public:
     void InitAttackEffects(USceneComponent* Root);
     void ToggleWeapon();
     void DrawWeapon(int32 Variant);
-    void StartAttack(const Training::FSkill& Skill);
+    void StartAttack(const Training::FSkill& Skill, int32 SpellIndex = INDEX_NONE);
     void AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill,
-                       FVector AimPoint = FVector::ZeroVector);
+                       FVector AimPoint = FVector::ZeroVector, int32 SpellIndex = INDEX_NONE);
     FVector WeaponPoint() const;
     FVector Sole(int32 Leg) const
     {
         return Feet[Leg]->GetComponentTransform().TransformPosition(FVector(0,0,-11));
     }
-    void Animate(float Delta, float AttackPhase);
+    void Animate(float Delta, float AttackPhase, int32 SpellIndex = INDEX_NONE);
     bool IsWeaponStowed() const;
     /** Plays a short hit reaction over the current motion. */
     void Flinch();
@@ -261,7 +267,6 @@ public:
 private:
     UPROPERTY() TObjectPtr<UHeirSave> Look;
     UPROPERTY() TObjectPtr<UHeirSave> PreviousHeir;
-    Training::FResources Resources;
     bool bNewDraft = false;
     bool bConfirmReplacement = false;
     bool bCloseup = false;
@@ -282,6 +287,7 @@ private:
         FGoblinModel Model;
         USphereComponent* Body = nullptr;
         Goblin::FFighter Fighter;
+        Spells::FStatus Ailments;
         FString Name;
         FVector Home;
         float Phase = 0;
@@ -306,7 +312,7 @@ private:
     int32 OpenBag = INDEX_NONE;
     bool bInventory = false;
     float PotionTime = 0;
-    bool Busy() const { return Speaker != INDEX_NONE || bInventory || OpenBag != INDEX_NONE; }
+    bool Busy() const { return Speaker != INDEX_NONE || bInventory || bSpellbook || OpenBag != INDEX_NONE; }
     void DropLoot(Loot::ESource Source, int32 Level, FVector Where);
     int32 PlaceBag(FVector Where);
     void RemoveBag(int32 Id);
@@ -332,6 +338,29 @@ private:
     void ShowPanel(TSharedRef<SWidget> Panel);
     TSharedRef<SWidget> Inventory();
     TSharedRef<SWidget> LootWindow();
+    bool bSpellbook = false;
+    int32 SelectedSpell = 0;
+    int32 Casting = INDEX_NONE;
+    int32 CastRank = 0;
+    Spells::FResources Resources;
+    Spells::FStatus Boons;
+    Spells::FStatus DummyEffects;
+    Training::FSkill CastSkill{};
+    FVector SpellPoint = FVector::ZeroVector;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> SpellMesh;
+    void ToggleSpellbook();
+    void PrepareSpell(int32 Key);
+    void CastSlot(int32 Key);
+    void ResolveSpell();
+    void TickSpells(float Delta);
+    void ResetSpells();
+    void RenderSpell();
+    void DamageWolf(AWildWolf* Wolf, int32 Damage);
+    void DamageGoblin(int32 Id, int32 Damage);
+    void DamageDummy(int32 Damage);
+    void SmokeSpells(float Delta);
+    TSharedRef<SWidget> Spellbook();
+    TSharedRef<SWidget> Hotbar();
     int32 AttackId = INDEX_NONE;
     float NoticeTime = 0;
     FString Notice;

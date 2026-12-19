@@ -15,6 +15,7 @@ ACyradilController::FHallGoblin::FHallGoblin(Goblin::EKind Kind, const TCHAR* La
 
 void ACyradilController::FHallGoblin::Reset(bool Reroll)
 {
+    Ailments = {};
     const auto Kind = Fighter.Kind;
     const int32 Level = Reroll ? FMath::RandRange(Goblin::Minimum(Kind), Goblin::Maximum(Kind)) : Fighter.Attributes.Level;
     Fighter = Goblin::FFighter(Kind,Level);
@@ -86,7 +87,13 @@ void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
         Target.Flash = 0;
         return;
     }
-    const int32 Reward = Enemy.Fighter.Hit(Skill.Damage);
+    DamageGoblin(Id,Skill.Damage*(100+Enemy.Ailments.Amount[Spells::Mark])/100);
+}
+
+void ACyradilController::DamageGoblin(int32 Id, int32 Damage)
+{
+    auto& Enemy = Goblins[Id];
+    const int32 Reward = Enemy.Fighter.Hit(Damage);
     if (!Reward) return;
     Enemy.Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     DropLoot(Enemy.Fighter.Kind == Goblin::EKind::Knuckle ? Loot::ESource::EliteGoblin : Loot::ESource::Goblin,
@@ -98,7 +105,7 @@ void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
     if (Look->Level != Previous)
     {
         Notice += FString::Printf(TEXT("    Level %d reached"),Look->Level);
-        SetOverlay(Hud());
+        if (!Busy()) SetOverlay(Hud());
     }
     if (!UGameplayStatics::SaveGameToSlot(Look,Slot,0)) Notice += TEXT("    Save failed");
     NoticeTime = 3;
@@ -136,6 +143,12 @@ void ACyradilController::TickGoblins(float Delta)
             continue;
         }
         if (!InHall) continue;
+        if (Enemy.Ailments.Remaining[Spells::Stun] > 0)
+        {
+            State.Swing = 0;
+            Model.Pose(EGoblinMotion::Hit,6);
+            continue;
+        }
         const FVector Gap = Here-Enemy.Position();
         const double Distance = Gap.Size2D();
         const auto Direction = Gap.GetSafeNormal2D();
@@ -146,7 +159,7 @@ void ACyradilController::TickGoblins(float Delta)
             Model.Pivot->SetWorldRotation((-Direction).Rotation());
             if (Distance > Reach && State.Swing <= 0 && State.Hurt <= 0)
             {
-                const double Speed = State.Kind == Goblin::EKind::Knuckle ? 155 : 205;
+                const double Speed = (State.Kind == Goblin::EKind::Knuckle ? 155 : 205)*(1.-.01*Enemy.Ailments.Amount[Spells::Slow]);
                 const FVector Step = Direction*FMath::Min(Speed*Delta,Distance-StopDistance);
                 const FVector From = Enemy.Body->GetComponentLocation();
                 FHitResult Hit;
@@ -164,7 +177,7 @@ void ACyradilController::TickGoblins(float Delta)
                 }
             }
         }
-        const int32 Damage = State.TickSwing(Delta,InRange && Dying <= 0);
+        const int32 Damage = Boons.Incoming(State.TickSwing(Delta,InRange && Dying <= 0),Enemy.Ailments.Amount[Spells::Weaken]);
         if (Damage)
         {
             Health = FMath::Max(0,Health-Damage);

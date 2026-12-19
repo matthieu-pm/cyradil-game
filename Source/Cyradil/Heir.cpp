@@ -1,6 +1,7 @@
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "HeirMotion.h"
+#include "SpellMotion.h"
 #include "CombatPose.h"
 #include "Camera/CameraTypes.h"
 #include "Components/CapsuleComponent.h"
@@ -23,6 +24,7 @@ void UHeirSave::Validate()
         TriedOutfit() = true;
     }
     Job = FMath::Clamp(Job,0,4);
+    FitSpells();
     Hood = FMath::Clamp(Hood,0,Training::HeadCount-1);
     Cloak = FMath::Clamp(Cloak,0,Training::CapeCount-1);
     Coat = FMath::Clamp(Coat,0,Training::TorsoCount-1);
@@ -302,25 +304,34 @@ void AHeir::ToggleWeapon()
     DrawRemaining = 0;
 }
 
-void AHeir::StartAttack(const Training::FSkill& Skill)
+void AHeir::StartAttack(const Training::FSkill& Skill, int32 SpellIndex)
 {
-    DrawWeapon(FMath::RandHelper(Training::AttackCount));
+    DrawWeapon(SpellIndex == INDEX_NONE ? FMath::RandHelper(Training::AttackCount) :
+        SpellMotion::Moves[SpellIndex/Spells::Count][SpellIndex%Spells::Count].Clip);
     bReleased = false;
     Effect->SetLightColor(FLinearColor::FromSRGBColor(FColor(Skill.Color>>16,Skill.Color>>8,Skill.Color)));
 }
 
-void AHeir::AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill, FVector AimPoint)
+void AHeir::AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill, FVector AimPoint, int32 SpellIndex)
 {
     const bool bCasting = Attack.Impact > 0;
     const bool bHit = Attack.Flash > 0;
     const float Phase = Attack.MotionPhase(Skill,WeaponId);
-    Animate(Delta,Phase);
+    Animate(Delta,Phase,SpellIndex);
+    if (SpellIndex != INDEX_NONE)
+    {
+        Arrow->SetVisibility(false);
+        Bolt->SetVisibility(false);
+        Effect->SetVisibility(bHit || bCasting);
+        if (bCasting || bHit) Effect->SetWorldLocation(bCasting ? WeaponPoint() : AimPoint);
+        return;
+    }
     if (bCasting && !Attack.HasTarget)
         AimPoint = GetActorLocation()+GetActorForwardVector()*Skill.Reach;
     const bool Bow = WeaponKind == Training::Bow;
     const bool Magic = WeaponKind == Training::Staff || WeaponKind == Training::Scepter;
     const bool Flying = Phase >= 1.f;
-    Arrow->SetVisibility(Bow && bCasting && Phase > .28f);
+    Arrow->SetVisibility(Bow && Skill.Damage>0 && bCasting && Phase > .28f);
     Bolt->SetVisibility(Magic && bCasting);
     Effect->SetVisibility(bHit || (bCasting && (Magic || (!Bow && Phase > .65f))));
     if (bCasting)
@@ -480,7 +491,7 @@ FName AttackClip(int32 Weapon, int32 Variant)
 }
 }
 
-void AHeir::Animate(float Delta, float AttackPhase)
+void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
 {
     const auto* Library = FHeirMotion::Get();
     if (!Library || !Hips) return;
@@ -551,10 +562,12 @@ void AHeir::Animate(float Delta, float AttackPhase)
     }
     Pose.Blend(Moving,FMath::SmoothStep(0.f,1.f,Motion));
 
+    const auto* Move = SpellIndex==INDEX_NONE ? nullptr : &SpellMotion::Moves[SpellIndex/Spells::Count][SpellIndex%Spells::Count];
+    const bool DrawingString = !Move || SpellMotion::DrawsBow(*Move);
     Combat::FPose BowPose{};
     if (Bow)
     {
-        BowPose = Combat::BowSample(AttackVariant,AttackPhase);
+        BowPose = Combat::BowSample(AttackVariant,DrawingString ? AttackPhase : 2.f);
         Library->Sample(Clip(TEXT("SwordReady")),Clock,Layer);
         Pose.Blend(Layer,FMath::Clamp(BowPose.Crouch/15.f,0.f,1.f)*DrawAmount*(1-Motion),HeirMask::Legs);
     }
@@ -569,6 +582,12 @@ void AHeir::Animate(float Delta, float AttackPhase)
         const float Weight = FMath::SmoothStep(0.f,.15f,AttackPhase)*(1-FMath::SmoothStep(1.55f,2.f,AttackPhase));
         Pose.Blend(Layer,Weight,HeirMask::Upper);
         Pose.Blend(Layer,Weight*(1-Motion),HeirMask::Legs);
+    }
+    SpellMotion::FGesture Gesture{};
+    if (Move)
+    {
+        Gesture = SpellMotion::Sample(*Move,AttackPhase);
+        SpellMotion::Pose(*Move,Gesture,Pose,BowPose,Bow);
     }
     if (FlinchTime >= 0)
     {
@@ -633,13 +652,26 @@ void AHeir::Animate(float Delta, float AttackPhase)
             Reach(1,BowPose.Grip,DrawAmount);
             Reach(0,BowPose.FreeHand,DrawAmount);
             const FQuat Local = TorsoInModel().GetRotation().Inverse()*BowPose.Weapon.Quaternion();
-            PoseWeapon(AtGrip(WeaponKind,Hand(1),Local.Rotator()),AttackPhase);
+            PoseWeapon(AtGrip(WeaponKind,Hand(1),Local.Rotator()),DrawingString ? AttackPhase : 2.f);
         }
         else
         {
+            if (Move && FallTime < 0 && FlinchTime < 0)
+                Reach(0,Gesture.Palm,Gesture.OffHand);
             const FTransform Wrist(R(EHeirPart::Hand1),Palm);
             const FTransform Grip(Library->Grip,-Library->Grip.RotateVector(FVector(-5,0,0)));
-            PoseWeapon(Grip*Wrist*Forearms[1]->GetRelativeTransform()*Arms[1]->GetRelativeTransform(),AttackPhase);
+            FTransform Ready = Grip*Wrist*Forearms[1]->GetRelativeTransform()*Arms[1]->GetRelativeTransform();
+            FVector HandGoal, StaffAxis;
+            const bool Focus = WeaponKind == Training::Staff || WeaponKind == Training::Scepter;
+            if (Focus && Move && FallTime < 0 && FlinchTime < 0 && SpellMotion::StaffPose(*Move,Gesture,HandGoal,StaffAxis))
+            {
+                Reach(1,HandGoal,Gesture.Weight);
+                const FVector LocalAxis = TorsoInModel().InverseTransformVectorNoScale(StaffAxis).GetSafeNormal();
+                const auto Rotation = FQuat::FindBetweenNormals(FVector::UpVector,LocalAxis);
+                const auto Angles = FQuat::Slerp(Ready.GetRotation(),Rotation,Gesture.Weight);
+                Ready = AtGrip(WeaponKind,Hand(1),Angles.Rotator());
+            }
+            PoseWeapon(Ready,AttackPhase);
         }
     }
     if (OutfitMesh) PoseOutfit(bOutfitPortrait && bCreating && Weapon && !Drawing && DrawAmount == 0);

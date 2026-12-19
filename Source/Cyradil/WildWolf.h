@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "WolfCombat.h"
+#include "Spells.h"
 #include "WildWolf.generated.h"
 
 struct FVoxelMotion;
@@ -20,6 +21,7 @@ public:
     int32 Strike(int32 Damage);
     bool CanSee(const AActor* Player) const;
 
+    Spells::FStatus Ailments;
     Wolves::ERank Rank = Wolves::ERank::Base;
     Wolves::FCombat Combat{Wolves::Stats(Wolves::ERank::Base,1)};
 

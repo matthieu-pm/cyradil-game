@@ -8,11 +8,250 @@
 #include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Widgets/Input/SButton.h"
 #include "Components/PoseableMeshComponent.h"
 
+void ACyradilController::SmokeSpells(float Delta)
+{
+    SmokeTime += Delta;
+    if (SmokeStep>=11 && FParse::Param(FCommandLine::Get(),TEXT("CyradilSpellGallery")))
+    {
+        const int32 Index = (SmokeStep-11)/3;
+        const int32 Job = Index/Spells::Count;
+        const int32 Id = Index%Spells::Count;
+        const int32 Phase = (SmokeStep-11)%3;
+        if (Job==Spells::Classes)
+        {
+            UGameplayStatics::DeleteGameInSlot(Slot,0);
+            UE_LOG(LogTemp,Display,TEXT("CYRADIL SPELL GALLERY PASS"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (Phase==0)
+        {
+            if (SmokeTime<.42f) return;
+            ResetSpells();
+            Resources = {};
+            Target = {};
+            Health = 30;
+            if (Id==0)
+            {
+                Look->ChangeClass(Job);
+                Look->Outfit(Loot::Weapon,Training::ClassWeapons[Job][0]);
+                Hero->Dress(*Look);
+            }
+            const auto& R = Spells::Book[Job][Id].Ranks[2];
+            Hero->Distance = 930;
+            Hero->SetActorLocation(FVector(R.Shape==Spells::Self ? -80 : 130-FMath::Min(330,R.Reach-25),320,103));
+            Look->BindSpell(0,Id);
+            SetOverlay(Hud());
+            CastSlot(0);
+            checkf(Casting==Id,TEXT("Gallery cast %d failed"),Index);
+            SmokeTime = 0;
+        }
+        else
+        {
+            if (SmokeTime<(Phase==1 ? CastSkill.Delay*.57f : CastSkill.Delay+.13f)) return;
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Vfx%d_%02d.png"),Phase,Index),true,false);
+            if (Phase==2) SmokeTime = 0;
+        }
+        ++SmokeStep;
+        return;
+    }
+    if (SmokeStep>=11)
+    {
+        const int32 Job = (SmokeStep-11)/4;
+        const int32 Phase = (SmokeStep-11)%4;
+        if (Job==Spells::Classes)
+        {
+            UGameplayStatics::DeleteGameInSlot(Slot,0);
+            UE_LOG(LogTemp,Display,TEXT("CYRADIL SPELLS PASS"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (SmokeTime<(Phase==3 ? CastSkill.Delay+.17f : .7f)) return;
+        SmokeTime = 0;
+        ++SmokeStep;
+        if (Phase==0)
+        {
+            Target = {};
+            ResetSpells();
+            Resources = {};
+            Look->ChangeClass(Job);
+            Look->Outfit(Loot::Weapon,Training::ClassWeapons[Job][0]);
+            Hero->Dress(*Look);
+            Hero->SetActorLocation(FVector(Job==1 || Job==3 ? -40 : -180,320,103));
+            Hero->Distance = 880;
+            SelectedSpell = Job==0 ? 0 : Job==2 ? 11 : 1;
+            Look->BindSpell(0,SelectedSpell);
+            ToggleSpellbook();
+        }
+        if (Phase==1) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("SpellBook%d.png"),Job),true,false);
+        if (Phase==2)
+        {
+            ClosePanels();
+            CastSlot(0);
+            check(Casting==SelectedSpell);
+        }
+        if (Phase==3) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("SpellHit%d.png"),Job),true,false);
+        return;
+    }
+    if (SmokeTime < (SmokeStep==0 ? 4.f : SmokeStep==7 ? .41f : .85f)) return;
+    SmokeTime = 0;
+    auto Press = [this](const FKey& Key) {
+        for (auto Event : {IE_Pressed,IE_Released})
+            InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,
+                FInputDeviceId::CreateFromInternalId(0),Key,Event,FPlatformTime::Cycles64()));
+    };
+    switch (SmokeStep++)
+    {
+    case 0:
+        Look = NewObject<UHeirSave>(this);
+        Look->Appearance = 2;
+        Look->Job = Training::Mage;
+        Look->StartKit();
+        Look->RestoreOutfit();
+        Look->SpellSlots.Reset();
+        Look->Validate();
+        Look->BindSpell(0,19);
+        check(Look->BoundSpell(0)==0);
+        Hero->Dress(*Look);
+        EnterHall();
+        Hero->Distance = 700;
+        Hero->SetActorLocation(FVector(-40,300,103));
+        Press(EKeys::K);
+        break;
+    case 1:
+        check(bSpellbook && Busy());
+        FScreenshotRequest::RequestScreenshot(TEXT("Spellbook.png"),true,false);
+        break;
+    case 2:
+        Look->Level = 50;
+        SelectedSpell = 0;
+        Look->SpellCasts[0] = 9;
+        Press(EKeys::Two);
+        break;
+    case 3:
+        check(Look->BoundSpell(1)==0 && Look->BoundSpell(0)==1);
+        FScreenshotRequest::RequestScreenshot(TEXT("SpellMastery.png"),true,false);
+        break;
+    case 4:
+        Press(EKeys::K);
+        break;
+    case 5:
+        check(!Busy());
+        FScreenshotRequest::RequestScreenshot(TEXT("SpellBar.png"),true,false);
+        break;
+    case 6:
+        Press(EKeys::Two);
+        break;
+    case 7:
+        check(Casting==0 && Target.Health<100 && Resources.Mana<100 && Look->CastCount(0)==10);
+        FScreenshotRequest::RequestScreenshot(TEXT("SpellCast.png"),true,false);
+        break;
+    case 8:
+    {
+        const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Saved && Saved->BoundSpell(1)==0 && Saved->CastCount(0)==10);
+        CastSlot(1);
+        check(Casting==INDEX_NONE && Resources.Cooldown[0][0]>0);
+        TSet<uint32> Effects, SpellMotions;
+        for (int32 Job=0; Job<Spells::Classes; ++Job)
+        {
+            Look->ChangeClass(Job);
+            Look->Outfit(Loot::Weapon,Training::ClassWeapons[Job][0]);
+            Hero->Dress(*Look);
+            if (Job) check(Look->BoundSpell(0)==0 && Look->CastCount(0)==0);
+            for (int32 Id=0; Id<Spells::Count; ++Id)
+            for (int32 Rank=0; Rank<3; ++Rank)
+            {
+                const auto& R = Spells::Book[Job][Id].Ranks[Rank];
+                Target = {};
+                ResetSpells();
+                Resources = {};
+                Health = 30;
+                Hero->SetActorLocation(FVector(30,320,103));
+                Look->BindSpell(0,Id);
+                Look->SpellCasts[Job*Spells::Count+Id] = Spells::Mastery[Rank];
+                CastSlot(0);
+                checkf(Casting==Id && CastRank==Rank,TEXT("Casting %d / %d / %d failed"),Job,Id,Rank);
+                uint32 Signature = 0, MotionHash = 0;
+                for (float Time : {.65f*CastSkill.Delay,CastSkill.Delay+.16f})
+                {
+                    const auto Before = Target;
+                    Target.Advance(Time);
+                    Hero->AnimateAttack(.1f,Target,CastSkill,SpellPoint,Job*Spells::Count+Id);
+                    MotionHash = HashCombineFast(MotionHash,GetTypeHash(Hero->WeaponPoint()));
+                    RenderSpell();
+                    for (int32 Layer : {0,1})
+                    {
+                        const auto* Section = SpellMesh->GetProcMeshSection(Layer);
+                        const auto* Material = SpellMesh->GetMaterial(Layer);
+                        check(Material && Material->GetName()==(Layer ? TEXT("M_SpellLight") : TEXT("M_Spell")));
+                        checkf(SpellMesh->IsVisible() && Section && !Section->ProcVertexBuffer.IsEmpty(),
+                            TEXT("No visual layer %d for %d / %d / %d at %.3f"),Layer,Job,Id,Rank,Time);
+                        for (const auto& Vertex : Section->ProcVertexBuffer)
+                        {
+                            check(!Vertex.Position.ContainsNaN() && !Vertex.UV0.ContainsNaN() &&
+                                  !Vertex.UV1.ContainsNaN() && !Vertex.UV2.ContainsNaN());
+                            check(Vertex.UV2.Y>0 && (Vertex.UV2.X<0)==(Target.Impact>0));
+                            if (!Layer) Signature = HashCombineFast(Signature,GetTypeHash(Vertex.Position));
+                        }
+                    }
+                    Target = Before;
+                }
+                checkf(!Effects.Contains(Signature),TEXT("Duplicate geometry for %d / %d / %d"),Job,Id,Rank);
+                Effects.Add(Signature);
+                if (Rank==1)
+                {
+                    checkf(!SpellMotions.Contains(MotionHash),TEXT("Duplicate weapon path for class %d spell %d"),Job,Id);
+                    SpellMotions.Add(MotionHash);
+                }
+                check(Target.Advance(1));
+                ResolveSpell();
+                check(Look->CastCount(Id)==FMath::Min(30,Spells::Mastery[Rank]+1));
+                if (R.Shape!=Spells::Self) { check(Target.Health<100); }
+                else if (R.Effect==Spells::Mend) { check(Health==30+R.Potency); }
+                else { check(Boons.Amount[R.Effect]==R.Potency); }
+            }
+        }
+        check(Look->BoundSpell(0)==19);
+        Look->ChangeClass(Training::Mage);
+        check(Look->CastCount(0)==30);
+        Target = {};
+        ResetSpells();
+        Resources = {};
+        Look->BindSpell(0,0);
+        Hero->Dress(*Look);
+        Hero->SetActorLocation(Goblins[0].Position()+FVector(-130,0,103));
+        CastSlot(0);
+        check(AttackId==0 && Casting==0);
+        break;
+    }
+    case 9:
+        check(Goblins[0].Fighter.Health<Goblins[0].Fighter.Attributes.Health);
+        Travel(INDEX_NONE);
+        check(Casting==INDEX_NONE && Pack.Num()>0);
+        Hero->SetActorLocation(Pack[0]->GetActorLocation()+FVector(0,-320,80));
+        Resources = {};
+        CastSlot(0);
+        check(WolfTarget==Pack[0] && Casting==0);
+        break;
+    case 10:
+        check(Pack[0]->Combat.Health<Pack[0]->Combat.Stats.Health);
+        Travel(0);
+        break;
+    }
+}
+
 void ACyradilController::Smoke(float Delta)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilSpells")))
+    {
+        SmokeSpells(Delta);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilGuildkeeper")))
     {
         SmokeGuildkeeper(Delta);
