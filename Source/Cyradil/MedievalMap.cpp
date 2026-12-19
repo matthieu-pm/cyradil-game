@@ -536,7 +536,7 @@ void AMedievalMap::Smoke()
         const bool bLeft = Room.Station.Y<Room.Center.Y;
         const bool bBack = Room.Station.X<Room.Center.X+(Room.Level ? 510 : 140);
         const FKey Longitudinal = bBack ? EKeys::S : EKeys::W;
-        const FKey Across = bLeft ? EKeys::A : EKeys::D;
+        const FKey AcrossKey = bLeft ? EKeys::A : EKeys::D;
         const FKey Return = bLeft ? EKeys::D : EKeys::A;
         auto Stop = [&](FKey K) {
             Key(K,IE_Released);
@@ -552,11 +552,11 @@ void AMedievalMap::Smoke()
         else if (Phase==3 && FMath::Abs(Here.X-Room.Station.X)<28)
         {
             Stop(Longitudinal);
-            Key(Across,IE_Pressed);
+            Key(AcrossKey,IE_Pressed);
         }
         else if (Phase==4 && AtStation() && NearbyDoor()==INDEX_NONE)
         {
-            Stop(Across);
+            Stop(AcrossKey);
             Tap(EKeys::E);
         }
         else if (Phase==5 && bActive)

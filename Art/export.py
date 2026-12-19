@@ -80,9 +80,9 @@ def export(scene, folder):
 if __name__ == '__main__':
     art = Path(bpy.path.abspath('//'))
     scene = bpy.context.scene
-    if scene.name in ('Wolves','Medieval'):
+    if scene.name in ('Wolves','Medieval','Japanese'):
         art = art.parent
     folder = art.parent / 'Content/Voxels'
-    if scene.name in ('Wolves','Village','Medieval'):
+    if scene.name in ('Wolves','Village','Medieval','Japanese'):
         folder /= scene.name
     export(scene, folder)

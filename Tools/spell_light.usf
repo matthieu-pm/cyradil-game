@@ -1,0 +1,21 @@
+// Camera-facing glows and motes share the additive pass.
+float2 p = ShapeUV.xy;
+float radius = dot(p,p);
+float halo = saturate(1-radius);
+float3 light = pow(max(Tint.rgb,.001), 1.4);
+float falloff = .58 * halo * halo * halo * halo;
+if (Style.x > 1.5)
+{
+    float head = saturate(.5+.5*p.x);
+    falloff = head * head * saturate(1-abs(p.y));
+    falloff *= falloff;
+}
+else if (Style.x > .5)
+{
+    float diamond = abs(p.x) + abs(p.y);
+    float spark = 1-smoothstep(.13,.21,diamond);
+    float rays = exp2(-38 * min(abs(p.x),abs(p.y))) * halo;
+    light = light * (falloff*1.25 + rays*2.6) + (Tint.rgb+.52)*spark*5;
+    falloff = halo;
+}
+return float4(light, saturate(falloff * Style.y * Phase.y * SoftDepth));

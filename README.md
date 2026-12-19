@@ -20,6 +20,30 @@ Each basic attack randomly picks one of five motions for the equipped weapon: li
 
 A new heir starts with the Human outfit and the class's default weapon. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
 
+## Spells and techniques
+
+In the hall or village, press **K** to open the [spellbook](Art/Spells/Spellbook.png). Pick a spell and click a slot or press **1–5** to assign it. Assigning a spell already on your bar swaps the two slots. Close the book with **K** or **Escape**, then press **1–5** to cast. Your five slots and mastery counts are saved separately for each class. Click and Space still perform the basic attack.
+
+Each class starts with three abilities. Another unlocks at levels 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 24, 28, 32, 36, 40 and 45. Select a locked spell to preview its three ranks. Land 10 successful casts to earn rank II and 30 total to earn rank III. Each cast counts once, including a hit on the training dummy or a successful self-cast. Hitting several enemies or dealing damage over time gives no extra mastery.
+
+Each ability has its own icon, windup and impact. The [casting comparison](Art/Spells/Casting.jpg) shows five abilities mid-cast and on release. The class links below show all 20 rank III effects for each class.
+
+| Class | Resource | Examples |
+| --- | --- | --- |
+| [Mage](Art/Spells/Mage.jpg) | Mana | Cinder Tongue, Gravity Well, Death of a Star |
+| [Warrior](Art/Spells/Warrior.jpg) | Stamina | Raking Cut, Shin Sweep, Iron Tortoise |
+| [Priest](Art/Spells/Priest.jpg) | Mana | Prayer of Dawn, Veil of Faith, Final Judgment |
+| [Assassin](Art/Spells/Assassin.jpg) | Stamina | Find the Seam, Fan of Razors, Twist the Knife |
+| [Archer](Art/Spells/Archer.jpg) | Stamina | Snap Shot, Pinning Shot, Firepot Arrow |
+
+Each resource starts at 100. Regeneration begins one second after casting at 8 mana or 11 stamina per second. Each ability has its own cooldown even if moved to another slot. A cast needs a target in reach unless it affects only the caster. Damage scales with the equipped basic attack. The book displays damage, reach, status effects, costs and cooldowns. [See the five classes in combat](Art/Spells/Combat.jpg).
+
+The game blends the weapon clips with the torso, hand and aim poses in [SpellMotion.h](Source/Cyradil/SpellMotion.h). The same spell always starts from the same clip. The effects in [SpellEffects.cpp](Source/Cyradil/SpellEffects.cpp) follow the cast and recovery timers. [Compare the previous and current effects](Art/Spells/ShaderComparison.jpg).
+
+The [spell surface shader](Tools/spell.usf) animates the facets and edges as a cast lands. A [second shader](Tools/spell_light.usf) adds soft light, sparks and trails. Both fade at intersections with the scene. The Mac build runs [the material generator](Tools/spell.py) when either shader changes or a material is missing.
+
+The spell gallery test saves two views per ability in `Saved/Screenshots/MacEditor`. Files starting with `Vfx1_` show windup and `Vfx2_` show impact, numbered in class and spellbook order from 00 to 99.
+
 ## Legendary swords
 
 Legendary swords are rare loot. Each Elite kill has a 3% chance to drop one of the seven, raised by Luck like other drops. Any class can carry one, but only warriors can equip it. Each one swings like the longsword, with the same reach, motions and Strength scaling. Every sword has its own stats, glowing runes, a light that follows the blade and a matching hit flash.
@@ -102,13 +126,15 @@ Saves made before the inventory existed keep their look. Each piece the heir was
 
 ## Briarwell
 
-From the guild hall, follow the carpet north to the double doors and press **E**. Outside, the hall stands at the north end of the square. The well marks its center. The ruined market is southwest and the garden is east.
+From the guild hall, follow the carpet north to the double doors and press **E**. Outside, the hall stands at the north end of the square. The covered well marks its center, with benches under the flowering trees. The ruined market is southwest and the garden is east.
 
 Briarwell spans 450 metres east to west and 350 metres north to south. Follow the road east past the garden and cross the stone arch bridge into the apple orchards. The river also has four shallow crossings, two on either side of the bridge. Look for pale stones in the water. Deep water blocks travel. The river flows south, with foam along the banks and ripples and splashes as your boots enter the shallows.
 
 The lanes lead to farmland, wooded hills and 120 level building plots. Step between the teal and gold stakes to see the plot number and dimensions. Sizes range from 10 × 10 to 20 × 16 metres. Construction is reserved for a later version.
 
-All five buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
+All six buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
+
+From the market, pass under the pennants and follow the stone path past the long table to the town hall bell tower. Press **E** beside Mayor Alden on the left of the steps to talk about the Vales. Use **E** at the double doors to explore the council room.
 
 Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation. They gesture as they talk, and you fold your arms and nod at each new line.
 
@@ -144,13 +170,15 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Scroll | Zoom |
 | Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
 | R | Draw or stow your weapon without attacking |
+| K | Open or close your class spellbook |
+| 1–5 | Cast a spell, or assign the selected spell while the book is open |
 | E | Inspect the mission board, open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
-| Escape | Close the inventory or a loot bag, or leave a conversation early |
+| Escape | Close the spellbook, inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
-Staff and scepter attacks cost 12 mana. Bow, sword and dirk attacks cost 8 stamina. Sprinting drains 15 stamina per second. At zero stamina you walk until you recover 20. Both pools hold 100 and start regenerating 0.65 seconds after use, at 10 mana and 20 stamina per second. The four spell icons are placeholders.
+Staff and scepter attacks cost 12 mana. Bow, sword and dirk attacks cost 8 stamina. Sprinting drains 15 stamina per second. At zero stamina you walk until you recover 20. After a basic attack or sprint, the spent resource starts recovering after 0.65 seconds at 10 mana or 20 stamina per second. Spells draw from the same pools and use the recovery rates listed above. The five numbered slots show your equipped spells, cooldowns and level requirements.
 
 Press **R** to keep your weapon drawn while exploring and fighting. Press **R** again to put it away. Attacking with a stowed weapon draws it automatically for 1.6 seconds after your last attack. Attacks without a target use the same recovery time and deal no damage.
 
@@ -169,6 +197,12 @@ Play one of [five seeded dungeons](Art/Dungeon/Themes/README.md) with `Tools/mac
 Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/README.md) with a fresh heir. Use WASD or the arrows to move, Shift to run, the wheel to zoom, E to interact and R to return to the bridge. The preview leaves your save untouched.
 
 [Bridge](Art/Dungeon/Causeway.png) · [Level overview](Art/Dungeon/Overview.png) · [Blender scene](Art/Dungeon/Dungeon.blend)
+
+## Harbor and fleet
+
+[Day](Art/Harbor/Harbor.png) · [Dusk](Art/Harbor/Dusk.png) · [60 models](Art/Harbor/Catalog.png) · [Blender scene](Art/Harbor/Harbor.blend) · [GLB pack](Art/Harbor/Harbor-GLB.zip)
+
+The [harbor kit](Art/Harbor/README.md) includes six boats, a wreck, waterfront buildings, modular docks, market goods and shore vegetation. The assembled port is a static Blender scene. Individual VXM2 meshes live in [Content/Voxels/Harbor](Content/Voxels/Harbor).
 
 ## Medieval map
 
@@ -276,11 +310,13 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 ## Art
 
+[Japanese canal town](Art/Japanese/README.md) includes 56 editable voxel models, Cyradil meshes and a staged waterfront in [daylight](Art/Japanese/Day.png) and [at night](Art/Japanese/Night.png).
+
 [Kingdom & Siege](Art/Kingdom/README.md) contains [283 exhibits](Art/Kingdom/Catalog.png) and 70 animation clips. Run `Tools/mac.sh play -KingdomGallery` to walk the collection. Use Q and E to jump between categories and F to inspect a model.
 
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
-Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The four smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
+Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
 [Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
 
@@ -341,7 +377,7 @@ Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to 
 
 [Creator](Art/Ash/Creator.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Blender model](Art/Ash/Ash.blend)
 
-Ash uses the supplied Meshy T-pose FBX with its 4K base color texture. The 17-bone rig has 13,117 triangles after cutting and closing the equipment seams. The creator and gameplay use the same head, body and hands. Cyradil’s movement, combat and weapon targets drive the rig. The FBX running animation is excluded. The collar belongs to the tunic.
+Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 triangles and no texture coordinates. The fitting script transfers the UVs and 4K base color from the matching textured remesh. The finished Blender model has 438,430 triangles and keeps both original arms and hands. The creator and gameplay use the same 17-bone rig and Cyradil’s movement, combat and weapon targets. The collar belongs to the coat. Equipping items leaves Ash’s original clothing, hair, horns and tail intact.
 
 #### Ember
 
@@ -362,14 +398,14 @@ script="import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py"
 Tools/mac.sh play -CyradilSmoke "-$heir" -unattended
 ```
 
-Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, extract the supplied T-pose Running ZIP and set `ASH_FBX` to its FBX path. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
+Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, set `ASH_HIGH` to `Meshy_AI_Male_Voxel_Elf_T_Pose_20261219_generate.fbx` and `ASH_TEXTURED` to the FBX extracted from `Meshy_AI_Male_Voxel_Elf_T_Pose_Remeshed_20261219_texture_remesh_tri_fbx.zip`. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
 
 ```sh
-blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_FBX"
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_HIGH" "$ASH_TEXTURED"
 blender -b -Y "$EMBER_BLEND" --python-exit-code 1 -P Art/Ember/create.py
 ```
 
-Append `--neutral` for Ash or `-- --neutral` for Ember to write a gameplay pose to `.artifacts/meshy` instead.
+For a gameplay pose in `.artifacts/meshy`, append `--neutral` for Ash or `-- --neutral` for Ember.
 
 ### Character motion
 
@@ -426,6 +462,10 @@ The sheet is saved as `Art/gear/head.png`, one tier per row. Add `--focus 12` to
 Tools/mac.sh editor
 Tools/mac.sh play -CyradilSmoke -unattended
 Tools/mac.sh play -CyradilSmoke -CyradilWolves -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilSpells -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilSpells -CyradilSpellGallery -unattended -benchmark -fps=30
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/spells.cpp -o /tmp/cyradil-spells
+/tmp/cyradil-spells
 Tools/mac.sh package
 python3 Tests/art.py
 python3 Tests/goblins.py

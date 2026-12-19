@@ -1,4 +1,4 @@
-"""Fit the supplied Meshy T-pose FBX to Cyradil's gameplay joints."""
+"""Fit the high-detail Meshy T-pose and its textured remesh to Cyradil's gameplay joints."""
 
 import sys
 from pathlib import Path
@@ -7,40 +7,80 @@ from runpy import run_path
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import barycentric_transform
 
 here = Path(__file__).resolve().parent
 stage = here.parents[1] / '.artifacts/meshy'
 stage.mkdir(parents=True, exist_ok=True)
-source = Path(sys.argv[sys.argv.index('--') + 1]).resolve()
+source, remesh = [Path(p).resolve() for p in sys.argv[sys.argv.index('--') + 1:][:2]]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=str(source), use_anim=False)
 scene = bpy.context.scene
 scene.name = 'Ash'
+body, = [o for o in scene.objects if o.type == 'MESH']
+bpy.context.view_layer.objects.active = body
+mesh = body.data
+body.name = mesh.name = 'Ash'
+assert len(mesh.polygons) == 1688466 and not mesh.uv_layers
+mesh.transform(Matrix.Scale(100, 4))
+modifier = body.modifiers.new('Game mesh', 'DECIMATE')
+modifier.ratio = 408000 / len(mesh.polygons)
+modifier.use_collapse_triangulate = True
+bpy.ops.object.modifier_apply(modifier=modifier.name)
+bpy.ops.mesh.customdata_custom_splitnormals_clear()
+
+bpy.ops.import_scene.fbx(filepath=str(remesh), use_anim=False)
+donor, = [o for o in scene.objects if o.type == 'MESH' and o != body]
+reference = donor.data
+assert len(reference.polygons) == 10000 and reference.uv_layers
+reference.transform(Matrix.Scale(100, 4))
+
+
+def project_uv():
+    coords = [v.co.copy() for v in reference.vertices]
+    uv = reference.uv_layers.active.data
+    triangles = [tuple(f.vertices) for f in reference.polygons]
+    tree = BVHTree.FromPolygons(coords, triangles, all_triangles=True)
+    maps = [tuple(coords[i] for i in tri) + tuple(uv[3*j+k].uv.to_3d() for k in range(3))
+            for j, tri in enumerate(triangles)]
+
+    def project(p):
+        hit, _, index, _ = tree.find_nearest(p)
+        return barycentric_transform(hit, *maps[index]).to_2d()
+
+    target = mesh.uv_layers.new(name='UVMap').data
+    points = [v.co.copy() for v in mesh.vertices]
+    samples = [project(p) for p in points]
+    for f in mesh.polygons:
+        vertices = f.vertices
+        uvs = [samples[i] for i in vertices]
+        # At a UV seam keep all three corners on the chart under the triangle center.
+        if any((uvs[i] - uvs[i-1]).length_squared > .012**2 for i in range(3)):
+            _, _, index, _ = tree.find_nearest(f.center)
+            uvs = [barycentric_transform(points[i], *maps[index]).to_2d() for i in vertices]
+        for i, t in zip(f.loop_indices, uvs):
+            target[i].uv = t
+
+
+project_uv()
 scene.unit_settings.system = 'METRIC'
 scene.unit_settings.scale_length = 0.01
-body = next(o for o in scene.objects if o.type == 'MESH')
-original = body.find_armature()
-assert original and original.data.bones.get('LeftHand')
-original.data.pose_position = 'REST'
-bpy.context.view_layer.update()
-mesh = body.data
-mesh.transform(Matrix.Translation((0, 6, 0)) @ Matrix.Scale(100, 4) @ body.matrix_world)
-body.modifiers.clear()
-body.vertex_groups.clear()
-body.parent = None
-body.matrix_world = Matrix.Identity(4)
-body.name = mesh.name = 'Ash'
-bpy.data.objects.remove(original, do_unlink=True)
-texture = bpy.data.images['Material_0_baseColor.png']
-texture.name = 'Image_0'
-assert texture.packed_file and texture.size[0] == 4096
-for image in bpy.data.images:
-    if image.packed_file:
-        image.filepath_raw = '//' + image.name
-for node in body.active_material.node_tree.nodes:
-    if node.type == 'TEX_IMAGE' and node.image == texture:
-        body.active_material.node_tree.nodes.active = node
-
+mesh.transform(Matrix.Translation((.03, 5.86, 85)) @ Matrix.Scale(170/190.376, 4))
+texture = bpy.data.images['Image_0']
+assert texture.packed_file and tuple(texture.size) == (4096, 4096)
+texture.filepath_raw = '//T_Ash.png'
+mesh.materials.clear()
+material = bpy.data.materials.new('AshBody')
+node = material.node_tree.nodes.new('ShaderNodeTexImage')
+node.location = (-400, 300)
+node.image = texture
+material.node_tree.nodes.active = node
+material.node_tree.links.new(node.outputs['Color'], material.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+mesh.materials.append(material)
+bpy.data.objects.remove(donor, do_unlink=True)
+bpy.context.view_layer.objects.active = body
+bpy.ops.outliner.orphans_purge(do_recursive=True)
 
 def smooth(a, b, z):
     t = min(1, max(0, (z - a) / (b - a)))
@@ -84,7 +124,7 @@ def separate():
         assert len(patch) > 100, name
 
     trace('Head', (0, -16, 140), lambda x, y, z: z > 123.6)
-    trace('Cape', (0, 28, 63), lambda x, y, z: z < 106 and y > 11)
+    trace('Cape', (0, 28, 63), lambda x, y, z: z < 106 and y > (max(5.5, 11 - .66 * max(0, abs(x) - 8)) if z > 75 else 10))
     trace('Tail', (38, 11, 53), lambda x, y, z: x > 10 and (x > 26 or z < 60 or (y > 9 and z < 68)))
     for sign, side in [(-1, '0'), (1, '1')]:
         trace(
@@ -125,12 +165,31 @@ def separate():
     bmesh.ops.split_edges(bm, edges=seams)
     groups = {v: labels[v.link_faces[0]] for v in bm.verts}
     rim = [e for e in bm.edges if e.is_boundary]
-    caps = bmesh.ops.holes_fill(bm, edges=rim, sides=0)['faces']
-    for f in caps:
-        f.material_index = next(g.material_index for e in f.edges for g in e.link_faces if g in labels)
+    # Follow the winding of each cut, including nonplanar loops around the armholes.
+    border = {}
+    for edge in rim:
+        loop = edge.link_loops[0]
+        border[loop.link_loop_next.vert] = loop.vert
+    assert len(border) == len(rim)
+    caps = {}
+    while border:
+        start = next(iter(border))
+        ring = [start]
+        while (v := border.pop(ring[-1])) != start:
+            ring.append(v)
+        slot = start.link_faces[0].material_index
+        center = sum((v.co for v in ring), Vector()) / len(ring)
+        inset = [bm.verts.new(v.co.lerp(center, 0.045)) for v in ring]
+        for i, v in enumerate(inset):
+            groups[v] = groups[start]
+            caps[bm.faces.new((ring[i - 1], ring[i], v, inset[i - 1]))] = slot
+        caps[bm.faces.new(inset)] = slot
+    for f, slot in caps.items():
+        f.material_index = slot
         for loop in f.loops:
-            loop[uv].uv = lining if f.material_index == 4 else dark
-    bmesh.ops.triangulate(bm, faces=caps)
+            loop[uv].uv = lining if slot == 4 else dark
+    bmesh.ops.triangulate(bm, faces=list(caps))
+    assert all(e.is_manifold for e in bm.edges)
     for v in bm.verts:
         x, y, z = v.co
         if groups[v] == 'Cape':

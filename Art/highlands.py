@@ -87,6 +87,8 @@ def layout():
             region = np.s_[Y+b-d//2-1:Y+b+d//2+2,X+a-w//2-1:X+a+w//2+2]
             fixed[region] = z[region].min()
             z[region] = fixed[region]
+    # Carry the flat village floor through the steps to the edge of the southern plot.
+    z[(x>=-22)&(x<=2)&(y>=-23)&(y<-20)] = 0
     z -= np.clip((7-bank)*.415,0,1.66)
     for c in crossings:
         if c!=7:
@@ -316,7 +318,7 @@ def plants():
     instances('Scree')
 
 
-def countryside():
+def countryside(market_path):
     wooded = np.zeros(heights.shape,dtype=bool)
     occupied = np.zeros_like(wooded)
     for a,b,w,d in plots:
@@ -381,11 +383,13 @@ def countryside():
             kind='Flowers'
         else:
             kind='Grass'
+        if -24<y<-17 and market_path(x*100,y*100)<30:
+            continue
         scatter(kind,x,y)
     plants()
 
 
-def build(beam,lantern):
+def build(beam,lantern,market_path):
     global heights, roads
     random.seed(5168)
     heights, roads = layout()
@@ -393,5 +397,5 @@ def build(beam,lantern):
     brook()
     bridge(beam,lantern)
     survey()
-    countryside()
+    countryside(market_path)
     print(f'{len(plots)} plots, {heights.max()/100:.1f}m high, {len(groups["Trunk"])} trees')

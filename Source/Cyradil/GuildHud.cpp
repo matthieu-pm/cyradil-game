@@ -1,5 +1,6 @@
 #include "Cyradil.h"
 #include "GuildLayout.h"
+#include "SpellIcon.h"
 #include "WildWolf.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
@@ -17,8 +18,8 @@ public:
         Player = Owner;
         SetVisibility(EVisibility::HitTestInvisible);
         ForceVolatile(true);
-        for (const TCHAR* Name : {TEXT("heart"),TEXT("mana"),TEXT("stamina"),TEXT("book"),TEXT("ember"),
-            TEXT("frost"),TEXT("blink"),TEXT("mend"),TEXT("potion"),TEXT("bag"),TEXT("wing"),TEXT("wingR")})
+        for (const TCHAR* Name : {TEXT("heart"),TEXT("mana"),TEXT("stamina"),TEXT("book"),
+            TEXT("potion"),TEXT("bag"),TEXT("wing"),TEXT("wingR")})
             Art.Add(Name,GuildArt::Icon(Name));
         Art.Add(TEXT("weapon"),GuildArt::Weapon(Owner->Look->Held));
         Art.Add(TEXT("portrait"),GuildArt::Icon(TEXT("SK_")+Owner->Look->OutfitModel()));
@@ -167,9 +168,9 @@ public:
             Label(P->Line==2?TEXT("E   Say goodbye"):TEXT("E   Continue      Esc   Leave"),CX,H-52,14,Gold);
             return Layer;
         }
-        Frame(CX-193,Dock,386,68,Brass,Color(0x543036));
-        Image(TEXT("wing"),CX-222,Dock+19,40,20);
-        Image(TEXT("wingR"),CX+182,Dock+19,40,20);
+        Frame(CX-247,Dock,494,68,Brass,Color(0x543036));
+        Image(TEXT("wing"),CX-276,Dock+19,40,20);
+        Image(TEXT("wingR"),CX+236,Dock+19,40,20);
         auto Tile = [&](float X,const TCHAR* Id,const TCHAR* Key,float Side,FLinearColor Tint) {
             const float Y = Dock+32-Side/2;
             Frame(X,Y,Side,Side+3,Gold,Tint);
@@ -179,18 +180,38 @@ public:
             Box(X+Side/2-Half+1,Y+Side-6,Half*2-2,14,Edge);
             Label(Key,X+Side/2,Y+Side,11,Gold);
         };
-        Tile(CX-184,TEXT("book"),TEXT("C"),42,Face);
-        Tile(CX-135,TEXT("weapon"),TEXT("Space"),49,Color(0x273440));
-        Tile(CX-81,TEXT("ember"),TEXT("1"),49,Color(0x55293b));
-        Tile(CX-27,TEXT("frost"),TEXT("2"),49,Color(0x213858));
-        Tile(CX+27,TEXT("blink"),TEXT("3"),49,Color(0x392753));
-        Tile(CX+81,TEXT("mend"),TEXT("4"),49,Color(0x214341));
-        Tile(CX+140,TEXT("potion"),TEXT("Q"),42,Color(0x502436));
+        Tile(CX-238,TEXT("book"),TEXT("C"),42,Face);
+        Tile(CX-189,TEXT("weapon"),TEXT("Space"),49,Color(0x273440));
+        Tile(CX-135,TEXT("book"),TEXT("K"),49,Face);
+        for (int32 Key=0; Key<Spells::Slots; ++Key)
+        {
+            const float X = CX-81+54*Key;
+            const int32 Id = Heir.BoundSpell(Key);
+            const auto& Spell = Spells::Book[Heir.Job][Id];
+            const auto Tint = Color(Spell.Color);
+            Frame(X,Dock+8,49,52,Gold,FMath::Lerp(Edge,Tint,.18f));
+            const auto Icon = Geo.MakeChild(FVector2f(36,36),FSlateLayoutTransform(FVector2f(X+6,Dock+14)));
+            Layer = SSpellIcon::DrawGlyph(Icon,Out,Layer+1,Spells::Glyphs[Heir.Job][Id],Tint,36);
+            const float Left = P->Resources.Cooldown[Heir.Job][Id];
+            const bool Locked = !Spells::Available(Id,Heir.Level);
+            const float Pool = Spells::Magic(Heir.Job) ? P->Resources.Mana : P->Resources.Stamina;
+            if (Locked || Left>0 || Pool<Spell.Cost())
+            {
+                Box(X+5,Dock+13,39,39,FLinearColor(.01f,.01f,.02f,.72f));
+                const FString Text = Locked ? FString::Printf(TEXT("Lv %d"),Spells::Levels[Id]) :
+                    Left>0 ? FString::FromInt(FMath::CeilToInt(Left)) : FString::FromInt(Spell.Cost());
+                Label(Text,X+24,Dock+30,15,!Locked && Left<=0 ? Red : Paper,36);
+            }
+            Box(X+14,Dock+50,21,16,Gold);
+            Box(X+15,Dock+51,19,14,Edge);
+            Label(FString::FromInt(Key+1),X+24,Dock+57,11,Gold);
+        }
+        Tile(CX+194,TEXT("potion"),TEXT("Q"),42,Color(0x502436));
         Tile(W-68,TEXT("bag"),TEXT("I"),44,Color(0x493037));
-        Label(FString::FromInt(Heir.Count(Loot::Potion,Loot::Minor)+Heir.Count(Loot::Potion,Loot::Greater)),CX+177,Dock+46,13,Paper);
-        if (P->PotionTime>0) Label(FString::FromInt(FMath::CeilToInt(P->PotionTime)),CX+161,Dock+28,17,Paper);
+        Label(FString::FromInt(Heir.Count(Loot::Potion,Loot::Minor)+Heir.Count(Loot::Potion,Loot::Greater)),CX+231,Dock+46,13,Paper);
+        if (P->PotionTime>0) Label(FString::FromInt(FMath::CeilToInt(P->PotionTime)),CX+215,Dock+28,17,Paper);
         if (P->Target.Recovery>0 || !P->Resources.Ready(Heir.Held))
-            Box(CX-130,Dock+12,39,36,FLinearColor(.01f,.01f,.02f,.58f));
+            Box(CX-184,Dock+12,39,36,FLinearColor(.01f,.01f,.02f,.58f));
         const int32 Bag = P->NearbyBag(), Person = P->NearbyVillager(), Door = P->NearbyDoor();
         FString Message = P->Prompt();
         FVector2D Pos(CX,Dock-31);
