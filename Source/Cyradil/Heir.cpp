@@ -169,7 +169,10 @@ void AHeir::Dress(const UHeirSave& Look)
     }
     WeaponId = Look.Held;
     WeaponKind = Training::Form(WeaponId);
-    DrawRemaining = DrawAmount = 0;
+    if (bCreating) bKeepDrawn = false;
+    bSunstrike = Look.Job == Training::Priest;
+    DrawRemaining = 0;
+    DrawAmount = bKeepDrawn ? 1.f : 0.f;
     StowedPose = CarryPose(Look);
     const FString Id = FString::FromInt(WeaponId);
     Weapon = Voxel::Add(Torso,TEXT("Weapon")+Id);
@@ -196,6 +199,79 @@ void AHeir::Dress(const UHeirSave& Look)
     // Legendary swords ride bare on the back.
     if ((WeaponKind == Training::Longsword || WeaponKind == Training::Dirk) && !Training::IsLegendary(WeaponId))
         Voxel::Add(Torso,TEXT("Scabbard")+Id)->SetRelativeTransform(StowedPose);
+}
+
+void AHeir::InitAttackEffects(USceneComponent* Root)
+{
+    Bolt = Voxel::Add(Root,TEXT("Spell"));
+    Arrow = Voxel::Add(Root,TEXT("Arrow"));
+    Arrow->SetVisibility(false);
+    Bolt->SetVisibility(false);
+    Effect = NewObject<UPointLightComponent>(Root->GetOwner());
+    Effect->SetupAttachment(Root);
+    Effect->SetAttenuationRadius(210);
+    Effect->SetIntensity(3600);
+    Effect->SetCastShadows(false);
+    Effect->SetVisibility(false);
+    Effect->RegisterComponent();
+}
+
+void AHeir::ToggleWeapon()
+{
+    bKeepDrawn = !bKeepDrawn && DrawRemaining <= 0;
+    DrawRemaining = 0;
+}
+
+void AHeir::StartAttack(const Training::FSkill& Skill)
+{
+    DrawWeapon(FMath::RandHelper(Training::AttackCount));
+    bReleased = false;
+    Effect->SetLightColor(FLinearColor::FromSRGBColor(FColor(Skill.Color>>16,Skill.Color>>8,Skill.Color)));
+}
+
+void AHeir::AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill, FVector AimPoint)
+{
+    const bool bCasting = Attack.Impact > 0;
+    const bool bHit = Attack.Flash > 0;
+    const float Phase = Attack.MotionPhase(Skill,WeaponId);
+    Animate(Delta,Phase);
+    if (bCasting && !Attack.HasTarget)
+        AimPoint = GetActorLocation()+GetActorForwardVector()*Skill.Reach;
+    const bool Bow = WeaponKind == Training::Bow;
+    const bool Magic = WeaponKind == Training::Staff || WeaponKind == Training::Scepter;
+    const bool Flying = Phase >= 1.f;
+    Arrow->SetVisibility(Bow && bCasting && Phase > .28f);
+    Bolt->SetVisibility(Magic && bCasting);
+    Effect->SetVisibility(bHit || (bCasting && (Magic || (!Bow && Phase > .65f))));
+    if (bCasting)
+    {
+        const FVector Tip = WeaponPoint();
+        if (!bReleased)
+        {
+            Origin = Tip;
+            bReleased = Flying;
+        }
+        const float Travel = FMath::Clamp(1.f-Attack.Impact/(.32f*Skill.Delay),0.f,1.f);
+        FVector Point = Tip;
+        if (Bow)
+        {
+            const FRotator Aim = (AimPoint-Origin).Rotation();
+            Point = FMath::Lerp(Origin,AimPoint-Aim.Vector()*69,Travel);
+            Arrow->SetWorldLocationAndRotation(Point,Aim);
+        }
+        else if (Magic)
+        {
+            if (Flying)
+            {
+                const FVector Start = bSunstrike ? AimPoint+FVector(0,0,350) : Origin;
+                Point = FMath::Lerp(Start,AimPoint,Travel);
+            }
+            Bolt->SetWorldLocationAndRotation(Point,FRotator(0,Phase*280,0));
+            Bolt->SetWorldScale3D(FVector(FMath::Min(1.f,Phase)*1.3f));
+        }
+        Effect->SetWorldLocation(Point);
+    }
+    else if (bHit) Effect->SetWorldLocation(AimPoint+FVector(-50,0,0));
 }
 
 void AHeir::DrawWeapon(int32 Variant)
@@ -329,7 +405,7 @@ void AHeir::Animate(float Delta, float AttackPhase)
     const auto* Library = FHeirMotion::Get();
     if (!Library || !Hips) return;
     auto Clip = [Library](const TCHAR* Name) { return Library->Find(Name); };
-    const bool Drawing = DrawRemaining > 0;
+    const bool Drawing = bKeepDrawn || DrawRemaining > 0;
     DrawRemaining = FMath::Max(0.f,DrawRemaining-Delta);
     DrawAmount = FMath::Clamp(DrawAmount + Delta*(Drawing ? 12.f : -3.5f),0.f,1.f);
     const bool Bow = WeaponKind == Training::Bow && Weapon;

@@ -53,7 +53,7 @@ Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP
 
 ## Guild hall combat
 
-Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Approach your target and press **Space** or click. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
+Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
 
 Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. Each hit makes you flinch. At zero HP, you collapse for two seconds, then wake at your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
 
@@ -138,14 +138,15 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
-| Click or Space | Attack the nearest goblin or dummy in the hall or the nearest visible wolf outside |
+| Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
+| R | Draw or stow your weapon without attacking |
 | E | Open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
 | Escape | Close the inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
-Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away. While it is drawn you hold a sword or spell stance.
+Press **R** to keep your weapon drawn while exploring and fighting. Press **R** again to put it away. Attacking with a stowed weapon draws it automatically for 1.6 seconds after your last attack. Attacks without a target use the same recovery time and deal no damage.
 
 Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
 
@@ -166,7 +167,9 @@ Follow the prompt to a workstation and press **E** to use it. Press again to rev
 | F | Switch between walking and free flight. Returning to walking takes you back to the heir |
 | M | Enter flight with the entire map in view |
 | E | Enter or leave a room, use furniture, or climb in flight |
-| Q / R | Orbit outdoors on foot. Q descends in flight |
+| Click or Space | Attack straight ahead on foot, indoors or outside |
+| R | Draw or stow your weapon on foot |
+| Q / T | Orbit outdoors on foot. Q descends in flight |
 | Mouse | Hold the right button to look around on foot. In flight, move the mouse to steer |
 | Scroll | Zoom on foot or move along the viewing direction in flight |
 | N / H | Switch between day and night or hide and show controls |
