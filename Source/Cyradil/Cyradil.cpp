@@ -1,6 +1,7 @@
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "GoblinShowcase.h"
+#include "KingdomGallery.h"
 #include "WildWolf.h"
 #include "Components/InputComponent.h"
 #include "Components/PointLightComponent.h"
@@ -23,7 +24,12 @@ ACyradilGameMode::ACyradilGameMode()
 {
     PlayerControllerClass = ACyradilController::StaticClass();
     DefaultPawnClass = nullptr;
-    if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("KingdomGallery")))
+    {
+        PlayerControllerClass = AKingdomGallery::StaticClass();
+        HUDClass = AKingdomHUD::StaticClass();
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase")))
     {
         PlayerControllerClass = AGoblinShowcase::StaticClass();
         HUDClass = AGoblinHUD::StaticClass();

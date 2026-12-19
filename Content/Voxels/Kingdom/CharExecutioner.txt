@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharExecutioner.Arm0
+CharExecutioner.Arm1
+CharExecutioner.Body
+CharExecutioner.Cape
+CharExecutioner.Foot0
+CharExecutioner.Foot1
+CharExecutioner.Hand0
+CharExecutioner.Hand1
+CharExecutioner.Head
+CharExecutioner.Held
+CharExecutioner.Leg0
+CharExecutioner.Leg1
+CharExecutioner.Panel0
+CharExecutioner.Panel1
+CharExecutioner.Shin0
+CharExecutioner.Shin1

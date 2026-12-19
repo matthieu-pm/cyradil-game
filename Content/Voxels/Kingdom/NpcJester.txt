@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+NpcJester.Arm0
+NpcJester.Arm1
+NpcJester.Body
+NpcJester.Cape
+NpcJester.Foot0
+NpcJester.Foot1
+NpcJester.Hand0
+NpcJester.Hand1
+NpcJester.Head
+NpcJester.Held
+NpcJester.Leg0
+NpcJester.Leg1
+NpcJester.Panel0
+NpcJester.Panel1
+NpcJester.Shin0
+NpcJester.Shin1

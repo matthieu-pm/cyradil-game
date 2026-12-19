@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharRoyalGuard.Arm0
+CharRoyalGuard.Arm1
+CharRoyalGuard.Body
+CharRoyalGuard.Cape
+CharRoyalGuard.Foot0
+CharRoyalGuard.Foot1
+CharRoyalGuard.Hand0
+CharRoyalGuard.Hand1
+CharRoyalGuard.Head
+CharRoyalGuard.Held
+CharRoyalGuard.Leg0
+CharRoyalGuard.Leg1
+CharRoyalGuard.Panel0
+CharRoyalGuard.Panel1
+CharRoyalGuard.Shin0
+CharRoyalGuard.Shin1

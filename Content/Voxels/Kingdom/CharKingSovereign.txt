@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharKingSovereign.Arm0
+CharKingSovereign.Arm1
+CharKingSovereign.Body
+CharKingSovereign.Cape
+CharKingSovereign.Foot0
+CharKingSovereign.Foot1
+CharKingSovereign.Hand0
+CharKingSovereign.Hand1
+CharKingSovereign.Head
+CharKingSovereign.Held
+CharKingSovereign.Leg0
+CharKingSovereign.Leg1
+CharKingSovereign.Panel0
+CharKingSovereign.Panel1
+CharKingSovereign.Shin0
+CharKingSovereign.Shin1
