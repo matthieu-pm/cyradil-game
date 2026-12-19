@@ -26,6 +26,24 @@ inline const auto Soft = Color(0xc9bfd4);
 inline const auto Red = Color(0xff8581);
 inline const auto Green = Color(0x79ffa6);
 
+TSharedRef<SWidget> Figure(AHeir* Hero,float* Degrees,GuildArt::EView View);
+
+// A freshly dressed skeletal mesh needs a frame to pose and another to stream its materials.
+inline FWidgetActiveTimerDelegate AfterDress(TFunction<void()> Draw)
+{
+    return FWidgetActiveTimerDelegate::CreateLambda([Draw=MoveTemp(Draw),Frame=GFrameCounter,First=true,Elapsed=0.f]
+        (double,float Delta) mutable {
+        if (GFrameCounter-Frame<2) return EActiveTimerReturnType::Continue;
+        Elapsed+=Delta;
+        if (First || Elapsed>.3f)
+        {
+            Draw();
+            First=false;
+        }
+        return Elapsed>.3f ? EActiveTimerReturnType::Stop : EActiveTimerReturnType::Continue;
+    });
+}
+
 inline FSlateFontInfo Font(float Size)
 {
     static const auto Pixel = MakeShared<FCompositeFont>(FName("Regular"),

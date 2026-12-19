@@ -2,6 +2,10 @@
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "Engine/Texture2D.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "UnrealClient.h"
 #include "ImageUtils.h"
 #include "Slate/DeferredCleanupSlateBrush.h"
 
@@ -21,21 +25,19 @@ struct FPart
 {
     const TArray<uint8>* Data;
     FVector3f Offset;
-    FColor Dye;
     int32 Mirror;
-    bool Weapon, Glow;
 };
 
 // Rasterize only when the outfit or viewing angle changes. Flat voxel faces need no scene capture.
 struct FModel
 {
     TArray<FPart> Parts;
-    void Add(FString Name, FVector3f Offset = {}, int32 Mirror = 1, FColor Dye = FColor::White, bool Weapon = false)
+    void Add(FString Name, FVector3f Offset = {}, int32 Mirror = 1)
     {
         static TMap<FString,TUniquePtr<TArray<uint8>>> Meshes;
         auto& Mesh = Meshes.FindOrAdd(Name);
         if (!Mesh) Mesh = MakeUnique<TArray<uint8>>(Voxel::LoadFaces(Name));
-        Parts.Add({Mesh.Get(),Offset,Dye,Mirror,Weapon,Name.EndsWith(TEXT("Glow"))});
+        Parts.Add({Mesh.Get(),Offset,Mirror});
     }
 
     template<typename F>
@@ -77,9 +79,9 @@ struct FModel
             const int32 Bottom = FMath::Min(Height-1,FMath::FloorToInt(FMath::Max3(A.Y,B.Y,C.Y)));
             if (R<L || Bottom<T) return;
             const float Sun = (N.GetSafeNormal() | FVector3f(.48f,.65f,.58f))*FMath::Sign(N.Z);
-            const float Light = Part.Glow ? 1.65f : .68f+.62f*FMath::Max(0.f,Sun);
-            auto Channel = [=](int32 I,uint8 Dye) { return uint8(FMath::Min(255.f,Dye*FMath::Pow(RGB[I]/255.f,.45f)*Light)); };
-            const FColor Color(Channel(0,Part.Dye.R),Channel(1,Part.Dye.G),Channel(2,Part.Dye.B));
+            const float Light = .68f+.62f*FMath::Max(0.f,Sun);
+            auto Channel = [=](int32 I) { return uint8(FMath::Min(255.f,255.f*FMath::Pow(RGB[I]/255.f,.45f)*Light)); };
+            const FColor Color(Channel(0),Channel(1),Channel(2));
             for (int32 Y=T; Y<=Bottom; ++Y)
                 for (int32 X=L; X<=R; ++X)
                 {
@@ -122,71 +124,51 @@ FImage Weapon(int32 Held)
     return Icon(Training::IsLegendary(Held) ? TEXT("sword")+FString::FromInt(Held) : FString(Types[Training::Form(Held)]));
 }
 
-FImage Character(const UHeirSave& Look,EView View,float Degrees,int32 Race,int32 Hair)
+FImage Character(AHeir& Hero, EView View, float Degrees)
 {
     const bool Full = View == EView::Full;
-    const bool Portrait = View == EView::Portrait;
-    const int32 Head = View == EView::Swatch ? Training::NoHead : Look.Hood;
-    if (Race < 0) Race = Look.Race;
-    if (Hair < 0) Hair = Look.Hair;
-    const auto Flesh = UHeirSave::SkinColor(Race,Look.Tone);
-    const auto Dye = UHeirSave::HairColor(Look.Color);
-    const auto Coat = FString::FromInt(Look.Coat);
-    const auto Body = FString::FromInt(Look.Body);
-    FModel Model;
-    Model.Add(TEXT("Face"),{},1,Flesh);
-    Model.Add(TEXT("Eyes"));
-    Model.Add(TEXT("Hair")+FString::FromInt(Hair)+(Head!=Training::NoHead && Hair>=4 ? TEXT("Tucked") : TEXT("")),{},1,Dye);
-    if (Race==1 || Race==4) Model.Add(TEXT("Ears"),{},1,Flesh);
-    if (Race==2 && !Look.Body) Model.Add(TEXT("Beard"),{},1,Dye);
-    if (Race==3) Model.Add(TEXT("Horns"));
-    if (Head!=Training::NoHead) Model.Add(TEXT("Hood")+FString::FromInt(Head));
-    if (Look.Cloak!=Training::NoCape)
+    const int32 W = Full ? 344 : View==EView::Face ? 160 : 52;
+    const int32 H = Full ? 456 : View==EView::Face ? 175 : 57;
+    auto* Skin = Hero.FindComponentByClass<UPoseableMeshComponent>();
+    if (!Skin) return {};
+    auto* Target = NewObject<UTextureRenderTarget2D>();
+    Target->ClearColor = FLinearColor(0,0,0,1);
+    Target->InitCustomFormat(W,H,PF_FloatRGBA,true);
+    Target->UpdateResourceImmediate(true);
+    auto* Capture = NewObject<USceneCaptureComponent2D>(&Hero);
+    Capture->TextureTarget = Target;
+    Capture->bCaptureEveryFrame = false;
+    Capture->bCaptureOnMovement = false;
+    Capture->CaptureSource = SCS_SceneColorHDR;
+    Capture->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+    Capture->ShowOnlyActorComponents(&Hero);
+    Capture->ShowFlags.SetAtmosphere(false);
+    Capture->ShowFlags.SetFog(false);
+    Capture->ShowFlags.SetLighting(false);
+    Capture->ShowFlags.SetAntiAliasing(false);
+    Capture->ProjectionType = ECameraProjectionMode::Orthographic;
+    Capture->OrthoWidth = Full ? 178.f : 89.f;
+    const auto Head = Skin->GetSocketTransform(TEXT("Head"));
+    const FRotator Rotation(-5,(Full ? Skin->GetComponentRotation().Yaw : Head.Rotator().Yaw)-Degrees,0);
+    const FVector Focus = Full ? Skin->GetComponentLocation()+FVector(0,0,109) :
+        Head.TransformPosition(FVector(0,0,22));
+    Capture->SetWorldLocationAndRotation(Focus-Rotation.Vector()*450,Rotation);
+    Capture->RegisterComponent();
+    Capture->CaptureScene();
+    TArray<FColor> Pixels;
+    const bool Read = Target->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);
+    Capture->DestroyComponent();
+    if (!Read || Pixels.Num()!=W*H) return {};
+    // Scene color stores transmittance in alpha. Slate expects opacity.
+    int32 Opaque = 0;
+    for (auto& Pixel : Pixels)
     {
-        Model.Add(TEXT("Cape")+FString::FromInt(Look.Cloak));
-        if (Full) Model.Add(TEXT("Train")+FString::FromInt(Look.Cloak),{14,0,113});
+        Pixel.A = 255-Pixel.A;
+        if (Pixel.A>128) ++Opaque;
     }
-    Model.Add(TEXT("Tunic")+Coat+Body);
-    if (Look.Coat<3) Model.Add(TEXT("Belt")+Body);
-    for (int32 S : {-1,1})
-    {
-        Model.Add(TEXT("Sleeve")+Coat,FVector3f(0,S*(18-Look.Body),140),S);
-        if (!Full) continue;
-        Model.Add(TEXT("Panel")+Coat+(S<0 ? TEXT("0") : TEXT("1")),{-10,0,104});
-        Model.Add(TEXT("Thigh"),FVector3f(0,S*11,101),S);
-        Model.Add(TEXT("Boot")+FString::FromInt(Look.Boots),FVector3f(0,S*11,53),S);
-        Model.Add(TEXT("Foot")+FString::FromInt(Look.Boots),FVector3f(0,S*11,11),S);
-        Model.Add(TEXT("Glove")+FString::FromInt(Look.Gloves),FVector3f(-2,S*(23-Look.Body),111),S);
-    }
-    float Crown = 190;
-    if (!Full) Model.EachFace([&](const FPart&,FVector3f* V,const uint8*) {
-        Crown = FMath::Max(Crown,FMath::Max3(V[0].Z,V[1].Z,V[2].Z));
-    });
-    if (Full || Portrait)
-    {
-        const auto Name = TEXT("Weapon")+FString::FromInt(Look.Held);
-        Model.Add(Name,{},1,FColor::White,true);
-        if (Training::IsLegendary(Look.Held)) Model.Add(Name+TEXT("Glow"),{},1,FColor::White,true);
-    }
-    const int32 W = Full ? 216 : View==EView::Face ? 104 : 52;
-    const int32 H = Full ? 286 : View==EView::Face ? 114 : 57;
-    const float Scale = H/(Full ? 238.f : Crown-113);
-    const float Angle = FMath::DegreesToRadians(Degrees);
-    const float Cos = FMath::Cos(Angle), Sin = FMath::Sin(Angle);
-    const int32 Kind = Training::Form(Look.Held);
-    return Model.Paint(W,H,[&](const FPart& Part,FVector3f V) {
-        if (Part.Weapon)
-        {
-            const bool Bow = Kind==Training::Bow;
-            if (Bow) Swap(V.X,V.Y);
-            V.X += Portrait ? 8 : Bow ? -18 : -9;
-            V.Y += (Portrait ? (Bow ? 31 : 19) : 25)+V.Z*(Bow ? .24f : Portrait ? .15f : .08f);
-            V.Z += Full ? 90 : Training::FResources::Magical(Look.Held) ? 61 : Bow ? 123 : Kind==Training::Dirk ? 129 : 92;
-        }
-        else if (Race==2) { V.X *= 1.09f; V.Y *= 1.14f; }
-        if (!Full) V.Z -= (Crown+123)/2;
-        return ProjectPoint(V,Cos,Sin,Full ? .08f : .045f)*Scale+FVector3f(W*.5f,H*(Full ? .96f : .5f),0);
-    });
+    if (Opaque < W*H/20) return {};
+    return Image(UTexture2D::CreateTransient(W,H,PF_B8G8R8A8,NAME_None,
+        TConstArrayView64<uint8>(reinterpret_cast<const uint8*>(Pixels.GetData()),Pixels.Num()*4)));
 }
 
 FImage Item(const FHeirItem& It,int32 Body)

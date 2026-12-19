@@ -116,7 +116,10 @@ int main()
         assert(Gear.Skill.Damage == Expected.Skill.Damage && Gear.Skill.Recovery == Expected.Skill.Recovery);
         assert(Gear.Speed == Expected.Speed);
         Training::FTarget Target;
-        assert(!Target.Attack(Gear.Skill,Gear.Skill.Reach+1));
+        assert(Target.Attack(Gear.Skill,Gear.Skill.Reach+1) && !Target.HasTarget);
+        assert(!Target.Attack(Gear.Skill,1) && !Target.HasTarget);
+        Target.Tick(Gear.Skill,Gear.Skill.Recovery);
+        assert(Target.Health==100 && Target.Flash==0);
         assert(Target.Attack(Gear.Skill,Gear.Skill.Reach));
         assert(Target.MotionPhase(Gear.Skill,Id) == 0);
         Target.Tick(Gear.Skill,Gear.Skill.Delay*.5f);
@@ -134,7 +137,9 @@ int main()
     for (const auto& Skill : Training::Skills)
     {
         Training::FTarget Dummy;
-        assert(!Dummy.Attack(Skill,Skill.Reach+1));
+        assert(Dummy.Attack(Skill,std::nullopt) && !Dummy.HasTarget);
+        Dummy.Tick(Skill,Skill.Recovery);
+        assert(Dummy.Health==100 && Dummy.Flash==0);
         assert(Dummy.Attack(Skill,Skill.Reach));
         assert(!Dummy.Attack(Skill,0));
         Dummy.Tick(Skill,Skill.Delay*.5f);
@@ -151,8 +156,8 @@ int main()
         }
         assert(Dummy.Health==0);
         Dummy.Tick(Skill,1.3f);
-        assert(!Dummy.Attack(Skill,1));
-        Dummy.Tick(Skill,.6f);
+        assert(Dummy.Attack(Skill,1) && !Dummy.HasTarget);
+        Dummy.Tick(Skill,Skill.Recovery+.6f);
         assert(Dummy.Health==100);
         assert(Dummy.Attack(Skill,0));
         std::printf("%s passed\n",Skill.Name);

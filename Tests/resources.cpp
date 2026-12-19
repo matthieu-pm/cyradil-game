@@ -6,7 +6,13 @@ int main()
     Training::FResources Pool;
     Training::FTarget Target;
     const auto Magic = Training::Skills[Training::Mage];
-    assert(!Pool.Attack(Target,Magic,0,800,true) && Pool.Mana == 100);
+    assert(Pool.Attack(Target,Magic,0,800,true) && !Target.HasTarget && Pool.Mana == 88);
+    Target.Tick(Magic,2);
+    assert(Target.Health == 100);
+    Pool.Tick(2,false);
+    assert(Pool.Attack(Target,Magic,0,std::nullopt,false) && !Target.HasTarget && Pool.Mana == 88);
+    Target.Tick(Magic,2);
+    Pool.Tick(2,false);
     assert(Pool.Attack(Target,Magic,0,100,true) && Pool.Mana == 88);
     assert(!Pool.Attack(Target,Magic,0,100,true) && Pool.Mana == 88);
     Pool.Tick(.5f,false);

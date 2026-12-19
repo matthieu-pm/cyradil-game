@@ -78,6 +78,8 @@ void AMedievalMap::BeginPlay()
     auto* Look = NewObject<UHeirSave>(Walker);
     Look->StartKit();
     Walker->Dress(*Look);
+    Walker->InitAttackEffects(Root);
+    Skill = Look->Gear().Skill;
     Walker->GetCharacterMovement()->MaxStepHeight = 30;
     Walker->GetCharacterMovement()->bOrientRotationToMovement = true;
     Possess(Walker);
@@ -273,6 +275,7 @@ FString AMedievalMap::Prompt() const
 
 void AMedievalMap::Travel(FVector Position, FRotator Facing)
 {
+    Attack = {};
     Walker->GetCharacterMovement()->StopMovementImmediately();
     Walker->ConsumeMovementInputVector();
     Walker->SetActorLocationAndRotation(Position+FVector(0,0,103),Facing,false,nullptr,ETeleportType::TeleportPhysics);
@@ -326,7 +329,7 @@ void AMedievalMap::UpdateView(float Delta)
     const auto Key = [this](FKey K) { return IsInputKeyDown(K) ? 1.f : 0.f; };
     const float Forward = FMath::Clamp(Key(EKeys::W)+Key(EKeys::Up)-Key(EKeys::S)-Key(EKeys::Down),-1.f,1.f);
     const float Right = FMath::Clamp(Key(EKeys::D)+Key(EKeys::Right)-Key(EKeys::A)-Key(EKeys::Left),-1.f,1.f);
-    const float Vertical = Key(bFlight ? EKeys::E : EKeys::R)-Key(EKeys::Q);
+    const float Vertical = Key(bFlight ? EKeys::E : EKeys::T)-Key(EKeys::Q);
     const bool bFast = IsInputKeyDown(EKeys::LeftShift);
     const float Scroll = GetInputAnalogKeyState(EKeys::MouseWheelAxis);
     FRotator Angle = bFlight ? MapCamera->GetActorRotation() : Orbit;
@@ -405,7 +408,16 @@ void AMedievalMap::PlayerTick(float Delta)
     if (WasInputKeyJustPressed(EKeys::N)) SetNight(!bNight);
     if (WasInputKeyJustPressed(EKeys::H)) bHelp = !bHelp;
     AnimateFire();
-    Walker->Animate(Delta,0);
+    if (!bFlight)
+    {
+        if (WasInputKeyJustPressed(EKeys::R) && Attack.Impact<=0) Walker->ToggleWeapon();
+        if ((WasInputKeyJustPressed(EKeys::SpaceBar) || WasInputKeyJustPressed(EKeys::LeftMouseButton)) &&
+            Attack.Attack(Skill))
+            Walker->StartAttack(Skill);
+    }
+    Attack.Advance(Delta);
+    Walker->GetCharacterMovement()->bOrientRotationToMovement = Attack.Impact<=0;
+    Walker->AnimateAttack(Delta,Attack,Skill);
     UpdateView(Delta);
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilSmoke"))) Smoke();
@@ -420,8 +432,8 @@ void AMedievalHUD::DrawHUD()
     const float Scale = Canvas->SizeX/1440.f;
     const FString Help = Map->bFlight ?
         TEXT("Flight     WASD   Move     Mouse   Look     Q / E   Down / up     Shift   Fast     F   Walk     M   Map     N   Day / night     H   Hide") :
-        Map->Indoors() ? TEXT("WASD   Walk     E   Use / exit     Scroll   Zoom     F   Fly outside     M   Map     N   Day / night     H   Hide") :
-        TEXT("WASD   Walk     Shift   Run     E   Enter     Q / R   Orbit     Right drag   Look     Scroll   Zoom     F   Fly     M   Map     N   Day / night     H   Hide");
+        Map->Indoors() ? TEXT("WASD  Walk    Click / Space  Attack    R  Draw / stow    E  Use / exit    Scroll  Zoom    F  Fly outside    M  Map    N  Day / night    H  Hide") :
+        TEXT("WASD  Walk    Shift  Run    Click / Space  Attack    R  Draw / stow    E  Enter    Q / T  Orbit    Right drag  Look    Scroll  Zoom    F  Fly    M  Map    N  Day / night    H  Hide");
     float W,H;
     const FString Prompt = Map->Prompt();
     if (!Prompt.IsEmpty())
@@ -445,7 +457,7 @@ void AMedievalMap::Smoke()
     auto Tap = [&](const FKey& Button) { Key(Button,IE_Pressed); Key(Button,IE_Released); };
     const FVector Here = Walker->GetActorLocation();
     const float Time = GetWorld()->GetTimeSeconds();
-    const int32 Tour = 7+Rooms.Num()*11;
+    const int32 Tour = 8+Rooms.Num()*11;
     if (Time>120)
     {
         UE_LOG(LogTemp,Error,TEXT("Medieval step %d stalled at %s"),Step,*Here.ToString());
@@ -455,32 +467,42 @@ void AMedievalMap::Smoke()
     if (Step==0 && Time>2)
     {
         FScreenshotRequest::RequestScreenshot(TEXT("MedievalWalk.png"),true,false);
+        Tap(EKeys::R);
         Key(EKeys::LeftShift,IE_Pressed);
         Key(EKeys::W,IE_Pressed);
         Step++;
     }
     else if (Step==1 && Here.X>1910)
     {
+        check(!Walker->IsWeaponStowed() && Attack.Recovery==0 && Orbit.Yaw==0);
+        Tap(EKeys::SpaceBar);
         Key(EKeys::W,IE_Released);
         Walker->GetCharacterMovement()->StopMovementImmediately();
         Walker->SetActorLocation(FVector(0,1600,103));
         Key(EKeys::D,IE_Pressed);
         Step++;
     }
-    else if (Step==2 && Here.Y>2330 && Here.Z>193)
+    else if (Step==2 && Attack.Impact>0)
     {
+        check(!Attack.HasTarget);
+        Step++;
+    }
+    else if (Step==3 && Here.Y>2330 && Here.Z>193)
+    {
+        Tap(EKeys::R);
         FScreenshotRequest::RequestScreenshot(TEXT("MedievalBridge.png"),true,false);
         Step++;
     }
-    else if (Step==3 && Here.Y>3150 && Here.Z<110)
+    else if (Step==4 && Here.Y>3150 && Here.Z<110)
     {
+        check(Walker->IsWeaponStowed());
         Key(EKeys::D,IE_Released);
         Tap(EKeys::F);
         Tap(EKeys::N);
         Key(EKeys::E,IE_Pressed);
         Step++;
     }
-    else if (Step==4 && bFlight && bNight && MapCamera->GetActorLocation().Z>2300)
+    else if (Step==5 && bFlight && bNight && MapCamera->GetActorLocation().Z>2300)
     {
         Key(EKeys::E,IE_Released);
         Key(EKeys::LeftShift,IE_Released);
@@ -489,21 +511,21 @@ void AMedievalMap::Smoke()
         Tap(EKeys::N);
         Step++;
     }
-    else if (Step==5 && bFlight && !bNight && MapCamera->GetActorLocation().Z>5500)
+    else if (Step==6 && bFlight && !bNight && MapCamera->GetActorLocation().Z>5500)
     {
         FScreenshotRequest::RequestScreenshot(TEXT("MedievalOverview.png"),true,false);
         Tap(EKeys::F);
         Step++;
     }
-    else if (Step==6 && !bFlight && Rooms.Num()==15)
+    else if (Step==7 && !bFlight && Rooms.Num()==15)
     {
         Key(EKeys::LeftShift,IE_Pressed);
         Step++;
     }
-    else if (Step>=7 && Step<Tour)
+    else if (Step>=8 && Step<Tour)
     {
-        const int32 Index = (Step-7)/11;
-        const int32 Phase = (Step-7)%11;
+        const int32 Index = (Step-8)/11;
+        const int32 Phase = (Step-8)%11;
         const auto& Room = Rooms[Index];
         if (Room.Level>1)
         {

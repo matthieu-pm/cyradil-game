@@ -34,6 +34,9 @@ struct FHeirItem
     UPROPERTY() TArray<int32> Bonus;
     UPROPERTY() int32 Count = 1;
     UPROPERTY() bool bWorn = false;
+    UPROPERTY() int32 Outfit = 0;
+    UPROPERTY() bool bEmberPiece = false; // Read saves from before Ash.
+    UPROPERTY(Transient) bool bCatalogPreview = false;
 
     Loot::FItem Rule() const;
     static FHeirItem From(const Loot::FItem& Item);
@@ -41,6 +44,12 @@ struct FHeirItem
     FString Name() const;
     /** Affixes for gear ("+3 Strength  +1 Luck"), the heal for potions. */
     FString Details() const;
+};
+
+struct FGearChoice
+{
+    FHeirItem Item;
+    int32 Owned = INDEX_NONE;
 };
 
 FLinearColor RarityColor(int32 Rarity);
@@ -51,17 +60,31 @@ class UHeirSave : public USaveGame
     GENERATED_BODY()
 
 public:
-    static const TArray<FString> HairStyles;
-    static FColor HairColor(int32 Index);
-    static FColor SkinColor(int32 Species, int32 Index);
-
     UPROPERTY() FString HeirName = TEXT("Rowan");
+    UPROPERTY() int32 Appearance = 0;
+    UPROPERTY() bool bTriedEmber = false;
+    UPROPERTY() bool bTriedAsh = false;
+    UPROPERTY() bool bTriedHuman = false;
+    UPROPERTY() bool bTriedElf = false;
+    static const TArray<FString> Appearances;
+    bool HasOutfit() const { return Appearance >= 1 && Appearance <= Appearances.Num(); }
+    bool IsEmber() const { return Appearance == 1; }
+    bool IsAsh() const { return Appearance == 2; }
+    bool IsHuman() const { return Appearance == 3; }
+    bool IsElf() const { return Appearance == 4; }
+    bool HasBodyVariants() const { return IsHuman() || IsElf(); }
+    bool HasOriginalCape() const { return IsEmber() || IsAsh(); }
+    FString OutfitModel() const
+    {
+        return HasBodyVariants() ? AppearanceName() + (Body ? TEXT("Female") : TEXT("Male")) : AppearanceName();
+    }
+    const FString& AppearanceName() const { return Appearances[Appearance-1]; }
+    bool& TriedOutfit() { return IsElf() ? bTriedElf : IsHuman() ? bTriedHuman : IsAsh() ? bTriedAsh : bTriedEmber; }
+    void SelectAppearance(int32 Next);
     UPROPERTY() int32 Body = 0;
+    /** Used only to migrate Custom saves. */
     UPROPERTY() int32 Race = 1;
     UPROPERTY() int32 Job = 4;
-    UPROPERTY() int32 Hair = 0;
-    UPROPERTY() int32 Color = 2;
-    UPROPERTY() int32 Tone = 1;
     UPROPERTY() int32 Hood = 0;
     UPROPERTY() int32 Cloak = 0;
     UPROPERTY() int32 Coat = 0;
@@ -101,6 +124,13 @@ public:
     /** Fills required slots, drops weapons the class can't use and mirrors worn bases into Hood to Held. */
     void Refit();
     int32 Worn(int32 Slot) const;
+    bool OriginalPiece(int32 Slot) const;
+    void RestoreOutfit();
+    void EquipOriginal(int32 Slot);
+    TArray<FGearChoice> GearChoices(int32 Slot) const;
+    void ChooseGear(FGearChoice Choice);
+    void CycleGear(int32 Slot, int32 Direction);
+    void ChangeClass(int32 NewJob);
     void Wear(int32 Index);
     void TakeOff(int32 Slot);
     /** Wears an owned Common copy of Base, granting one if needed. The empty Head or Cloak base takes it off. */
@@ -129,8 +159,13 @@ class AHeir : public ACharacter
     GENERATED_BODY()
 public:
     AHeir();
-    void Dress(const UHeirSave& Look);
+    void Dress(const UHeirSave& Look, const FString& ToolMesh = FString());
+    void InitAttackEffects(USceneComponent* Root);
+    void ToggleWeapon();
     void DrawWeapon(int32 Variant);
+    void StartAttack(const Training::FSkill& Skill);
+    void AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill,
+                       FVector AimPoint = FVector::ZeroVector);
     FVector WeaponPoint() const;
     FVector Sole(int32 Leg) const
     {
@@ -159,6 +194,10 @@ public:
     float PreviewYaw = 18;
 
 private:
+    void PoseOutfit(bool bPortrait);
+    bool bOutfitPortrait = false;
+    UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
+    bool bEmberRig = false;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
     UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;
@@ -179,6 +218,13 @@ private:
     double TipHeight = 0;
     float DrawAmount = 0;
     float DrawRemaining = 0;
+    bool bKeepDrawn = false;
+    bool bSunstrike = false;
+    FVector Origin;
+    bool bReleased = false;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Strings;
     int32 AttackVariant = 0;
     FVector Hand(int32 Side) const;
@@ -230,9 +276,6 @@ private:
     friend class SGuildMarkers;
     UPROPERTY() TObjectPtr<AHeir> Hero;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Dummy;
-    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     TSharedPtr<SWidget> Overlay;
     struct FHallGoblin
     {
@@ -305,8 +348,6 @@ private:
     bool ClearStrike(const FVector& Position) const;
     void SmokeCombat(float Delta);
     Training::FTarget Target;
-    FVector Origin;
-    bool bReleased = false;
     FString Error;
     FString Slot = TEXT("GuildHeir");
     float SmokeTime = 0;
@@ -361,6 +402,7 @@ private:
     void BuildVillage();
     void TickVillage(float Delta);
     int32 NearbyDoor() const;
+    bool NearMissionBoard() const;
     int32 NearbyVillager() const;
     void Use();
     void LeaveConversation();
@@ -369,10 +411,12 @@ private:
     FString Prompt() const;
     FString Dialogue() const;
     FString SpeakerName() const;
+    void ToggleWeapon();
     void Attack();
     void EnterHall();
     void Edit();
     void SetOverlay(TSharedRef<SWidget> Widget);
     TSharedRef<SWidget> Creator();
+    TSharedRef<SWidget> GearMenu(int32 Part);
     TSharedRef<SWidget> Hud();
 };

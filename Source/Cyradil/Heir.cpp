@@ -5,28 +5,29 @@
 #include "Camera/CameraTypes.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 
-const TArray<FString> UHeirSave::HairStyles = {
-    TEXT("Tousled"), TEXT("Long"), TEXT("Braid"), TEXT("Topknot"), TEXT("Windswept"), TEXT("Feathered")
-};
+const TArray<FString> UHeirSave::Appearances = {TEXT("Ember"),TEXT("Ash"),TEXT("Human"),TEXT("Elf")};
 
 void UHeirSave::Validate()
 {
     HeirName = HeirName.TrimStartAndEnd().Left(24);
     Body = FMath::Clamp(Body,0,1);
-    Race = FMath::Clamp(Race,0,4);
+    if (!HasOutfit())
+    {
+        Appearance = Race == 3 ? (Body ? 1 : 2) : (Race == 1 || Race == 4) ? 4 : 3;
+        TriedOutfit() = true;
+    }
     Job = FMath::Clamp(Job,0,4);
-    Hair = FMath::Clamp(Hair,0,HairStyles.Num()-1);
-    Color = FMath::Clamp(Color,0,5);
     Hood = FMath::Clamp(Hood,0,Training::HeadCount-1);
     Cloak = FMath::Clamp(Cloak,0,Training::CapeCount-1);
     Coat = FMath::Clamp(Coat,0,Training::TorsoCount-1);
     Gloves = FMath::Clamp(Gloves,0,Training::HandsCount-1);
     Boots = FMath::Clamp(Boots,0,Training::FeetCount-1);
-    Tone = FMath::Clamp(Tone,0,4);
     if (Version < 1)
     {
         const int32 Old[Loot::SlotCount] = {Hood,Cloak,Coat,Gloves,Boots,Training::Equip(Job,Held)};
@@ -37,7 +38,13 @@ void UHeirSave::Validate()
         Version = 1;
     }
     Gold = FMath::Max(Gold,0);
-    for (auto& Item : Items) Item.Bonus.SetNumZeroed(Training::StatCount);
+    for (auto& Item : Items)
+    {
+        if (Item.bEmberPiece) Item.Outfit = 1;
+        Item.bEmberPiece = false;
+        if (Item.Outfit < 0 || Item.Outfit > Appearances.Num()) Item.Outfit = 0;
+        Item.Bonus.SetNumZeroed(Training::StatCount);
+    }
     Items.RemoveAll([](const FHeirItem& Item) { return !Item.Rule().Valid(); });
     Refit();
     Level = FMath::Clamp(Level,1,Training::MaxLevel);
@@ -77,33 +84,21 @@ FTransform AtGrip(int32 Kind, FVector Position, FRotator Rotation)
 
 FTransform CarryPose(const UHeirSave& Look)
 {
-    const float Back = Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
+    const float CloakDepth = Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
+    const float Clearance = Look.IsElf() && Look.OriginalPiece(Loot::Torso) && Look.Cloak != Training::NoCape ? 8.f : 0.f;
+    const float Back = Look.HasBodyVariants() ? (Look.Body ? 46.f : CloakDepth+Clearance) : 32.f;
     const int32 Kind = Training::Form(Look.Held);
     switch (Kind)
     {
     case Training::Longsword: return AtGrip(Kind,FVector(Back,29,155),FRotator(0,0,-144));
     case Training::Dirk: return AtGrip(Kind,FVector(-4,21,119),FRotator(28,0,173));
-    case Training::Bow: return AtGrip(Kind,FVector(Back+1,0,119),FRotator(0,0,43));
+    case Training::Bow: return AtGrip(Kind,FVector(Back+1,0,119),FRotator(43,-90,0));
     default: return AtGrip(Kind,FVector(Back,-5,98),FRotator(0,0,24));
     }
 }
 }
 
-FColor UHeirSave::HairColor(int32 Index)
-{
-    static const TCHAR* Hair[] = {TEXT("733836"),TEXT("291f2c"),TEXT("f5c379"),TEXT("c64729"),TEXT("d9e3eb"),TEXT("384779")};
-    return FColor::FromHex(Hair[Index]);
-}
-
-FColor UHeirSave::SkinColor(int32 Species, int32 Index)
-{
-    static const TCHAR* Skin[] = {TEXT("ffdab3"),TEXT("eeb27c"),TEXT("be774e"),TEXT("885237"),TEXT("522e29")};
-    static const TCHAR* Fiend[] = {TEXT("f59a81"),TEXT("d96a56"),TEXT("ba3d40"),TEXT("872735"),TEXT("532338")};
-    static const TCHAR* Ash[] = {TEXT("c6bddf"),TEXT("978bc2"),TEXT("786498"),TEXT("584979"),TEXT("39334e")};
-    return FColor::FromHex((Species == 3 ? Fiend : Species == 4 ? Ash : Skin)[Index]);
-}
-
-void AHeir::Dress(const UHeirSave& Look)
+void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
 {
     Stride = Gait = Motion = Sprint = TalkWeight = WorkWeight = 0;
     FlinchTime = FallTime = NodTime = -1;
@@ -133,53 +128,96 @@ void AHeir::Dress(const UHeirSave& Look)
     Head = Joint(Torso);
     Head->SetRelativeLocation(FVector(0,0,Neck));
 
-    const FColor Dye = UHeirSave::HairColor(Look.Color);
-    const FColor Flesh = UHeirSave::SkinColor(Look.Race,Look.Tone);
-    const FString Coat = FString::FromInt(Look.Coat);
-    const FString Shape = FString::FromInt(Look.Body);
-    const FVector Skull(0,0,-Neck);
-    Model->SetRelativeScale3D(Look.Race == 2 ? FVector(1.09,1.14,1) : FVector::OneVector);
-    Voxel::Add(Head,TEXT("Face"),Skull,Flesh);
-    Voxel::Add(Head,TEXT("Eyes"),Skull);
-    FString HairMesh = TEXT("Hair")+FString::FromInt(Look.Hair);
-    if (Look.Hood != Training::NoHead && Look.Hair >= 4) HairMesh += TEXT("Tucked");
-    Voxel::Add(Head,HairMesh,Skull,Dye);
-    if (Look.Race == 1 || Look.Race == 4) Voxel::Add(Head,TEXT("Ears"),Skull,Flesh);
-    if (Look.Race == 2 && Look.Body == 0) Voxel::Add(Head,TEXT("Beard"),Skull,Dye);
-    if (Look.Race == 3) Voxel::Add(Head,TEXT("Horns"),Skull);
-    Voxel::Add(Torso,TEXT("Tunic")+Coat+Shape);
-    // Newer torso pieces model their own waist, so the starter belt and straps would hide their shape.
-    if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt")+Shape);
-    if (Look.Hood != Training::NoHead) Voxel::Add(Head,TEXT("Hood")+FString::FromInt(Look.Hood),Skull);
-    if (Look.Cloak != Training::NoCape)
+    check(Look.HasOutfit());
+    const FString ModelName = Look.OutfitModel();
+    const FString PathName = FString::Printf(TEXT("/Game/Art/%s/SK_%s.SK_%s"),*Look.AppearanceName(),*ModelName,*ModelName);
+    auto* Skin = LoadObject<USkeletalMesh>(nullptr,*PathName);
+    checkf(Skin,TEXT("Missing character mesh %s"),*PathName);
+    bEmberRig = Look.IsEmber();
+    OutfitMesh = NewObject<UPoseableMeshComponent>(this);
+    OutfitMesh->SetupAttachment(Model);
+    OutfitMesh->SetSkinnedAssetAndUpdate(Skin);
+    OutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    OutfitMesh->RegisterComponent();
+    CapeTrain = Joint(Torso);
+    CapeTrain->SetRelativeLocation(FVector(14,0,113));
+
+    const bool OriginalCoat = Look.OriginalPiece(Loot::Torso);
+    const bool OriginalHands = Look.OriginalPiece(Loot::Hands);
+    const bool OriginalBoots = Look.OriginalPiece(Loot::Feet);
+    const bool OriginalCape = Look.OriginalPiece(Loot::Cloak);
+    bOutfitPortrait = bEmberRig && OriginalCoat && OriginalHands && OriginalBoots && OriginalCape && Look.Hood == Training::NoHead;
+    auto Show = [this,&ModelName](const TCHAR* PartName, bool Visible) {
+        const int32 Slot = OutfitMesh->GetMaterialIndex(FName(*(ModelName+PartName)));
+        check(Slot != INDEX_NONE);
+        OutfitMesh->ShowMaterialSection(Slot,Slot,Visible,0);
+    };
+    Show(TEXT("Coat"),OriginalCoat);
+    Show(TEXT("Gloves"),OriginalHands);
+    Show(TEXT("Boots"),OriginalBoots);
+    if (Look.HasOriginalCape()) Show(TEXT("Cape"),OriginalCape);
+    if (Look.Hood != Training::NoHead)
+    {
+        const bool LongHair = Look.HasBodyVariants() && Look.Body;
+        const FVector Offset = LongHair ? FVector(-4,0,9-Neck) : FVector(0,0,3-Neck);
+        auto* Hat = Voxel::Add(Head,TEXT("Hood")+FString::FromInt(Look.Hood),Offset);
+        Hat->SetRelativeScale3D(Look.HasBodyVariants() ? FVector(1.17,1.21,1) : FVector(1.05,1.05,1));
+    }
+    if (!OriginalCape && Look.Cloak != Training::NoCape)
     {
         const FString Cape = FString::FromInt(Look.Cloak);
-        Voxel::Add(Torso,TEXT("Cape")+Cape);
-        CapeTrain = Voxel::Add(Torso,TEXT("Train")+Cape,FVector(14,0,113));
+        auto* Mantle = Voxel::Add(Torso,TEXT("Cape")+Cape);
+        auto* Train = Voxel::Add(CapeTrain,TEXT("Train")+Cape);
+        if (Look.IsElf() && OriginalCoat)
+        {
+            Mantle->SetRelativeScale3D(FVector(1.17,1,1));
+            Mantle->SetRelativeLocation(FVector(1,0,0));
+            CapeTrain->SetRelativeLocation(FVector(18,0,113));
+            Train->SetRelativeRotation(FRotator(9,0,0));
+        }
     }
+    if (!OriginalCoat)
+    {
+        const FString Fit = FString::FromInt(Look.HasBodyVariants() ? Look.Body : int32(Look.IsEmber()));
+        Voxel::Add(Torso,TEXT("Tunic")+FString::FromInt(Look.Coat)+Fit);
+        if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt")+Fit);
+    }
+
+    auto Part = [&Joint](bool Hidden, USceneComponent* Parent, const FString& Name, FVector Offset) -> USceneComponent* {
+        if (!Hidden) return Voxel::Add(Parent,Name,Offset);
+        auto* Node = Joint(Parent);
+        Node->SetRelativeLocation(Offset);
+        return Node;
+    };
     const FString Boots = FString::FromInt(Look.Boots);
+    const FString Coat = FString::FromInt(Look.Coat);
+    constexpr int32 Shoulder = 17;
     for (int32 S : {-1,1})
     {
-        Panels.Add(Voxel::Add(Hips,TEXT("Panel")+Coat+FString::FromInt(Panels.Num()),FVector(-10,0,104-Pelvis)));
-        Legs.Add(Voxel::Add(Hips,TEXT("Thigh"),FVector(0,S*11,0)));
+        Panels.Add(Part(OriginalCoat,Hips,TEXT("Panel")+Coat+FString::FromInt(Panels.Num()),FVector(-10,0,104-Pelvis)));
+        Legs.Add(Part(OriginalCoat,Hips,TEXT("Thigh"),FVector(0,S*11,0)));
         if (S < 0) Legs.Last()->SetRelativeScale3D(FVector(1,-1,1));
-        Shins.Add(Voxel::Add(Legs.Last(),TEXT("Boot")+Boots,FVector(0,0,-Thigh)));
-        Feet.Add(Voxel::Add(Shins.Last(),TEXT("Foot")+Boots,FVector(0,0,-Shin)));
-        auto* Arm = Voxel::Add(Torso,TEXT("Sleeve")+Coat,FVector(0,S*(18-Look.Body),140));
+        Shins.Add(Part(OriginalBoots,Legs.Last(),TEXT("Boot")+Boots,FVector(0,0,-Thigh)));
+        Feet.Add(Part(OriginalBoots,Shins.Last(),TEXT("Foot")+Boots,FVector(0,0,-Shin)));
+        auto* Arm = Part(OriginalCoat,Torso,TEXT("Sleeve")+Coat,FVector(0,S*Shoulder,140));
         if (S < 0) Arm->SetRelativeScale3D(FVector(1,-1,1));
         Arms.Add(Arm);
-        Forearms.Add(Voxel::Add(Arm,TEXT("Glove")+FString::FromInt(Look.Gloves),FVector(-2,5,-29)));
+        Forearms.Add(Part(OriginalHands,Arm,TEXT("Glove")+FString::FromInt(Look.Gloves),FVector(-2,5,-29)));
     }
-    if (Chore != INDEX_NONE)
+    if (Chore != INDEX_NONE || !ToolMesh.IsEmpty())
     {
         Weapon = nullptr;
-        Tool = Voxel::Add(Forearms.Last(),TEXT("Village/Tool")+FString::FromInt(Chore),Palm);
+        const FString Path = ToolMesh.IsEmpty() ? TEXT("Village/Tool")+FString::FromInt(Chore) : ToolMesh;
+        Tool = Voxel::Add(Forearms.Last(),Path,Palm);
         Animate(0,2);
         return;
     }
     WeaponId = Look.Held;
     WeaponKind = Training::Form(WeaponId);
-    DrawRemaining = DrawAmount = 0;
+    if (bCreating) bKeepDrawn = false;
+    bSunstrike = Look.Job == Training::Priest;
+    DrawRemaining = 0;
+    DrawAmount = bKeepDrawn ? 1.f : 0.f;
     StowedPose = CarryPose(Look);
     const FString Id = FString::FromInt(WeaponId);
     Weapon = Voxel::Add(Torso,TEXT("Weapon")+Id);
@@ -206,6 +244,114 @@ void AHeir::Dress(const UHeirSave& Look)
     // Legendary swords ride bare on the back.
     if ((WeaponKind == Training::Longsword || WeaponKind == Training::Dirk) && !Training::IsLegendary(WeaponId))
         Voxel::Add(Torso,TEXT("Scabbard")+Id)->SetRelativeTransform(StowedPose);
+}
+
+void AHeir::PoseOutfit(bool bPortrait)
+{
+    // The source hand touches the coat. Switch to the free sleeve for gameplay.
+    if (bPortrait)
+    {
+        if (OutfitMesh->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero()) return;
+        OutfitMesh->BoneSpaceTransforms = OutfitMesh->GetSkinnedAsset()->GetRefSkeleton().GetRefBonePose();
+        OutfitMesh->SetBoneScaleByName(TEXT("Arm0"),FVector::ZeroVector,EBoneSpaces::ComponentSpace);
+        return;
+    }
+    auto Match = [this](FName Name, USceneComponent* Part) {
+        FTransform Pose = Part->GetComponentTransform().GetRelativeTransform(Model->GetComponentTransform());
+        Pose.SetScale3D(FVector::OneVector);
+        if (Part == Torso) Pose.SetLocation(Hips->GetRelativeLocation());
+        OutfitMesh->SetBoneTransformByName(Name,Pose,EBoneSpaces::ComponentSpace);
+    };
+    Match(TEXT("Hips"),Hips);
+    Match(TEXT("Torso"),Torso);
+    Match(TEXT("Head"),Head);
+    Match(TEXT("Cape"),CapeTrain);
+    if (bEmberRig) OutfitMesh->SetBoneScaleByName(TEXT("Portrait"),FVector::ZeroVector,EBoneSpaces::ComponentSpace);
+    Match(TEXT("Panel0"),Panels[0]);
+    Match(TEXT("Panel1"),Panels[1]);
+    Match(TEXT("Arm0"),Arms[0]);
+    Match(TEXT("Arm1"),Arms[1]);
+    Match(TEXT("Forearm0"),Forearms[0]);
+    Match(TEXT("Forearm1"),Forearms[1]);
+    Match(TEXT("Thigh0"),Legs[0]);
+    Match(TEXT("Thigh1"),Legs[1]);
+    Match(TEXT("Shin0"),Shins[0]);
+    Match(TEXT("Shin1"),Shins[1]);
+    Match(TEXT("Foot0"),Feet[0]);
+    Match(TEXT("Foot1"),Feet[1]);
+}
+
+void AHeir::InitAttackEffects(USceneComponent* Root)
+{
+    Bolt = Voxel::Add(Root,TEXT("Spell"));
+    Arrow = Voxel::Add(Root,TEXT("Arrow"));
+    Arrow->SetVisibility(false);
+    Bolt->SetVisibility(false);
+    Effect = NewObject<UPointLightComponent>(Root->GetOwner());
+    Effect->SetupAttachment(Root);
+    Effect->SetAttenuationRadius(210);
+    Effect->SetIntensity(3600);
+    Effect->SetCastShadows(false);
+    Effect->SetVisibility(false);
+    Effect->RegisterComponent();
+}
+
+void AHeir::ToggleWeapon()
+{
+    bKeepDrawn = !bKeepDrawn && DrawRemaining <= 0;
+    DrawRemaining = 0;
+}
+
+void AHeir::StartAttack(const Training::FSkill& Skill)
+{
+    DrawWeapon(FMath::RandHelper(Training::AttackCount));
+    bReleased = false;
+    Effect->SetLightColor(FLinearColor::FromSRGBColor(FColor(Skill.Color>>16,Skill.Color>>8,Skill.Color)));
+}
+
+void AHeir::AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill, FVector AimPoint)
+{
+    const bool bCasting = Attack.Impact > 0;
+    const bool bHit = Attack.Flash > 0;
+    const float Phase = Attack.MotionPhase(Skill,WeaponId);
+    Animate(Delta,Phase);
+    if (bCasting && !Attack.HasTarget)
+        AimPoint = GetActorLocation()+GetActorForwardVector()*Skill.Reach;
+    const bool Bow = WeaponKind == Training::Bow;
+    const bool Magic = WeaponKind == Training::Staff || WeaponKind == Training::Scepter;
+    const bool Flying = Phase >= 1.f;
+    Arrow->SetVisibility(Bow && bCasting && Phase > .28f);
+    Bolt->SetVisibility(Magic && bCasting);
+    Effect->SetVisibility(bHit || (bCasting && (Magic || (!Bow && Phase > .65f))));
+    if (bCasting)
+    {
+        const FVector Tip = WeaponPoint();
+        if (!bReleased)
+        {
+            Origin = Tip;
+            bReleased = Flying;
+        }
+        const float Travel = FMath::Clamp(1.f-Attack.Impact/(.32f*Skill.Delay),0.f,1.f);
+        FVector Point = Tip;
+        if (Bow)
+        {
+            const FRotator Aim = (AimPoint-Origin).Rotation();
+            Point = FMath::Lerp(Origin,AimPoint-Aim.Vector()*69,Travel);
+            Arrow->SetWorldLocationAndRotation(Point,Aim);
+        }
+        else if (Magic)
+        {
+            if (Flying)
+            {
+                const FVector Start = bSunstrike ? AimPoint+FVector(0,0,350) : Origin;
+                Point = FMath::Lerp(Start,AimPoint,Travel);
+            }
+            Bolt->SetWorldLocationAndRotation(Point,FRotator(0,Phase*280,0));
+            Bolt->SetWorldScale3D(FVector(FMath::Min(1.f,Phase)*1.3f));
+        }
+        Effect->SetWorldLocation(Point);
+    }
+    else if (bHit) Effect->SetWorldLocation(AimPoint+FVector(-50,0,0));
 }
 
 void AHeir::DrawWeapon(int32 Variant)
@@ -339,7 +485,7 @@ void AHeir::Animate(float Delta, float AttackPhase)
     const auto* Library = FHeirMotion::Get();
     if (!Library || !Hips) return;
     auto Clip = [Library](const TCHAR* Name) { return Library->Find(Name); };
-    const bool Drawing = DrawRemaining > 0;
+    const bool Drawing = bKeepDrawn || DrawRemaining > 0;
     DrawRemaining = FMath::Max(0.f,DrawRemaining-Delta);
     DrawAmount = FMath::Clamp(DrawAmount + Delta*(Drawing ? 12.f : -3.5f),0.f,1.f);
     const bool Bow = WeaponKind == Training::Bow && Weapon;
@@ -441,6 +587,15 @@ void AHeir::Animate(float Delta, float AttackPhase)
         Pose.Blend(Layer,FMath::Clamp(FallTime/.12f,0.f,1.f));
     }
 
+    if (OutfitMesh && bCreating && Weapon && !Drawing && DrawAmount == 0)
+    {
+        // Keep the fitting pose still so mixed sleeves and boots line up while browsing.
+        Pose.Shift = FVector::ZeroVector;
+        for (auto& Q : Pose.Rotation) Q = FQuat::Identity;
+        Pose.Rotation[int32(EHeirPart::Head)] = FRotator(-4,0,0).Quaternion();
+        Pose.Rotation[int32(EHeirPart::Thigh0)] = FRotator(2,0,3).Quaternion();
+        Pose.Rotation[int32(EHeirPart::Thigh1)] = FRotator(-2,0,3).Quaternion();
+    }
     auto R = [&Pose](EHeirPart Part) { return Pose.Rotation[int32(Part)]; };
     Hips->SetRelativeLocationAndRotation(FVector(0,0,Pelvis)+Pose.Shift,R(EHeirPart::Hips));
     FQuat Lean = R(EHeirPart::Torso);
@@ -487,7 +642,8 @@ void AHeir::Animate(float Delta, float AttackPhase)
             PoseWeapon(Grip*Wrist*Forearms[1]->GetRelativeTransform()*Arms[1]->GetRelativeTransform(),AttackPhase);
         }
     }
-    const float Yaw = bCreating ? PreviewYaw : 180;
+    if (OutfitMesh) PoseOutfit(bOutfitPortrait && bCreating && Weapon && !Drawing && DrawAmount == 0);
+    const float Yaw = bCreating ? PreviewYaw + (bOutfitPortrait ? 30 : 0) : 180;
     Model->SetRelativeRotation(FRotator(0,Yaw,0));
     Model->SetRelativeLocation(FVector(0,0,-100));
 }

@@ -2,11 +2,13 @@
 #include "GuildLayout.h"
 #include "Widgets/Input/SEditableText.h"
 #include "Widgets/SOverlay.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/Input/SComboButton.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SBorder.h"
 
 namespace Guild
 {
-const TCHAR* Races[] = {TEXT("Human"),TEXT("Elf"),TEXT("Dwarf"),TEXT("Demonic"),TEXT("Dark elf")};
-const TCHAR* Shades[] = {TEXT("Chestnut"),TEXT("Raven"),TEXT("Honey"),TEXT("Copper"),TEXT("Silver"),TEXT("Indigo")};
 const TCHAR* StatIcons[] = {TEXT("heart"),TEXT("mana"),TEXT("stamina"),TEXT("longsword"),TEXT("coins"),TEXT("mend")};
 
 FString EffectLabel(const Training::FStats& Stats,int32 Id)
@@ -28,13 +30,22 @@ class SFigure : public SImage
 public:
     SLATE_BEGIN_ARGS(SFigure) {}
     SLATE_END_ARGS()
-    void Construct(const FArguments&,UHeirSave* Model,float* Direction,bool Close)
+    void Construct(const FArguments&,AHeir* Model,float* Direction,GuildArt::EView Mode)
     {
         Look = Model;
         Angle = Direction;
-        View = Close ? GuildArt::EView::Face : GuildArt::EView::Full;
-        Brush = GuildArt::Character(*Look,View,*Angle);
-        SImage::Construct(SImage::FArguments().Image(Brush->GetSlateBrush()));
+        View = Mode;
+        SImage::Construct(SImage::FArguments().Image(nullptr));
+        RegisterActiveTimer(0,AfterDress([this] { Render(); }));
+    }
+    void Render()
+    {
+        if (!Look.IsValid()) return;
+        if (auto Shot = GuildArt::Character(*Look,View,*Angle))
+        {
+            Brush = Shot;
+            SetImage(Brush->GetSlateBrush());
+        }
     }
     FReply OnMouseButtonDown(const FGeometry&,const FPointerEvent& Event) override
     {
@@ -47,8 +58,7 @@ public:
         if (Event.GetCursorDelta().X != 0)
         {
             *Angle += Event.GetCursorDelta().X;
-            Brush = GuildArt::Character(*Look,View,*Angle);
-            SetImage(Brush->GetSlateBrush());
+            Render();
         }
         return FReply::Handled();
     }
@@ -57,11 +67,16 @@ public:
         return FReply::Handled().ReleaseMouseCapture();
     }
 private:
-    TWeakObjectPtr<UHeirSave> Look;
+    TWeakObjectPtr<AHeir> Look;
     float* Angle = nullptr;
     GuildArt::EView View;
     GuildArt::FImage Brush;
 };
+
+TSharedRef<SWidget> Figure(AHeir* Hero,float* Degrees,GuildArt::EView View)
+{
+    return SNew(SFigure,Hero,Degrees,View);
+}
 }
 
 TSharedRef<SWidget> ACyradilController::Creator()
@@ -78,19 +93,16 @@ TSharedRef<SWidget> ACyradilController::Creator()
     if (PreviousHeir) UI.Button(38,35,142,46,TEXT("Back to hall"),[this] { CancelCreator(); });
     UI.Button(1247,35,155,46,TEXT("Randomize"),[this,Dress] {
         Look->Body = FMath::RandHelper(2);
-        Look->Race = FMath::RandHelper(5);
-        Look->Hair = FMath::RandHelper(UHeirSave::HairStyles.Num());
-        Look->Color = FMath::RandHelper(6);
-        Look->Tone = FMath::RandHelper(5);
+        Look->SelectAppearance(1+FMath::RandHelper(UHeirSave::Appearances.Num()));
         Dress();
     });
     UI.Button(38,811,150,46,bNewDraft ? TEXT("Reset heir") : TEXT("New heir"),[this] { StartHeir(); });
     if (bCloseup)
     {
         UI.Plate(520,175,400,433,Color(0x9b514d),true);
-        UI.Put(528,182,384,420,SNew(SFigure,Look.Get(),&Hero->PreviewYaw,true));
+        UI.Put(528,182,384,420,Figure(Hero,&Hero->PreviewYaw,GuildArt::EView::Face));
     }
-    else UI.Put(533,171,374,495,SNew(SFigure,Look.Get(),&Hero->PreviewYaw,false));
+    else UI.Put(533,171,374,495,Figure(Hero,&Hero->PreviewYaw,GuildArt::EView::Full));
     UI.Button(612,707,46,46,TEXT("<"),[this,Refresh] { Hero->PreviewYaw -= 45; Refresh(); });
     UI.Button(660,707,120,46,bCloseup ? TEXT("Full body") : TEXT("Close-up"),[this,Refresh] {
         bCloseup = !bCloseup;
@@ -115,51 +127,28 @@ TSharedRef<SWidget> ACyradilController::Creator()
             Look->HeirName = Value.ToString();
             Error = Look->HeirName.Len()>24 ? TEXT("Use up to 24 characters.") : TEXT("");
         })]);
-    UI.Text(68,279,80,44,TEXT("Body"),16,Paper,HAlign_Left);
-    for (int32 I=0; I<2; ++I)
-        UI.Button(151+I*124,279,120,44,I ? TEXT("Female") : TEXT("Male"),[this,I,Dress]{ Look->Body=I; Dress(); },Look->Body==I);
-    auto Label = [&](int32 Y,const FString& Title,const FString& Selected) {
-        UI.Text(68,Y,140,26,Title,16,Paper,HAlign_Left);
-        UI.Text(217,Y,175,26,Selected,16,Gold,HAlign_Right);
-    };
-    Label(338,TEXT("Race"),Races[Look->Race]);
-    for (int32 I=0; I<5; ++I)
+    const int32 Faces[] = {3,4,1,2};
+    for (int32 I=0; I<4; ++I)
     {
-        const int32 X = 66+I*66;
-        UI.Plate(X,365,64,92,Look->Race==I ? Color(0x794133) : Edge,Look->Race==I);
-        UI.Art(X+6,370,52,57,GuildArt::Character(*Look,GuildArt::EView::Swatch,12,I));
-        UI.Text(X+4,427,56,20,Races[I],12);
-        UI.Hit(X,365,64,92,[this,I,Dress] { Look->Race=I; Dress(); });
+        const int32 Id = Faces[I], X = 66+I%2*167, Y = 285+I/2*167;
+        const auto& Title = UHeirSave::Appearances[Id-1];
+        const bool Active = Look->Appearance==Id;
+        UI.Plate(X,Y,160,161,Active ? Color(0x794133) : Edge,Active);
+        const auto Model = Title+(Id<3 ? TEXT("") : Look->Body ? TEXT("Female") : TEXT("Male"));
+        UI.Art(X+25,Y+6,110,120,GuildArt::Icon(TEXT("SK_")+Model));
+        UI.Text(X+4,Y+124,152,28,Title,18,Active ? Gold : Paper);
+        UI.Hit(X,Y,160,161,[this,Id,Dress]{ Look->SelectAppearance(Id); Dress(); },{},FName(*Title));
     }
-    Label(472,TEXT("Hair style"),UHeirSave::HairStyles[Look->Hair]);
-    for (int32 I=0; I<UHeirSave::HairStyles.Num(); ++I)
+    if (Look->HasBodyVariants())
     {
-        const int32 X = 66+I*55;
-        UI.Plate(X,500,53,64,Look->Hair==I ? Color(0x794133) : Edge,Look->Hair==I);
-        UI.Art(X+4,504,45,50,GuildArt::Character(*Look,GuildArt::EView::Swatch,49,-1,I));
-        UI.Hit(X,500,53,64,[this,I,Dress]{ Look->Hair=I; Dress(); },UHeirSave::HairStyles[I]);
+        UI.Text(68,629,80,44,TEXT("Body"),16,Paper,HAlign_Left);
+        for (int32 I=0; I<2; ++I)
+            UI.Button(151+I*124,629,120,44,I ? TEXT("Female") : TEXT("Male"),[this,I,Dress]{ Look->Body=I; Dress(); },Look->Body==I);
     }
-    Label(579,TEXT("Hair color"),Shades[Look->Color]);
-    Label(661,TEXT("Skin tone"),FString::FromInt(Look->Tone+1));
-    for (int32 Row=0; Row<2; ++Row)
-        for (int32 I=0; I<(Row ? 5 : 6); ++I)
-        {
-            const int32 W = Row ? 66 : 55, X = 66+I*W, Y = 609+82*Row;
-            const bool Active = (Row ? Look->Tone : Look->Color)==I;
-            UI.Box(X,Y,W-5,35,Active ? Gold : Edge);
-            UI.Box(X+3,Y+3,W-11,29,FLinearColor::FromSRGBColor(Row ? UHeirSave::SkinColor(Look->Race,I) : UHeirSave::HairColor(I)));
-            UI.Box(X+3,Y+3,W-11,3,FLinearColor(1,1,1,.25f));
-            if (Active)
-            {
-                const int32 Mid = X+W/2-3;
-                for (int32 J=-3; J<6; ++J)
-                {
-                    UI.Box(Mid+J*2-3,Y+22-FMath::Abs(J)*2,3,4,Edge);
-                    UI.Box(Mid+J*2-3,Y+20-FMath::Abs(J)*2,3,4,Paper);
-                }
-            }
-            UI.Hit(X,Y,W-5,35,[this,I,Row,Dress] { (Row ? Look->Tone : Look->Color)=I; Dress(); });
-        }
+    UI.Button(66,681,327,44,TEXT("Restore ")+Look->AppearanceName()+TEXT(" outfit"),[this,Dress]{
+        Look->RestoreOutfit();
+        Dress();
+    });
     UI.Panel(1014,145,388,610,FString::Printf(TEXT("Class    Lv. %d"),Look->Level));
     for (int32 I=0; I<5; ++I)
     {
@@ -169,9 +158,7 @@ TSharedRef<SWidget> ACyradilController::Creator()
         UI.Text(X+4,272,56,22,Classes[I],12);
         UI.Hit(X,218,64,86,[this,I,Dress] {
             if (Look->Job==I) return;
-            Look->Job = I;
-            if (bNewDraft) Look->StartKit();
-            else Look->Refit();
+            Look->ChangeClass(I);
             Dress();
         },{},FName(Classes[I]));
     }
@@ -214,29 +201,20 @@ TSharedRef<SWidget> ACyradilController::Creator()
             const int32 Part = (I+Loot::Weapon)%Loot::SlotCount, Y = 417+I*52;
             const int32 Worn = Look->Worn(Part);
             const auto* Item = Worn==INDEX_NONE ? nullptr : &Look->Items[Worn];
-            TArray<int32> Options;
-            if (Loot::Optional(Part)) Options.Add(INDEX_NONE);
-            for (int32 J=0; J<Look->Items.Num(); ++J)
-            {
-                const auto& Piece = Look->Items[J];
-                if (Piece.Kind==Loot::Gear && Piece.Type==Part && (Part!=Loot::Weapon || Loot::Usable(Look->Job,Piece.Base))) Options.Add(J);
-            }
             UI.Box(1045,Y,326,2,Color(0x49394d));
             if (Item) UI.Art(1046,Y+7,38,38,GuildArt::Item(*Item,Look->Body));
             UI.Text(1124,Y+5,210,18,UTF8_TO_TCHAR(Loot::SlotNames[Part]),13,Soft);
-            UI.Text(1124,Y+23,210,24,Item ? Item->Name() : TEXT("None"),16,Item ? RarityColor(Item->Rarity) : Soft);
+            UI.Box(1124,Y+22,210,26,Edge);
+            UI.Text(1128,Y+23,200,24,Item ? Item->Name() : TEXT("None"),16,Item ? RarityColor(Item->Rarity) : Soft);
+            UI.Put(1124,Y+22,210,26,SNew(SComboButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
+                .HasDownArrow(false).OnGetMenuContent_Lambda([this,Part]{ return GearMenu(Part); }));
             for (int32 Step : {-1,1})
-            {
-                if (Options.IsEmpty()) continue;
-                const int32 Index = Options[(Options.IndexOfByKey(Worn)+Step+Options.Num())%Options.Num()];
-                UI.Button(Step<0 ? 1087 : 1338,Y+8,34,36,Step<0 ? TEXT("<") : TEXT(">"),[this,Part,Index,Dress] {
-                    if (Index==INDEX_NONE) Look->TakeOff(Part);
-                    else Look->Wear(Index);
+                UI.Button(Step<0 ? 1087 : 1338,Y+8,34,36,Step<0 ? TEXT("<") : TEXT(">"),[this,Part,Step,Dress] {
+                    Look->CycleGear(Part,Step);
                     Dress();
-                },false,Options.Num()>1);
-            }
+                });
         }
-        UI.Text(1014,760,388,26,TEXT("Only owned gear is shown"),14,Soft);
+        UI.Text(1014,760,388,26,TEXT("Click a name to browse all gear"),14,Soft);
     }
     if (bConfirmReplacement)
     {
@@ -253,4 +231,28 @@ TSharedRef<SWidget> ACyradilController::Creator()
     return SNew(SOverlay)
         + SOverlay::Slot()[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Edge)]
         + SOverlay::Slot()[UI.Fit(1440,900)];
+}
+
+TSharedRef<SWidget> ACyradilController::GearMenu(int32 Part)
+{
+    using namespace Guild;
+    auto List = SNew(SScrollBox);
+    for (const auto& Choice : Look->GearChoices(Part))
+    {
+        FLayout Row;
+        const auto& Item = Choice.Item;
+        const bool Owned = Choice.Owned!=INDEX_NONE && !Item.bCatalogPreview;
+        const FString State = Item.bWorn ? TEXT("Worn") : Owned ? TEXT("Owned") : TEXT("");
+        Row.Text(8,0,234,32,Item.Name(),15,RarityColor(Item.Rarity),HAlign_Left);
+        Row.Text(243,0,61,32,State,13,Item.bWorn ? Gold : Soft);
+        Row.Hit(0,0,304,32,[this,Choice] {
+            FSlateApplication::Get().DismissAllMenus();
+            Look->ChooseGear(Choice);
+            Hero->Dress(*Look);
+            SetOverlay(Creator());
+        },Item.Details());
+        List->AddSlot()[SNew(SBox).HeightOverride(32)[Row.Canvas]];
+    }
+    return SNew(SBox).WidthOverride(328).MaxDesiredHeight(330)
+        [SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Edge)[List]];
 }

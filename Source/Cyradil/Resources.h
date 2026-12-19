@@ -16,7 +16,7 @@ struct FResources
     static int Cost(int Held) { return Magical(Held) ? 12 : 8; }
     bool Ready(int Held) const { return (Magical(Held) ? Mana : Stamina) >= Cost(Held); }
 
-    bool Attack(FTarget& Target, const FSkill& Skill, int Held, double Distance, bool Dummy)
+    bool Attack(FTarget& Target, const FSkill& Skill, int Held, std::optional<double> Distance, bool Dummy)
     {
         if (!Ready(Held) || !Target.Attack(Skill,Distance,Dummy)) return false;
         (Magical(Held) ? Mana : Stamina) -= Cost(Held);

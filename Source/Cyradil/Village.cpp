@@ -113,14 +113,11 @@ void ACyradilController::BuildVillage()
         Local->Chore = I;
         Local->bCreating = false;
         UHeirSave* Clothes = NewObject<UHeirSave>(Local);
-        Clothes->Race = I == 2 ? 2 : 0;
+        Clothes->Appearance = I == 1 ? 4 : 3;
         Clothes->Body = I == 2 ? 0 : 1;
-        Clothes->Color = I == 0 ? 3 : I == 1 ? 1 : 4;
-        Clothes->Hair = I == 0 ? 2 : I == 1 ? 3 : 0;
         Clothes->Hood = Training::NoHead;
         Clothes->Cloak = Training::NoCape;
         Clothes->Coat = I;
-        Clothes->Tone = I == 2 ? 1 : 2;
         Local->Dress(*Clothes);
         auto* Move = Local->GetCharacterMovement();
         Move->bRunPhysicsWithNoController = true;
@@ -140,6 +137,13 @@ int32 ACyradilController::NearbyDoor() const
     for (int32 I=0; I<UE_ARRAY_COUNT(Doors); ++I)
         if (FVector::Dist2D(Here,Square+Doors[I].Outside) < 225) return I;
     return INDEX_NONE;
+}
+
+bool ACyradilController::NearMissionBoard() const
+{
+    if (RoomIndex != 0) return false;
+    const FVector Offset = Hero->GetActorLocation()-FVector(540,-400,0);
+    return Offset.X <= 0 && Offset.X >= -190 && FMath::Abs(Offset.Y) <= 155;
 }
 
 int32 ACyradilController::NearbyVillager() const
@@ -198,6 +202,12 @@ void ACyradilController::Use()
         Travel(RoomIndex == INDEX_NONE ? Door : INDEX_NONE);
         return;
     }
+    if (NearMissionBoard())
+    {
+        Notice = TEXT("No missions available");
+        NoticeTime = 3;
+        return;
+    }
     Speaker = NearbyVillager();
     if (Speaker == INDEX_NONE) return;
     Line = 0;
@@ -249,6 +259,7 @@ FString ACyradilController::Prompt() const
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
         return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");
+    if (NearMissionBoard()) return TEXT("E   Inspect mission board");
     const int32 Person = NearbyVillager();
     if (Person != INDEX_NONE) return FString(TEXT("E   Talk to "))+Residents[Person].Name;
     if (RoomIndex == INDEX_NONE)

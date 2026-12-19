@@ -3,9 +3,9 @@
 #include "ProceduralMeshComponent.h"
 #include "Serialization/MemoryReader.h"
 
-bool FGoblinModel::Load(const FString& Name, USceneComponent* Stage)
+bool FGoblinModel::Load(const FString& Name, USceneComponent* Stage, const TCHAR* Group)
 {
-    const FString Folder = TEXT("Goblins/") + Name;
+    const FString Folder = FString(Group) / Name;
     TArray<uint8> Bytes;
     if (!FFileHelper::LoadFileToArray(Bytes, *(FPaths::ProjectContentDir() / TEXT("Voxels") / Folder / TEXT("motion.bin")))
         || Bytes.Num() < 28 || FMemory::Memcmp(Bytes.GetData(), "GOB1", 4)) return false;

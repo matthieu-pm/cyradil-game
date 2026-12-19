@@ -1,3 +1,8 @@
+from runpy import run_path
+
+tailor = run_path(str(here / 'gear/tailor.py'))['tailor']
+
+
 def part(name, z=0, x=0, show=True, tint='ffffff'):
     if name.startswith(('Face','Eyes','Hair','Ears','Horns','Hood','Beard')):
         verts[:] = [(a*.83,b*.86,151+(c-137)*.79) for a,b,c in verts]
@@ -7,7 +12,10 @@ def part(name, z=0, x=0, show=True, tint='ffffff'):
         verts[:] = [(a-5,b+2,c+29) for a,b,c in verts]
     if name.startswith('Cape'):
         verts[:] = [(a,b-3 if b>22 else b,c) for a,b,c in verts]
+    wearable = tailor(name, verts, faces, colors)
     obj = mesh(name, (x, -240, z), not show)
+    if wearable:
+        obj['wearable'] = True
     obj.color = rgba(tint)
     return obj
 

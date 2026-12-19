@@ -2,9 +2,9 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots you own. Equipment changes attack damage, recovery and movement speed.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Choose Human, Elf, Ash or Ember. Human and Elf have a Male/Female body selector. Old Custom saves keep their gear and progress. Humans and dwarves become Human, elves and dark elves become Elf, and demonic characters become Ash or Ember according to body. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed.
 
-Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. They all arrive as loot.
+Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. You can choose these in the creator or find them as loot.
 
 | Class | Default weapon | Alternate weapon |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Warriors can also wield the seven legendary swords below. Changing class keeps y
 
 Each basic attack randomly picks one of five motions for the equipped weapon: library sword cuts for the longsword, thrusts, hooks and slashes for the dirk, and throws, chops, thrusts and sweeps for the staff and scepter. The bow keeps its five hand-made draws. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. Everything else comes from loot. Guild management, quests, jobs and recruitment are future work.
+A new heir starts with the Human outfit and the class's default weapon. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
 
 ## Legendary swords
 
@@ -51,9 +51,13 @@ Heirs start at level 1 with 5 stat points and gain 5 more each level, up to leve
 
 Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The Guildkeeper HUD shows health, mana, stamina and XP. Goblin and wolf kills award XP and save your progress immediately. Negotiation arrives with a later system.
 
-## Guild hall combat
+## Guild hall
 
-Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Approach your target and press **Space** or click. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
+At level 0, follow the carpet north past the broken tables. Reception and the empty mission board are left of the double doors. The bar is on the right. Stand in front of the board and press **E** to check for missions.
+
+### Combat
+
+Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
 
 Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. Each hit makes you flinch. At zero HP, you collapse for two seconds, then wake at your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
 
@@ -88,7 +92,7 @@ Gear drops are random pieces from any slot, including weapons for other classes.
 | Rare | Blue | 2 | 2–4 |
 | Epic | Purple | 3 | 3–6 |
 
-Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. Filter the pack grid by gear, potions or materials. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. The **Equipment** tab of the creator cycles through owned gear only.
+Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. Filter the pack grid by gear, potions or materials. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. Press **C** and open **Equipment** to browse the full armor catalog and every weapon your class can wield. Click an item name for the list, or use the arrows. The list includes individual copies of gear you own. Entering the hall keeps your final choices, including previously unowned pieces at their base tier. Browsing alone adds nothing to your pack.
 
 You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
 
@@ -138,8 +142,9 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
-| Click or Space | Attack the nearest goblin or dummy in the hall or the nearest visible wolf outside |
-| E | Open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
+| Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
+| R | Draw or stow your weapon without attacking |
+| E | Inspect the mission board, open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
 | Escape | Close the inventory or a loot bag, or leave a conversation early |
@@ -147,9 +152,23 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 
 Staff and scepter attacks cost 12 mana. Bow, sword and dirk attacks cost 8 stamina. Sprinting drains 15 stamina per second. At zero stamina you walk until you recover 20. Both pools hold 100 and start regenerating 0.65 seconds after use, at 10 mana and 20 stamina per second. The four spell icons are placeholders.
 
-Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away. While it is drawn you hold a sword or spell stance.
+Press **R** to keep your weapon drawn while exploring and fighting. Press **R** again to put it away. Attacking with a stowed weapon draws it automatically for 1.6 seconds after your last attack. Attacks without a target use the same recovery time and deal no damage.
 
 The creator loads the most recent heir. Drag the model to rotate it, or use the arrows and **Close-up** to inspect your appearance. **Enter hall** saves your edits locally and restores health, mana and stamina. **Back to hall** discards your edits. **New heir** starts a level 1 draft with five stat points and starter gear. Replacing an existing save requires a separate confirmation when you enter the hall.
+
+## Mine preview
+
+Run `Tools/mac.sh play -Mine -MineSeed=47` to explore [Deepbell Mine](Art/Mines/README.md). Press **E** to mine, board or get out. Use **WASD** to walk or choose a track at a stop. **R** returns you and the cart to the start. **N** generates the next seed. The preview leaves your character save untouched.
+
+[Cutaway](Art/Mines/Deepbell.png) · [36 models](Art/Mines/Kit.png) · [Unreal gameplay](Art/Mines/Gameplay.png) · [Blender scene](Art/Mines/Mines.blend)
+
+## Dungeon preview
+
+Play one of [five seeded dungeons](Art/Dungeon/Themes/README.md) with `Tools/mac.sh play -Dungeon -DungeonTheme=Forest -DungeonSeed=47`. Choose Desert, Forest, Mountain, Mine or Tomb. Open all the chests to clear a map and press N for the next seed.
+
+Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/README.md) with a fresh heir. Use WASD or the arrows to move, Shift to run, the wheel to zoom, E to interact and R to return to the bridge. The preview leaves your save untouched.
+
+[Bridge](Art/Dungeon/Causeway.png) · [Level overview](Art/Dungeon/Overview.png) · [Blender scene](Art/Dungeon/Dungeon.blend)
 
 ## Medieval map
 
@@ -168,7 +187,9 @@ Follow the prompt to a workstation and press **E** to use it. Press again to rev
 | F | Switch between walking and free flight. Returning to walking takes you back to the heir |
 | M | Enter flight with the entire map in view |
 | E | Enter or leave a room, use furniture, or climb in flight |
-| Q / R | Orbit outdoors on foot. Q descends in flight |
+| Click or Space | Attack straight ahead on foot, indoors or outside |
+| R | Draw or stow your weapon on foot |
+| Q / T | Orbit outdoors on foot. Q descends in flight |
 | Mouse | Hold the right button to look around on foot. In flight, move the mouse to steer |
 | Scroll | Zoom on foot or move along the viewing direction in flight |
 | N / H | Switch between day and night or hide and show controls |
@@ -178,6 +199,27 @@ Follow the prompt to a workstation and press **E** to use it. Press again to rev
 [Medieval.blend](Art/Medieval/Medieval.blend) contains the assembled town, 45 outdoor assets, 15 rooms and their activity meshes. The interiors sit south of town. Toggle the Activities collection to preview changes. Roads and waterways use 25 cm cells. The 8 m terrain tiles snap together at ground level. The timber framing, masonry, props and foliage use centimetre dimensions to match Briarwell and the heir. Repeated objects share mesh data. Edit in Blender's Edit Mode, save, then run `blender -b Art/Medieval/Medieval.blend --python-exit-code 1 -P Art/export.py` to update the meshes and collision boxes in `Content/Voxels/Medieval`.
 
 [world.py](Art/Medieval/world.py) controls outdoor placement and collision. [rooms.py](Art/Medieval/rooms.py) defines the rooms, furniture and door positions used to generate `rooms.txt`. The game reads each model name, north and east position in centimetres, yaw in degrees and glow flag from `map.txt`. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Medieval/create.py -- --preview` to regenerate the layout, Blender file, game assets and previews. This replaces manual edits.
+
+## Skeleton showcase
+
+[Watch the review](Art/Skeletons/Review.mp4), [open the offline 3D lineup](Art/Skeletons/Skeletons.html) in a WebGL 2 browser or run `Tools/mac.sh play -SkeletonShowcase` in Unreal. The five candidates carry broken swords. The showcase leaves normal encounters and saved characters untouched.
+
+| Key | Skeleton | Weapon and attack |
+| --- | --- | --- |
+| 1 | Rattle | A chipped shortsword and a quick chop |
+| 2 | Skitter | A curved sabre and a low lunging cut |
+| 3 | Bastion | A heavy greatsword and an overhead cleave |
+| 4 | Veil | A cup-hilt rapier and a fencing thrust |
+| 5 | Regent | A gilded blade and a sweeping backhand |
+
+In Unreal, press **0** for the lineup, **Left / Right** to change motion, **R** to repeat the current motion and **Space** to pause. In the browser, drag to orbit, click a skeleton to focus, scroll to zoom and scrub the timeline to compare poses. Press **Escape** to return to the lineup.
+
+[Skeletons.blend](Art/Skeletons/Skeletons.blend) contains a collection per skeleton. Idle, walk, attack, hit and death start at frames 1, 62, 93, 130 and 149 at 30 fps. Walk cycles play in place. Edit the individual [model scripts](Art/Skeletons) to keep changes across rebuilds. The following commands replace the generated Blender scene, viewer and Unreal assets and check all five clips per model.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/Skeletons/create.py
+python3 Tests/skeletons.py
+```
 
 ## Goblin showcase
 
@@ -199,6 +241,8 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 ## Art
 
+[Kingdom & Siege](Art/Kingdom/README.md) contains [283 exhibits](Art/Kingdom/Catalog.png) and 70 animation clips. Run `Tools/mac.sh play -KingdomGallery` to walk the collection. Use Q and E to jump between categories and F to inspect a model.
+
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
 Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The four smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
@@ -206,6 +250,91 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 [Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
+
+### Elf
+
+Choose **Appearance → Elf** and switch **Body** between **Male** and **Female**. Both high elves keep their pointed ears, pale blond hair and blue eyes when you change gear. **Restore Elf outfit** equips the sapphire and ivory tunic, cuffs and boots, clears the head and cloak slots and keeps your weapon. Entering the hall saves the body and current gear.
+
+Run `Tools/mac.sh play -Elf` to open the creator on Elf with your current save.
+
+[Male creator](Art/Elf/MaleCreator.png) · [Female creator](Art/Elf/FemaleCreator.png) · [Gear and cloaks](Art/Elf/Gear.png) · [Male rig](Art/Elf/ElfMale.blend) · [Female rig](Art/Elf/ElfFemale.blend)
+
+The approved Ash and Ember adaptations and Meshy T2.5 GLBs are in `Art/Elf/Source`. The fitted rigs use N1 base color textures, the same 17 joints as Ash and Cyradil’s gameplay animations. The male fitting script removes two stray connections in the source GLB. The female fitting script extends the neck under alternate tunics.
+
+### Human
+
+Choose **Appearance → Human** and set **Body** to **Male** or **Female**. Switching bodies keeps the equipped items. The **Equipment** tab offers the full catalog, subject to weapon class restrictions. **Restore Human outfit** puts the forest-green tunic, leather cuffs and boots back on, removes headgear and cloak, and keeps your weapon. Entering the hall saves the body and gear.
+
+Run `Tools/mac.sh play -Human` to open the character tab on Human with your current save.
+
+[Male creator](Art/Human/MaleCreator.png) · [Female creator](Art/Human/FemaleCreator.png) · [Gear and cloaks](Art/Human/Gear.png) · [Male rig](Art/Human/HumanMale.blend) · [Female rig](Art/Human/HumanFemale.blend)
+
+The two T-pose references in `Art/Human/Source` are human adaptations of the Ash and Ember images. Meshy generated the GLBs using T2.5 geometry and N1 base color textures. The models share Ash's 17-bone rig and Cyradil's movement and combat animations. Hair and ears stay on the body mesh when gear changes.
+
+### Updating Human and Elf
+
+Set `heir` to `Elf` or `Human` in the project root. Skip the two Blender rebuild commands to preserve manual changes to the rigs.
+
+```sh
+heir=Elf
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/$heir/create.py -- Art/$heir/Source/Male.glb
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/$heir/create.py -- Art/$heir/Source/Female.glb --female
+```
+
+Export both rigs, import the assets into Unreal and run the outfit tests with a separate save slot.
+
+```sh
+Tools/mac.sh build
+for body in Male Female; do
+    blender -b -Y "Art/$heir/$heir$body.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
+done
+editor="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/$heir/import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -unattended
+Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -Female -unattended
+```
+
+### Ash and Ember
+
+Choose **Appearance → Ash** or **Ember** with any class. Use **Equipment** to browse the full catalog, including items you haven't looted. Class restrictions apply to weapons. Entering the hall saves the gear you're wearing. During play, change gear from your inventory.
+
+Each character keeps their face, hair, horns and tail. **Restore Ash outfit** or **Restore Ember outfit** removes headgear and restores that character’s tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively. Other appearances display the equivalent standard pieces.
+
+Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to open the corresponding Equipment tab.
+
+#### Ash
+
+[Creator](Art/Ash/Creator.png) · [Equipment](Art/Ash/Equipment.png) · [Fitting pose](Art/Ash/AshFitting.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Cloaks in game](Art/Ash/CapesInGame.png) · [Blender model](Art/Ash/Ash.blend)
+
+Ash uses the supplied Meshy T-pose FBX with its 4K base color texture. The 17-bone rig has 13,117 triangles after cutting and closing the equipment seams. The creator and gameplay use the same head, body and hands. Cyradil’s movement, combat and weapon targets drive the rig. The FBX running animation is excluded. The collar belongs to the tunic. Each gear section has independent vertices, so changing cloaks leaves the hair and tail intact.
+
+#### Ember
+
+[Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Cape on and off](Art/Ember/Cape.png) · [Cloaks in game](Art/Ember/CapesInGame.png) · [Blender model](Art/Ember/Ember.blend)
+
+Ember uses the supplied Meshy model with an 18-bone rig, 87,774 triangles and the original 4K base color texture. The creator displays the original pose with the full outfit and a resting pose with mixed gear. The Blender rig has separate material slots for the body, tunic, boots, cuffs and cape. The cape has its own mesh island. Only the torso and cape bones move it, so swapping cloaks leaves the hair and tail intact. The raised hand was fused to the coat, so a mirrored copy of the free sleeve and hand takes its place during play. The heir's motion clips and weapon targets drive the rig.
+
+#### Updating the character assets
+
+Edit the rigged Blender model in `Art/Ash` or `Art/Ember`. Set `heir` to `Ash` or `Ember` and run the following from the project root on Mac.
+
+```sh
+heir=Ash
+blender -b -Y "Art/$heir/$heir.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
+editor="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+script="import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py"
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/$heir/$script" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke "-$heir" -unattended
+```
+
+Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, extract the supplied T-pose Running ZIP and set `ASH_FBX` to its FBX path. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_FBX"
+blender -b -Y "$EMBER_BLEND" --python-exit-code 1 -P Art/Ember/create.py
+```
+
+Append `--neutral` for Ash or `-- --neutral` for Ember to write a gameplay pose to `.artifacts/meshy` instead.
 
 ### Character motion
 
@@ -222,9 +351,7 @@ The preview writes one eight-frame sheet per clip. Leave out clip names to rende
 
 See [Legendary swords](Art/Legendary/README.md) for the sword models and their converter.
 
-See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
-
-[Windswept and Feathered](Art/Hair.png) are the last two hair styles in the character creator. Set headgear to Bare to see the full cuts. [hair.py](Art/hair.py) builds each cut and its tucked version for headgear.
+The original mannequin in [Cyradil.blend](Art/Cyradil.blend) is an authoring aid. Its head, hairstyles and old equipment are excluded from game exports.
 
 The loot bag mesh comes from [bag.py](Art/bag.py). Run `python3 Art/bag.py` to rewrite `Content/Voxels/Bag.vxm`. It needs no Blender.
 
@@ -235,6 +362,18 @@ Running `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- -
 To render the three-view sheet from the saved model, run `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/turnaround.py`.
 
 ### Gear
+
+[In-game fitting sheet](Art/gear/Fitted.jpg) · [Mixed outfits on all six bodies](Art/gear/Mixed.jpg)
+
+The five wearable slots each contain 35 designs. Head and cloak also have an empty option. [tailor.py](Art/gear/tailor.py) fits each pattern in local joint coordinates before export. The 388 components include two tunic cuts, independent panels, moving cape trains and separate foot and shin pieces. To rebuild just the wearables and verify them, run
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/gear/rebuild.py
+python3 Tests/art.py
+Tools/mac.sh play -CyradilSmoke -GearGallery -NoTextureStreaming -unattended
+```
+
+The development gallery writes 60 creator screenshots to `Saved/Screenshots/MacEditor` using the smoke save. Run with `-CyradilSmoke -OutfitCheck` to exercise the catalog across all six bodies and verify migration. Use `-Equipment` on its own to open your current character in Equipment.
 
 Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list sets its mesh number, so add new items at the end only. New weapons start at `Weapon12`, after the starters and the legendary swords. Each block of eight lines is one tier, from Common to Epic.
 

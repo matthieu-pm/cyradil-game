@@ -21,7 +21,12 @@ public:
             TEXT("frost"),TEXT("blink"),TEXT("mend"),TEXT("potion"),TEXT("bag"),TEXT("wing"),TEXT("wingR")})
             Art.Add(Name,GuildArt::Icon(Name));
         Art.Add(TEXT("weapon"),GuildArt::Weapon(Owner->Look->Held));
-        Art.Add(TEXT("portrait"),GuildArt::Character(*Owner->Look,GuildArt::EView::Portrait,13));
+        Art.Add(TEXT("portrait"),GuildArt::Icon(TEXT("SK_")+Owner->Look->OutfitModel()));
+        RegisterActiveTimer(0,Guild::AfterDress([this] {
+            if (!Player.IsValid() || !Player->Hero) return;
+            if (auto Portrait = GuildArt::Character(*Player->Hero,GuildArt::EView::Portrait,13))
+                Art[TEXT("portrait")] = Portrait;
+        }));
     }
     FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
     int32 OnPaint(const FPaintArgs&,const FGeometry& Bounds,const FSlateRect&,FSlateWindowElementList& Out,
