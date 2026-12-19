@@ -95,6 +95,7 @@ void ACyradilController::CastSlot(int32 Key)
     if (!Resources.Spend(Job,Id)) return;
     Casting = Id;
     CastRank = Rank;
+    Shown = {Job,Id,Rank};
     AttackId = GoblinId;
     WolfTarget = Wolf;
     SpellPoint = Aim;
@@ -197,6 +198,7 @@ void ACyradilController::ResolveSpell()
 void ACyradilController::ResetSpells()
 {
     Casting = INDEX_NONE;
+    Shown = {};
     Boons = {};
     DummyEffects = {};
     if (SpellMesh) SpellMesh->SetVisibility(false);

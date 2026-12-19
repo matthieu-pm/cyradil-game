@@ -11,17 +11,64 @@
 #include "Materials/MaterialInterface.h"
 #include "Widgets/Input/SButton.h"
 #include "Components/PoseableMeshComponent.h"
+#include "PackFx.h"
 
 void ACyradilController::SmokeSpells(float Delta)
 {
     SmokeTime += Delta;
+    if (SmokeStep>=11 && FParse::Param(FCommandLine::Get(),TEXT("CyradilPackFx")))
+    {
+        // Each standalone effect in turn: play it, take three shots, stop the loops, check it frees itself.
+        constexpr int32 Effects = int32(EPackFx::WindAura)+1;
+        const int32 Index = (SmokeStep-11)/4;
+        const int32 Phase = (SmokeStep-11)%4;
+        const FVector Floor(60,320,26);
+        if (SmokePack.IsValid() && SmokePack->Effect==EPackFx::Boulder && !SmokePack->IsStopped())
+            SmokePack->SetActorLocation(Floor+FVector(-120+450*SmokeTime,0,90));
+        if (Phase==0)
+        {
+            if (Index>0 && SmokeTime<2.4f) return;
+            checkf(!SmokePack.IsValid(),TEXT("Effect %d did not free itself"),Index-1);
+            if (Index==Effects)
+            {
+                UGameplayStatics::DeleteGameInSlot(Slot,0);
+                UE_LOG(LogTemp,Display,TEXT("CYRADIL PACK FX PASS"));
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+            ResetSpells();
+            Hero->Distance = 930;
+            Hero->SetActorLocation(FVector(-260,320,103));
+            const EPackFx Effect = EPackFx(Index);
+            const FVector At = Effect==EPackFx::Boulder ? Floor+FVector(-120,0,90)
+                             : Effect==EPackFx::WaterImpact ? Floor+FVector(0,0,150)
+                             : Effect==EPackFx::WindAura ? FVector(-260,320,26) : Floor;
+            SmokePack = ACyradilPackFx::Play(GetWorld(),Effect,At,FVector::ForwardVector,Effect==EPackFx::WindAura ? 1.3f : 1.6f);
+            check(SmokePack.IsValid());
+            SmokeTime = 0;
+        }
+        else
+        {
+            static constexpr float Shots[] = {0,.1f,.3f,.55f};
+            if (SmokeTime<Shots[Phase]) return;
+            check(SmokePack.IsValid());
+            auto* Mesh = SmokePack->FindComponentByClass<UProceduralMeshComponent>();
+            check(Mesh && Mesh->IsVisible() && Mesh->GetProcMeshSection(0) && !Mesh->GetProcMeshSection(0)->ProcVertexBuffer.IsEmpty());
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Pack%d_%d.png"),Index,Phase),true,false);
+            if (Phase==3) SmokePack->Stop();
+        }
+        ++SmokeStep;
+        return;
+    }
     if (SmokeStep>=11 && FParse::Param(FCommandLine::Get(),TEXT("CyradilSpellGallery")))
     {
-        const int32 Index = (SmokeStep-11)/3;
+        int32 OnlyClass = INDEX_NONE;
+        FParse::Value(FCommandLine::Get(),TEXT("SpellClass="),OnlyClass);
+        const int32 Index = (SmokeStep-11)/3+(OnlyClass==INDEX_NONE ? 0 : OnlyClass*Spells::Count);
         const int32 Job = Index/Spells::Count;
         const int32 Id = Index%Spells::Count;
         const int32 Phase = (SmokeStep-11)%3;
-        if (Job==Spells::Classes)
+        if (Job==Spells::Classes || (OnlyClass!=INDEX_NONE && Job!=OnlyClass))
         {
             UGameplayStatics::DeleteGameInSlot(Slot,0);
             UE_LOG(LogTemp,Display,TEXT("CYRADIL SPELL GALLERY PASS"));
@@ -35,7 +82,7 @@ void ACyradilController::SmokeSpells(float Delta)
             Resources = {};
             Target = {};
             Health = 30;
-            if (Id==0)
+            if (Id==0 || SmokeStep==11)
             {
                 Look->ChangeClass(Job);
                 Look->Outfit(Loot::Weapon,Training::ClassWeapons[Job][0]);
@@ -52,7 +99,7 @@ void ACyradilController::SmokeSpells(float Delta)
         }
         else
         {
-            if (SmokeTime<(Phase==1 ? CastSkill.Delay*.57f : CastSkill.Delay+.13f)) return;
+            if (SmokeTime<(Phase==1 ? CastSkill.Delay*.57f : CastSkill.Delay+.2f)) return;
             FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Vfx%d_%02d.png"),Phase,Index),true,false);
             if (Phase==2) SmokeTime = 0;
         }
@@ -183,19 +230,25 @@ void ACyradilController::SmokeSpells(float Delta)
                     Target.Advance(Time);
                     Hero->AnimateAttack(.1f,Target,CastSkill,SpellPoint,Job*Spells::Count+Id);
                     MotionHash = HashCombineFast(MotionHash,GetTypeHash(Hero->WeaponPoint()));
+                    Shown.Clock = Time;
+                    Shown.bAnchored = false;
                     RenderSpell();
-                    for (int32 Layer : {0,1})
+                    static const TCHAR* Materials[] = {TEXT("M_Spell"),TEXT("M_SpellLight"),TEXT("M_SpellSolid")};
+                    for (int32 Layer : {0,1,2})
                     {
                         const auto* Section = SpellMesh->GetProcMeshSection(Layer);
                         const auto* Material = SpellMesh->GetMaterial(Layer);
-                        check(Material && Material->GetName()==(Layer ? TEXT("M_SpellLight") : TEXT("M_Spell")));
-                        checkf(SpellMesh->IsVisible() && Section && !Section->ProcVertexBuffer.IsEmpty(),
-                            TEXT("No visual layer %d for %d / %d / %d at %.3f"),Layer,Job,Id,Rank,Time);
+                        check(Material && Material->GetName()==Materials[Layer]);
+                        if (!Layer)
+                            checkf(SpellMesh->IsVisible() && Section && !Section->ProcVertexBuffer.IsEmpty(),
+                                TEXT("No cartoon layer for %d / %d / %d at %.3f"),Job,Id,Rank,Time);
+                        if (!Section) continue;
                         for (const auto& Vertex : Section->ProcVertexBuffer)
                         {
-                            check(!Vertex.Position.ContainsNaN() && !Vertex.UV0.ContainsNaN() &&
-                                  !Vertex.UV1.ContainsNaN() && !Vertex.UV2.ContainsNaN());
-                            check(Vertex.UV2.Y>0 && (Vertex.UV2.X<0)==(Target.Impact>0));
+                            check(!Vertex.Position.ContainsNaN() && !Vertex.UV0.ContainsNaN() && !Vertex.UV1.ContainsNaN() &&
+                                  !Vertex.UV2.ContainsNaN() && !Vertex.UV3.ContainsNaN());
+                            checkf(FVector::Dist(Vertex.Position,Hero->GetActorLocation())<2500,
+                                TEXT("Stray vertex for %d / %d / %d at %.3f"),Job,Id,Rank,Time);
                             if (!Layer) Signature = HashCombineFast(Signature,GetTypeHash(Vertex.Position));
                         }
                     }

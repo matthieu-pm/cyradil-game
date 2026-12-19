@@ -6,6 +6,7 @@
 #include "Mine.h"
 #include "MedievalMap.h"
 #include "WildWolf.h"
+#include "SpellFx.h"
 #include "Components/InputComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -69,6 +70,7 @@ void ACyradilController::BeginPlay()
     Hero = GetWorld()->SpawnActor<AHeir>(Spawn,FRotator::ZeroRotator);
     check(Hero);
     Hero->InitAttackEffects(Root);
+    SpellMesh = SpellFx::FFxCanvas::CreateMesh(Room,Root,Hero->GetActorLocation());
     Possess(Hero);
     SetViewTarget(Hero);
 #if !UE_BUILD_SHIPPING
@@ -245,11 +247,20 @@ void ACyradilController::PlayerTick(float Delta)
     const bool Personal = Casting != INDEX_NONE && Spells::Book[Look->Job][Casting].Ranks[CastRank].Shape==Spells::Self;
     if (Personal) AimPoint = Hero->GetActorLocation();
     Hero->AnimateAttack(Delta,Target,Skill,AimPoint,Casting==INDEX_NONE ? INDEX_NONE : Look->Job*Spells::Count+Casting);
-    if (Casting != INDEX_NONE)
+    if (Shown.Id != INDEX_NONE)
     {
+        Shown.Clock += Delta;
         RenderSpell();
-        if (Target.Recovery <= 0) Casting = INDEX_NONE;
     }
+    else if (SpellMesh && WarmFrames < 120)
+    {
+        ++WarmFrames;
+        FVector Camera;
+        FRotator Rotation;
+        GetPlayerViewPoint(Camera,Rotation);
+        SpellFx::FFxCanvas::Warm(SpellMesh,Camera+Rotation.Vector()*300);
+    }
+    if (Casting != INDEX_NONE && Target.Recovery <= 0) Casting = INDEX_NONE;
     if (Hero->bCreating) return;
     if (RoomIndex == INDEX_NONE) TickVillage(Delta);
     const bool bHit = Target.Flash > 0;
