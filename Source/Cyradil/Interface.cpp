@@ -191,7 +191,7 @@ TSharedRef<SWidget> ACyradilController::Creator()
         Choice(TEXT("Body"),&Look->Body,{TEXT("Male"),TEXT("Female")});
         Choice(TEXT("Race"),&Look->Race,Races);
         Choice(TEXT("Class"),&Look->Job,Classes);
-        Choice(TEXT("Hair style"),&Look->Hair,{TEXT("Tousled"),TEXT("Long"),TEXT("Braid"),TEXT("Topknot")});
+        Choice(TEXT("Hair style"),&Look->Hair,UHeirSave::HairStyles);
         Choice(TEXT("Hair color"),&Look->Color,{TEXT("Chestnut"),TEXT("Raven"),TEXT("Honey"),TEXT("Copper"),TEXT("Silver"),TEXT("Indigo")});
         Choice(TEXT("Skin tone"),&Look->Tone,{TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V")});
     }

@@ -50,6 +50,8 @@ class UHeirSave : public USaveGame
     GENERATED_BODY()
 
 public:
+    static const TArray<FString> HairStyles;
+
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Body = 0;
     UPROPERTY() int32 Race = 1;
