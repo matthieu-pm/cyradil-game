@@ -206,7 +206,6 @@ void ACyradilController::ResetSpells()
 
 void ACyradilController::TickSpells(float Delta)
 {
-    Resources.Tick(Delta);
     Boons.Tick(Delta);
     if (Hero->bCreating || Dying>0) return;
     if (RoomIndex==0)

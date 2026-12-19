@@ -188,6 +188,8 @@ public:
     /** Nods once while listening. */
     void Nod();
     void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
+    enum class EAllegiance { Villager, Recruitable, Recruited };
+    EAllegiance Allegiance = EAllegiance::Villager;
     bool bCreating = true;
     bool bOutside = false;
     bool bTalking = false;
@@ -264,6 +266,19 @@ public:
 
 private:
     UPROPERTY() TObjectPtr<UHeirSave> Look;
+    UPROPERTY() TObjectPtr<UHeirSave> PreviousHeir;
+    bool bNewDraft = false;
+    bool bConfirmReplacement = false;
+    bool bCloseup = false;
+    int32 PackFilter = 0;
+    int32 PackPage = 0;
+    int32 SelectedItem = INDEX_NONE;
+    float InventoryYaw = 18;
+    void StartHeir();
+    void CancelCreator();
+    void ResumeHall();
+    FString ResidentName(int32 Id) const;
+    friend class SGuildMarkers;
     UPROPERTY() TObjectPtr<AHeir> Hero;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Dummy;
     TSharedPtr<SWidget> Overlay;
@@ -306,6 +321,10 @@ private:
     void OpenLoot(int32 Id);
     void TakeLoot(int32 Item);
     void DropItem(int32 Index);
+    void UndoDrop();
+    int32 LastBag = INDEX_NONE;
+    int32 LastStack = INDEX_NONE;
+    int32 LastCount = 0;
     void EquipItem(int32 Index);
     void Unequip(int32 Part);
     void Drink(int32 Potion);
@@ -365,8 +384,9 @@ private:
     void Smoke(float Delta);
     void SmokeWolves(float Delta);
     void SmokeLoot(float Delta);
-    enum ETab { CharacterTab, EquipmentTab, StatsTab };
-    ETab Tab = CharacterTab;
+    void SmokeGuildkeeper(float Delta);
+    enum ETab { EquipmentTab, StatsTab };
+    ETab Tab = StatsTab;
     int32 Health = Training::BaseHealth;
     bool bHasSave = false;
     void Forward(float Value);

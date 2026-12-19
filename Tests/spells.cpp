@@ -8,6 +8,20 @@
 int main()
 {
     using namespace Spells;
+    FResources Shared;
+    Training::FTarget Target;
+    assert(Shared.Attack(Target,Training::Skills[Training::Mage],0,100,true));
+    assert(Shared.Spend(Training::Mage,0));
+    const float AfterCast = 88-Book[Training::Mage][0].Cost();
+    assert(Shared.Mana==AfterCast);
+    assert(Shared.Tick(1,true));
+    assert(Shared.Mana==AfterCast && Shared.Stamina==85);
+    assert(Shared.Spend(Training::Warrior,0));
+    Shared.Tick(1.5f,false);
+    assert(Shared.Stamina==85-Book[Training::Warrior][0].Cost()+5.5f);
+    assert(Shared.Mana==AfterCast+12);
+    assert(Shared.Cooldown[Training::Mage][0]==Book[Training::Mage][0].Cooldown-2.5f);
+
     std::set<std::string> Names, Icons;
     int Checked = 0;
     for (int Job=0; Job<Classes; ++Job)
