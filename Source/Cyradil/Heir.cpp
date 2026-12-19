@@ -5,6 +5,8 @@
 #include "Camera/CameraTypes.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
@@ -16,6 +18,7 @@ const TArray<FString> UHeirSave::HairStyles = {
 void UHeirSave::Validate()
 {
     HeirName = HeirName.TrimStartAndEnd().Left(24);
+    Appearance = FMath::Clamp(Appearance,0,1);
     Body = FMath::Clamp(Body,0,1);
     Race = FMath::Clamp(Race,0,4);
     Job = FMath::Clamp(Job,0,4);
@@ -77,7 +80,7 @@ FTransform AtGrip(int32 Kind, FVector Position, FRotator Rotation)
 
 FTransform CarryPose(const UHeirSave& Look)
 {
-    const float Back = Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
+    const float Back = Look.IsEmber() ? 32.f : Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
     const int32 Kind = Training::Form(Look.Held);
     switch (Kind)
     {
@@ -119,46 +122,76 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     Head = Joint(Torso);
     Head->SetRelativeLocation(FVector(0,0,Neck));
 
-    static const TCHAR* Hair[] = {TEXT("733836"),TEXT("291f2c"),TEXT("f5c379"),TEXT("c64729"),TEXT("d9e3eb"),TEXT("384779")};
-    static const TCHAR* Skin[] = {TEXT("ffdab3"),TEXT("eeb27c"),TEXT("be774e"),TEXT("885237"),TEXT("522e29")};
-    static const TCHAR* Fiend[] = {TEXT("f59a81"),TEXT("d96a56"),TEXT("ba3d40"),TEXT("872735"),TEXT("532338")};
-    static const TCHAR* Ash[] = {TEXT("c6bddf"),TEXT("978bc2"),TEXT("786498"),TEXT("584979"),TEXT("39334e")};
-    const FColor Dye = FColor::FromHex(Hair[Look.Color]);
-    const FColor Flesh = FColor::FromHex((Look.Race == 3 ? Fiend : Look.Race == 4 ? Ash : Skin)[Look.Tone]);
-    const FString Coat = FString::FromInt(Look.Coat);
-    const FString Shape = FString::FromInt(Look.Body);
-    const FVector Skull(0,0,-Neck);
-    Model->SetRelativeScale3D(Look.Race == 2 ? FVector(1.09,1.14,1) : FVector::OneVector);
-    Voxel::Add(Head,TEXT("Face"),Skull,Flesh);
-    Voxel::Add(Head,TEXT("Eyes"),Skull);
-    FString HairMesh = TEXT("Hair")+FString::FromInt(Look.Hair);
-    if (Look.Hood != Training::NoHead && Look.Hair >= 4) HairMesh += TEXT("Tucked");
-    Voxel::Add(Head,HairMesh,Skull,Dye);
-    if (Look.Race == 1 || Look.Race == 4) Voxel::Add(Head,TEXT("Ears"),Skull,Flesh);
-    if (Look.Race == 2 && Look.Body == 0) Voxel::Add(Head,TEXT("Beard"),Skull,Dye);
-    if (Look.Race == 3) Voxel::Add(Head,TEXT("Horns"),Skull);
-    Voxel::Add(Torso,TEXT("Tunic")+Coat+Shape);
-    // Newer torso pieces model their own waist, so the starter belt and straps would hide their shape.
-    if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt")+Shape);
-    if (Look.Hood != Training::NoHead) Voxel::Add(Head,TEXT("Hood")+FString::FromInt(Look.Hood),Skull);
-    if (Look.Cloak != Training::NoCape)
+    Ember = nullptr;
+    if (Look.IsEmber())
     {
-        const FString Cape = FString::FromInt(Look.Cloak);
-        Voxel::Add(Torso,TEXT("Cape")+Cape);
-        CapeTrain = Voxel::Add(Torso,TEXT("Train")+Cape,FVector(14,0,113));
+        if (auto* Mesh = LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Art/Ember/SK_Ember.SK_Ember")))
+        {
+            Model->SetRelativeScale3D(FVector::OneVector);
+            Ember = NewObject<UPoseableMeshComponent>(this);
+            Ember->SetupAttachment(Model);
+            Ember->SetSkinnedAssetAndUpdate(Mesh);
+            Ember->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Ember->RegisterComponent();
+            CapeTrain = Joint(Torso);
+            CapeTrain->SetRelativeLocation(FVector(14,0,113));
+        }
     }
+    const bool OriginalCoat = Ember && Look.EmberPiece(Loot::Torso);
+    const bool OriginalHands = Ember && Look.EmberPiece(Loot::Hands);
+    const bool OriginalBoots = Ember && Look.EmberPiece(Loot::Feet);
+    const bool OriginalCape = Ember && Look.EmberPiece(Loot::Cloak);
+    bEmberPortrait = OriginalCoat && OriginalHands && OriginalBoots && OriginalCape && Look.Hood == Training::NoHead;
+    if (Ember)
+    {
+        auto Show = [this](FName Name, bool Visible) {
+            const int32 Slot = Ember->GetMaterialIndex(Name);
+            check(Slot != INDEX_NONE);
+            Ember->ShowMaterialSection(Slot,Slot,Visible,0);
+        };
+        Show(TEXT("EmberCoat"),OriginalCoat);
+        Show(TEXT("EmberGloves"),OriginalHands);
+        Show(TEXT("EmberBoots"),OriginalBoots);
+        Show(TEXT("EmberCape"),OriginalCape);
+        if (Look.Hood != Training::NoHead)
+        {
+            auto* Hat = Voxel::Add(Head,TEXT("Hood")+FString::FromInt(Look.Hood),FVector(0,0,-Neck+3));
+            Hat->SetRelativeScale3D(FVector(1.05,1.05,1));
+        }
+        if (!OriginalCape && Look.Cloak != Training::NoCape)
+        {
+            const FString Cape = FString::FromInt(Look.Cloak);
+            Voxel::Add(Torso,TEXT("Cape")+Cape);
+            Voxel::Add(CapeTrain,TEXT("Train")+Cape);
+        }
+        if (!OriginalCoat)
+        {
+            Voxel::Add(Torso,TEXT("Tunic")+FString::FromInt(Look.Coat)+TEXT("1"));
+            if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt1"));
+        }
+    }
+    else DressCustom(Look);
+
+    auto Part = [&Joint](bool Hidden, USceneComponent* Parent, const FString& Name, FVector Offset) -> USceneComponent* {
+        if (!Hidden) return Voxel::Add(Parent,Name,Offset);
+        auto* Node = Joint(Parent);
+        Node->SetRelativeLocation(Offset);
+        return Node;
+    };
     const FString Boots = FString::FromInt(Look.Boots);
+    const FString Coat = FString::FromInt(Look.Coat);
+    const int32 Shoulder = Ember ? 17 : 18-Look.Body;
     for (int32 S : {-1,1})
     {
-        Panels.Add(Voxel::Add(Hips,TEXT("Panel")+Coat+FString::FromInt(Panels.Num()),FVector(-10,0,104-Pelvis)));
-        Legs.Add(Voxel::Add(Hips,TEXT("Thigh"),FVector(0,S*11,0)));
+        Panels.Add(Part(OriginalCoat,Hips,TEXT("Panel")+Coat+FString::FromInt(Panels.Num()),FVector(-10,0,104-Pelvis)));
+        Legs.Add(Part(OriginalCoat,Hips,TEXT("Thigh"),FVector(0,S*11,0)));
         if (S < 0) Legs.Last()->SetRelativeScale3D(FVector(1,-1,1));
-        Shins.Add(Voxel::Add(Legs.Last(),TEXT("Boot")+Boots,FVector(0,0,-Thigh)));
-        Feet.Add(Voxel::Add(Shins.Last(),TEXT("Foot")+Boots,FVector(0,0,-Shin)));
-        auto* Arm = Voxel::Add(Torso,TEXT("Sleeve")+Coat,FVector(0,S*(18-Look.Body),140));
+        Shins.Add(Part(OriginalBoots,Legs.Last(),TEXT("Boot")+Boots,FVector(0,0,-Thigh)));
+        Feet.Add(Part(OriginalBoots,Shins.Last(),TEXT("Foot")+Boots,FVector(0,0,-Shin)));
+        auto* Arm = Part(OriginalCoat,Torso,TEXT("Sleeve")+Coat,FVector(0,S*Shoulder,140));
         if (S < 0) Arm->SetRelativeScale3D(FVector(1,-1,1));
         Arms.Add(Arm);
-        Forearms.Add(Voxel::Add(Arm,TEXT("Glove")+FString::FromInt(Look.Gloves),FVector(-2,5,-29)));
+        Forearms.Add(Part(OriginalHands,Arm,TEXT("Glove")+FString::FromInt(Look.Gloves),FVector(-2,5,-29)));
     }
     if (Chore != INDEX_NONE || !ToolMesh.IsEmpty())
     {
@@ -200,6 +233,73 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     // Legendary swords ride bare on the back.
     if ((WeaponKind == Training::Longsword || WeaponKind == Training::Dirk) && !Training::IsLegendary(WeaponId))
         Voxel::Add(Torso,TEXT("Scabbard")+Id)->SetRelativeTransform(StowedPose);
+}
+
+void AHeir::DressCustom(const UHeirSave& Look)
+{
+    static const TCHAR* Hair[] = {TEXT("733836"),TEXT("291f2c"),TEXT("f5c379"),TEXT("c64729"),TEXT("d9e3eb"),TEXT("384779")};
+    static const TCHAR* Skin[] = {TEXT("ffdab3"),TEXT("eeb27c"),TEXT("be774e"),TEXT("885237"),TEXT("522e29")};
+    static const TCHAR* Fiend[] = {TEXT("f59a81"),TEXT("d96a56"),TEXT("ba3d40"),TEXT("872735"),TEXT("532338")};
+    static const TCHAR* Ash[] = {TEXT("c6bddf"),TEXT("978bc2"),TEXT("786498"),TEXT("584979"),TEXT("39334e")};
+    const FColor Dye = FColor::FromHex(Hair[Look.Color]);
+    const FColor Flesh = FColor::FromHex((Look.Race == 3 ? Fiend : Look.Race == 4 ? Ash : Skin)[Look.Tone]);
+    const FString Coat = FString::FromInt(Look.Coat);
+    const FString Shape = FString::FromInt(Look.Body);
+    const FVector Skull(0,0,-Neck);
+    Model->SetRelativeScale3D(Look.Race == 2 ? FVector(1.09,1.14,1) : FVector::OneVector);
+    Voxel::Add(Head,TEXT("Face"),Skull,Flesh);
+    Voxel::Add(Head,TEXT("Eyes"),Skull);
+    FString HairMesh = TEXT("Hair")+FString::FromInt(Look.Hair);
+    if (Look.Hood != Training::NoHead && Look.Hair >= 4) HairMesh += TEXT("Tucked");
+    Voxel::Add(Head,HairMesh,Skull,Dye);
+    if (Look.Race == 1 || Look.Race == 4) Voxel::Add(Head,TEXT("Ears"),Skull,Flesh);
+    if (Look.Race == 2 && Look.Body == 0) Voxel::Add(Head,TEXT("Beard"),Skull,Dye);
+    if (Look.Race == 3) Voxel::Add(Head,TEXT("Horns"),Skull);
+    Voxel::Add(Torso,TEXT("Tunic")+Coat+Shape);
+    // Newer torso pieces model their own waist, so the starter belt and straps would hide their shape.
+    if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt")+Shape);
+    if (Look.Hood != Training::NoHead) Voxel::Add(Head,TEXT("Hood")+FString::FromInt(Look.Hood),Skull);
+    if (Look.Cloak != Training::NoCape)
+    {
+        const FString Cape = FString::FromInt(Look.Cloak);
+        Voxel::Add(Torso,TEXT("Cape")+Cape);
+        CapeTrain = Voxel::Add(Torso,TEXT("Train")+Cape,FVector(14,0,113));
+    }
+}
+
+void AHeir::PoseEmber(bool bPortrait)
+{
+    // The source hand touches the coat. Switch to the free sleeve for gameplay.
+    if (bPortrait)
+    {
+        if (Ember->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero()) return;
+        Ember->BoneSpaceTransforms = Ember->GetSkinnedAsset()->GetRefSkeleton().GetRefBonePose();
+        Ember->SetBoneScaleByName(TEXT("Arm0"),FVector::ZeroVector,EBoneSpaces::ComponentSpace);
+        return;
+    }
+    auto Match = [this](FName Name, USceneComponent* Part) {
+        FTransform Pose = Part->GetComponentTransform().GetRelativeTransform(Model->GetComponentTransform());
+        Pose.SetScale3D(FVector::OneVector);
+        if (Part == Torso) Pose.SetLocation(Hips->GetRelativeLocation());
+        Ember->SetBoneTransformByName(Name,Pose,EBoneSpaces::ComponentSpace);
+    };
+    Match(TEXT("Hips"),Hips);
+    Match(TEXT("Torso"),Torso);
+    Match(TEXT("Head"),Head);
+    Match(TEXT("Cape"),CapeTrain);
+    Ember->SetBoneScaleByName(TEXT("Portrait"),FVector::ZeroVector,EBoneSpaces::ComponentSpace);
+    Match(TEXT("Panel0"),Panels[0]);
+    Match(TEXT("Panel1"),Panels[1]);
+    Match(TEXT("Arm0"),Arms[0]);
+    Match(TEXT("Arm1"),Arms[1]);
+    Match(TEXT("Forearm0"),Forearms[0]);
+    Match(TEXT("Forearm1"),Forearms[1]);
+    Match(TEXT("Thigh0"),Legs[0]);
+    Match(TEXT("Thigh1"),Legs[1]);
+    Match(TEXT("Shin0"),Shins[0]);
+    Match(TEXT("Shin1"),Shins[1]);
+    Match(TEXT("Foot0"),Feet[0]);
+    Match(TEXT("Foot1"),Feet[1]);
 }
 
 void AHeir::InitAttackEffects(USceneComponent* Root)
@@ -508,6 +608,15 @@ void AHeir::Animate(float Delta, float AttackPhase)
         Pose.Blend(Layer,FMath::Clamp(FallTime/.12f,0.f,1.f));
     }
 
+    if (Ember && bCreating && Weapon && !Drawing && DrawAmount == 0)
+    {
+        // Keep the fitting pose still so mixed sleeves and boots line up while browsing.
+        Pose.Shift = FVector::ZeroVector;
+        for (auto& Q : Pose.Rotation) Q = FQuat::Identity;
+        Pose.Rotation[int32(EHeirPart::Head)] = FRotator(-4,0,0).Quaternion();
+        Pose.Rotation[int32(EHeirPart::Thigh0)] = FRotator(2,0,3).Quaternion();
+        Pose.Rotation[int32(EHeirPart::Thigh1)] = FRotator(-2,0,3).Quaternion();
+    }
     auto R = [&Pose](EHeirPart Part) { return Pose.Rotation[int32(Part)]; };
     Hips->SetRelativeLocationAndRotation(FVector(0,0,Pelvis)+Pose.Shift,R(EHeirPart::Hips));
     FQuat Lean = R(EHeirPart::Torso);
@@ -554,7 +663,8 @@ void AHeir::Animate(float Delta, float AttackPhase)
             PoseWeapon(Grip*Wrist*Forearms[1]->GetRelativeTransform()*Arms[1]->GetRelativeTransform(),AttackPhase);
         }
     }
-    const float Yaw = bCreating ? PreviewYaw : 180;
+    if (Ember) PoseEmber(bEmberPortrait && bCreating && Weapon && !Drawing && DrawAmount == 0);
+    const float Yaw = bCreating ? PreviewYaw + (bEmberPortrait ? 30 : 0) : 180;
     Model->SetRelativeRotation(FRotator(0,Yaw,0));
     Model->SetRelativeLocation(FVector(0,0,-100));
 }

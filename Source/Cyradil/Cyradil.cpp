@@ -83,6 +83,14 @@ void ACyradilController::BeginPlay()
         Look->StartKit();
     }
     Look->Validate();
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("EmberEquipment")))
+    {
+        Look->Appearance = 1;
+        Tab = EquipmentTab;
+    }
+#endif
+    if (Look->IsEmber() && !Look->bTriedEmber) Look->RestoreEmber();
     Edit();
 }
 
@@ -319,6 +327,7 @@ void ACyradilController::EnterHall()
         return;
     }
     Error.Reset();
+    for (auto& Item : Look->Items) Item.bCatalogPreview = false;
     bHasSave = true;
     Health = Look->Effective().MaxHealth();
     Hero->bCreating = false;

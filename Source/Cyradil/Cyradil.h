@@ -33,6 +33,8 @@ struct FHeirItem
     UPROPERTY() TArray<int32> Bonus;
     UPROPERTY() int32 Count = 1;
     UPROPERTY() bool bWorn = false;
+    UPROPERTY() bool bEmberPiece = false;
+    UPROPERTY(Transient) bool bCatalogPreview = false;
 
     Loot::FItem Rule() const;
     static FHeirItem From(const Loot::FItem& Item);
@@ -40,6 +42,12 @@ struct FHeirItem
     FString Name() const;
     /** Affixes for gear ("+3 Strength  +1 Luck"), the heal for potions. */
     FString Details() const;
+};
+
+struct FGearChoice
+{
+    FHeirItem Item;
+    int32 Owned = INDEX_NONE;
 };
 
 FLinearColor RarityColor(int32 Rarity);
@@ -53,6 +61,9 @@ public:
     static const TArray<FString> HairStyles;
 
     UPROPERTY() FString HeirName = TEXT("Rowan");
+    UPROPERTY() int32 Appearance = 0;
+    UPROPERTY() bool bTriedEmber = false;
+    bool IsEmber() const { return Appearance == 1; }
     UPROPERTY() int32 Body = 0;
     UPROPERTY() int32 Race = 1;
     UPROPERTY() int32 Job = 4;
@@ -98,6 +109,12 @@ public:
     /** Fills required slots, drops weapons the class can't use and mirrors worn bases into Hood to Held. */
     void Refit();
     int32 Worn(int32 Slot) const;
+    bool EmberPiece(int32 Slot) const;
+    void RestoreEmber();
+    TArray<FGearChoice> GearChoices(int32 Slot) const;
+    void ChooseGear(FGearChoice Choice);
+    void CycleGear(int32 Slot, int32 Direction);
+    void ChangeClass(int32 NewJob);
     void Wear(int32 Index);
     void TakeOff(int32 Slot);
     /** Wears an owned Common copy of Base, granting one if needed. The empty Head or Cloak base takes it off. */
@@ -159,6 +176,10 @@ public:
     float PreviewYaw = 18;
 
 private:
+    void DressCustom(const UHeirSave& Look);
+    void PoseEmber(bool bPortrait);
+    bool bEmberPortrait = false;
+    UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Ember;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
     UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;
@@ -359,5 +380,6 @@ private:
     void Edit();
     void SetOverlay(TSharedRef<SWidget> Widget);
     TSharedRef<SWidget> Creator();
+    TSharedRef<SWidget> GearMenu(int32 Part);
     TSharedRef<SWidget> Hud();
 };

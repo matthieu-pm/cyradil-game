@@ -12,6 +12,9 @@ required.update(f'Weapon{i}Glow' for i in range(5,12))
 required.update(f'{part}{coat}{i}' for part in ('Tunic','Panel') for coat in range(35) for i in range(2))
 # Longswords (44-75) and dirks (108-139) carry their own scabbards.
 required.update(f'Scabbard{i}' for i in [*range(44,76), *range(108,140)])
+for asset in ('SK_Ember', 'SK_Ember_Skeleton', 'M_Ember', 'T_Ember'):
+    path = folder.parent / 'Art/Ember' / (asset+'.uasset')
+    assert path.is_file() and path.stat().st_size>0, path
 for name in sorted(required):
     raw = (folder / (name+'.vxm')).read_bytes()
     assert raw[:4] == b'VXM2' and len(raw) > 4

@@ -3,6 +3,8 @@
 #include "ProceduralMeshComponent.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SComboButton.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -136,6 +138,35 @@ FString StatEffect(const Training::FStats& Stats, int32 Stat)
 }
 }
 
+TSharedRef<SWidget> ACyradilController::GearMenu(int32 Part)
+{
+    auto List = SNew(SScrollBox);
+    for (const auto& Choice : Look->GearChoices(Part))
+    {
+        const auto& Item = Choice.Item;
+        const bool Owned = Choice.Owned != INDEX_NONE && !Item.bCatalogPreview;
+        const FString State = Item.bWorn ? TEXT("Worn") : Owned ? TEXT("Owned") : TEXT("");
+        List->AddSlot()
+        [
+            SNew(SButton).ButtonStyle(FCoreStyle::Get(),"SimpleButton").ContentPadding(FMargin(8,6))
+            .ToolTipText(FText::FromString(Item.Details()))
+            .OnClicked_Lambda([this,Choice] {
+                FSlateApplication::Get().DismissAllMenus();
+                Look->ChooseGear(Choice);
+                Hero->Dress(*Look);
+                return FReply::Handled();
+            })
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1)[Caption(Item.Name(),11,RarityColor(Item.Rarity))]
+                + SHorizontalBox::Slot().AutoWidth()[Caption(State,10,Item.bWorn ? Brass : Muted)]
+            ]
+        ];
+    }
+    return SNew(SBox).WidthOverride(320).MaxDesiredHeight(330)
+        [SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Ink)[List]];
+}
+
 TSharedRef<SWidget> ACyradilController::Creator()
 {
     auto Rows = SNew(SVerticalBox);
@@ -153,13 +184,12 @@ TSharedRef<SWidget> ACyradilController::Creator()
     ];
     auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values) {
         auto Cycle = [this,Index,Count=Values.Num()](int Direction) {
-            *Index = (*Index+Direction+Count)%Count;
-            if (Index == &Look->Job)
-            {
-                if (bHasSave) Look->Refit();
-                else Look->StartKit();
-            }
+            const int32 Next = (*Index+Direction+Count)%Count;
+            if (Index == &Look->Job) Look->ChangeClass(Next);
+            else *Index = Next;
+            if (Index == &Look->Appearance && Look->IsEmber() && !Look->bTriedEmber) Look->RestoreEmber();
             Hero->Dress(*Look);
+            if (Index == &Look->Appearance) SetOverlay(Creator());
         };
         Rows->AddSlot().AutoHeight().Padding(0,5)
         [
@@ -188,31 +218,28 @@ TSharedRef<SWidget> ACyradilController::Creator()
                 Error = Look->HeirName.Len()>24 ? TEXT("Use up to 24 characters.") : TEXT("");
             })
         ];
-        Choice(TEXT("Body"),&Look->Body,{TEXT("Male"),TEXT("Female")});
-        Choice(TEXT("Race"),&Look->Race,Races);
+        Choice(TEXT("Appearance"),&Look->Appearance,{TEXT("Custom"),TEXT("Ember")});
         Choice(TEXT("Class"),&Look->Job,Classes);
-        Choice(TEXT("Hair style"),&Look->Hair,UHeirSave::HairStyles);
-        Choice(TEXT("Hair color"),&Look->Color,{TEXT("Chestnut"),TEXT("Raven"),TEXT("Honey"),TEXT("Copper"),TEXT("Silver"),TEXT("Indigo")});
-        Choice(TEXT("Skin tone"),&Look->Tone,{TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V")});
+        if (Look->IsEmber())
+        {
+            Rows->AddSlot().AutoHeight().Padding(0,8)
+            [ Caption(TEXT("Change armor and weapons in Equipment."),10,Muted) ];
+        }
+        else
+        {
+            Choice(TEXT("Body"),&Look->Body,{TEXT("Male"),TEXT("Female")});
+            Choice(TEXT("Race"),&Look->Race,Races);
+            Choice(TEXT("Hair style"),&Look->Hair,UHeirSave::HairStyles);
+            Choice(TEXT("Hair color"),&Look->Color,{TEXT("Chestnut"),TEXT("Raven"),TEXT("Honey"),TEXT("Copper"),TEXT("Silver"),TEXT("Indigo")});
+            Choice(TEXT("Skin tone"),&Look->Tone,{TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V")});
+        }
     }
     else if (Tab == EquipmentTab)
     {
         for (int32 Part = 0; Part < Loot::SlotCount; ++Part)
         {
             auto Cycle = [this,Part](int32 Direction) {
-                TArray<int32> Options;
-                if (Loot::Optional(Part)) Options.Add(INDEX_NONE);
-                for (int32 I = 0; I < Look->Items.Num(); ++I)
-                {
-                    const auto& Item = Look->Items[I];
-                    if (Item.Kind == Loot::Gear && Item.Type == Part && (Part != Loot::Weapon || Loot::Usable(Look->Job,Item.Base)))
-                        Options.Add(I);
-                }
-                if (Options.Num() < 2) return;
-                const int32 Current = FMath::Max(0,Options.IndexOfByKey(Look->Worn(Part)));
-                const int32 Next = Options[(Current+Direction+Options.Num())%Options.Num()];
-                if (Next == INDEX_NONE) Look->TakeOff(Part);
-                else Look->Wear(Next);
+                Look->CycleGear(Part,Direction);
                 Hero->Dress(*Look);
             };
             Rows->AddSlot().AutoHeight().Padding(0,5)
@@ -220,20 +247,38 @@ TSharedRef<SWidget> ACyradilController::Creator()
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().FillWidth(.68f).VAlign(VAlign_Center)[Caption(UTF8_TO_TCHAR(Loot::SlotNames[Part]),11,Muted)]
                 + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("‹"),[Cycle]{ Cycle(-1); }) ]
-                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).HAlign(HAlign_Center)
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(2,0)
                 [
-                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",12))
-                    .ColorAndOpacity_Lambda([this,Part] {
-                        const int32 Index = Look->Worn(Part);
-                        return FSlateColor(Index == INDEX_NONE ? Muted : RarityColor(Look->Items[Index].Rarity));
-                    })
-                    .Text_Lambda([this,Part] { return FText::FromString(WornName(*Look,Part)); })
+                    SNew(SComboButton).ButtonStyle(FCoreStyle::Get(),"NoBorder").ContentPadding(0)
+                    .HasDownArrow(false).OnGetMenuContent_Lambda([this,Part] { return GearMenu(Part); })
+                    .ButtonContent()
+                    [
+                        SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                        .BorderBackgroundColor(Field).Padding(4,5).HAlign(HAlign_Center)
+                        [
+                            SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+                            [
+                                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",11))
+                                .ColorAndOpacity_Lambda([this,Part] {
+                                    const int32 Index = Look->Worn(Part);
+                                    return FSlateColor(Index == INDEX_NONE ? Muted : RarityColor(Look->Items[Index].Rarity));
+                                })
+                                .Text_Lambda([this,Part] { return FText::FromString(WornName(*Look,Part)); })
+                            ]
+                        ]
+                    ]
                 ]
                 + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("›"),[Cycle]{ Cycle(1); }) ]
             ];
         }
+        if (Look->IsEmber())
+            Rows->AddSlot().AutoHeight().Padding(0,4)
+            [ Button(TEXT("Restore Ember outfit"),[this] {
+                Look->RestoreEmber();
+                Hero->Dress(*Look);
+            }) ];
         Rows->AddSlot().AutoHeight().Padding(0,5)
-            [ Caption(TEXT("Only gear you own appears here. Defeated enemies drop more."),10,Muted) ];
+            [ Caption(TEXT("Click a name to browse. Enter the hall to keep your gear."),10,Muted) ];
         Rows->AddSlot().AutoHeight().Padding(0,5)
         [
             SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",11)).AutoWrapText(true)
@@ -252,7 +297,7 @@ TSharedRef<SWidget> ACyradilController::Creator()
                 const FString First = UTF8_TO_TCHAR(Training::Weapon[Pair[0]].Name);
                 const FString Second = UTF8_TO_TCHAR(Training::Weapon[Pair[1]].Name);
                 return FText::FromString(Classes[Look->Job]+TEXT("   ·   ")+First+(Look->Job == Training::Warrior ?
-                    TEXT(", ")+Second+TEXT(" or a looted legendary sword") : TEXT(" or ")+Second));
+                    TEXT(", ")+Second+TEXT(" or a legendary sword") : TEXT(" or ")+Second));
             })
         ];
     }
@@ -469,7 +514,7 @@ TSharedRef<SWidget> ACyradilController::Hud()
                 [
                     SNew(STextBlock).ColorAndOpacity(Brass).Font(FCoreStyle::GetDefaultFontStyle("Bold",11))
                     .Text_Lambda([this] {
-                        return FText::FromString(Races[Look->Race]+TEXT("   /   ")+Classes[Look->Job]+
+                        return FText::FromString((Look->IsEmber() ? FString(TEXT("Ember")) : Races[Look->Race])+TEXT("   /   ")+Classes[Look->Job]+
                             FString::Printf(TEXT("   ·   Level %d"),Look->Level));
                     })
                 ]
