@@ -33,7 +33,8 @@ struct FHeirItem
     UPROPERTY() TArray<int32> Bonus;
     UPROPERTY() int32 Count = 1;
     UPROPERTY() bool bWorn = false;
-    UPROPERTY() bool bEmberPiece = false;
+    UPROPERTY() int32 Outfit = 0;
+    UPROPERTY() bool bEmberPiece = false; // Read saves from before Ash.
     UPROPERTY(Transient) bool bCatalogPreview = false;
 
     Loot::FItem Rule() const;
@@ -58,18 +59,31 @@ class UHeirSave : public USaveGame
     GENERATED_BODY()
 
 public:
-    static const TArray<FString> HairStyles;
-
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Appearance = 0;
     UPROPERTY() bool bTriedEmber = false;
+    UPROPERTY() bool bTriedAsh = false;
+    UPROPERTY() bool bTriedHuman = false;
+    UPROPERTY() bool bTriedElf = false;
+    static const TArray<FString> Appearances;
+    bool HasOutfit() const { return Appearance >= 1 && Appearance <= Appearances.Num(); }
     bool IsEmber() const { return Appearance == 1; }
+    bool IsAsh() const { return Appearance == 2; }
+    bool IsHuman() const { return Appearance == 3; }
+    bool IsElf() const { return Appearance == 4; }
+    bool HasBodyVariants() const { return IsHuman() || IsElf(); }
+    bool HasOriginalCape() const { return IsEmber() || IsAsh(); }
+    FString OutfitModel() const
+    {
+        return HasBodyVariants() ? AppearanceName() + (Body ? TEXT("Female") : TEXT("Male")) : AppearanceName();
+    }
+    const FString& AppearanceName() const { return Appearances[Appearance-1]; }
+    bool& TriedOutfit() { return IsElf() ? bTriedElf : IsHuman() ? bTriedHuman : IsAsh() ? bTriedAsh : bTriedEmber; }
+    void SelectAppearance(int32 Next);
     UPROPERTY() int32 Body = 0;
+    /** Used only to migrate Custom saves. */
     UPROPERTY() int32 Race = 1;
     UPROPERTY() int32 Job = 4;
-    UPROPERTY() int32 Hair = 0;
-    UPROPERTY() int32 Color = 2;
-    UPROPERTY() int32 Tone = 1;
     UPROPERTY() int32 Hood = 0;
     UPROPERTY() int32 Cloak = 0;
     UPROPERTY() int32 Coat = 0;
@@ -109,8 +123,9 @@ public:
     /** Fills required slots, drops weapons the class can't use and mirrors worn bases into Hood to Held. */
     void Refit();
     int32 Worn(int32 Slot) const;
-    bool EmberPiece(int32 Slot) const;
-    void RestoreEmber();
+    bool OriginalPiece(int32 Slot) const;
+    void RestoreOutfit();
+    void EquipOriginal(int32 Slot);
     TArray<FGearChoice> GearChoices(int32 Slot) const;
     void ChooseGear(FGearChoice Choice);
     void CycleGear(int32 Slot, int32 Direction);
@@ -176,10 +191,10 @@ public:
     float PreviewYaw = 18;
 
 private:
-    void DressCustom(const UHeirSave& Look);
-    void PoseEmber(bool bPortrait);
-    bool bEmberPortrait = false;
-    UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Ember;
+    void PoseOutfit(bool bPortrait);
+    bool bOutfitPortrait = false;
+    UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
+    bool bEmberRig = false;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
     UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;

@@ -84,13 +84,19 @@ void ACyradilController::BeginPlay()
     }
     Look->Validate();
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("EmberEquipment")))
+    if (FParse::Param(FCommandLine::Get(),TEXT("Equipment"))) Tab = EquipmentTab;
+    const bool AshEquipment = FParse::Param(FCommandLine::Get(),TEXT("AshEquipment"));
+    if (FParse::Param(FCommandLine::Get(),TEXT("Elf")))
+        Look->SelectAppearance(4);
+    else if (FParse::Param(FCommandLine::Get(),TEXT("Human")))
+        Look->SelectAppearance(3);
+    else if (AshEquipment || FParse::Param(FCommandLine::Get(),TEXT("EmberEquipment")))
     {
-        Look->Appearance = 1;
+        Look->SelectAppearance(AshEquipment ? 2 : 1);
         Tab = EquipmentTab;
     }
 #endif
-    if (Look->IsEmber() && !Look->bTriedEmber) Look->RestoreEmber();
+    Look->SelectAppearance(Look->Appearance);
     Edit();
 }
 

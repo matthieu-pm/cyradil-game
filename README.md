@@ -2,7 +2,7 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Choose Human, Elf, Ash or Ember. Human and Elf have a Male/Female body selector. Old Custom saves keep their gear and progress. Humans and dwarves become Human, elves and dark elves become Elf, and demonic characters become Ash or Ember according to body. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed.
 
 Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. You can choose these in the creator or find them as loot.
 
@@ -18,7 +18,7 @@ Warriors can also wield the seven legendary swords below. Changing class keeps y
 
 Each basic attack randomly picks one of five motions for the equipped weapon: library sword cuts for the longsword, thrusts, hooks and slashes for the dirk, and throws, chops, thrusts and sweeps for the staff and scepter. The bow keeps its five hand-made draws. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
+A new heir starts with the Human outfit and the class's default weapon. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
 
 ## Legendary swords
 
@@ -249,26 +249,90 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
 
-### Ember
+### Elf
 
-Choose **Character → Appearance → Ember** with any class. Change headgear, cloak, torso, gloves, boots and weapon in **Equipment** or from your inventory. Ember keeps her face, hair, horns and tail. **Restore Ember outfit** removes headgear and restores her tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively. Custom characters display the equivalent standard pieces.
+Choose **Character → Appearance → Elf** and switch **Body** between **Male** and **Female**. Both high elves keep their pointed ears, pale blond hair and blue eyes when you change gear. **Restore Elf outfit** equips the sapphire and ivory tunic, cuffs and boots, clears the head and cloak slots and keeps your weapon. Entering the hall saves the body and current gear.
 
-Run `Tools/mac.sh play -EmberEquipment` to open the creator on Ember’s Equipment tab. Entering the hall saves the selected character and gear.
+Run `Tools/mac.sh play -Elf` to open the creator on Elf with your current save.
+
+[Male creator](Art/Elf/MaleCreator.png) · [Female creator](Art/Elf/FemaleCreator.png) · [Gear and cloaks](Art/Elf/Gear.png) · [Male rig](Art/Elf/ElfMale.blend) · [Female rig](Art/Elf/ElfFemale.blend)
+
+The approved Ash and Ember adaptations and Meshy T2.5 GLBs are in `Art/Elf/Source`. The fitted rigs use N1 base color textures, the same 17 joints as Ash and Cyradil’s gameplay animations. The male fitting script removes two stray connections in the source GLB. The female fitting script extends the neck under alternate tunics.
+
+### Human
+
+Choose **Character → Appearance → Human** and set **Body** to **Male** or **Female**. Switching bodies keeps the equipped items. The **Equipment** tab offers the full catalog, subject to weapon class restrictions. **Restore Human outfit** puts the forest-green tunic, leather cuffs and boots back on, removes headgear and cloak, and keeps your weapon. Entering the hall saves the body and gear.
+
+Run `Tools/mac.sh play -Human` to open the character tab on Human with your current save.
+
+[Male creator](Art/Human/MaleCreator.png) · [Female creator](Art/Human/FemaleCreator.png) · [Gear and cloaks](Art/Human/Gear.png) · [Male rig](Art/Human/HumanMale.blend) · [Female rig](Art/Human/HumanFemale.blend)
+
+The two T-pose references in `Art/Human/Source` are human adaptations of the Ash and Ember images. Meshy generated the GLBs using T2.5 geometry and N1 base color textures. The models share Ash's 17-bone rig and Cyradil's movement and combat animations. Hair and ears stay on the body mesh when gear changes.
+
+### Updating Human and Elf
+
+Set `heir` to `Elf` or `Human` in the project root. Skip the two Blender rebuild commands to preserve manual changes to the rigs.
+
+```sh
+heir=Elf
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/$heir/create.py -- Art/$heir/Source/Male.glb
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/$heir/create.py -- Art/$heir/Source/Female.glb --female
+```
+
+Export both rigs, import the assets into Unreal and run the outfit tests with a separate save slot.
+
+```sh
+Tools/mac.sh build
+for body in Male Female; do
+    blender -b -Y "Art/$heir/$heir$body.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
+done
+editor="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/$heir/import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -unattended
+Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -Female -unattended
+```
+
+### Ash and Ember
+
+Choose **Character → Appearance → Ash** or **Ember** with any class. Use **Equipment** to browse the full catalog, including items you haven't looted. Class restrictions apply to weapons. Entering the hall saves the gear you're wearing. During play, change gear from your inventory.
+
+Each character keeps their face, hair, horns and tail. **Restore Ash outfit** or **Restore Ember outfit** removes headgear and restores that character’s tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively. Other appearances display the equivalent standard pieces.
+
+Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to open the corresponding Equipment tab.
+
+#### Ash
+
+[Creator](Art/Ash/Creator.png) · [Equipment](Art/Ash/Equipment.png) · [Fitting pose](Art/Ash/AshFitting.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Cloaks in game](Art/Ash/CapesInGame.png) · [Blender model](Art/Ash/Ash.blend)
+
+Ash uses the supplied Meshy T-pose FBX with its 4K base color texture. The 17-bone rig has 13,117 triangles after cutting and closing the equipment seams. The creator and gameplay use the same head, body and hands. Cyradil’s movement, combat and weapon targets drive the rig. The FBX running animation is excluded. The collar belongs to the tunic. Each gear section has independent vertices, so changing cloaks leaves the hair and tail intact.
+
+#### Ember
 
 [Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Cape on and off](Art/Ember/Cape.png) · [Cloaks in game](Art/Ember/CapesInGame.png) · [Blender model](Art/Ember/Ember.blend)
 
 Ember uses the supplied Meshy model with an 18-bone rig, 87,774 triangles and the original 4K base color texture. The creator displays the original pose with the full outfit and a resting pose with mixed gear. The Blender rig has separate material slots for the body, tunic, boots, cuffs and cape. The cape has its own mesh island. Only the torso and cape bones move it, so swapping cloaks leaves the hair and tail intact. The raised hand was fused to the coat, so a mirrored copy of the free sleeve and hand takes its place during play. The heir's motion clips and weapon targets drive the rig.
 
-The game loads the assets in `Content/Art/Ember`. After editing `Art/Ember/Ember.blend`, run these commands from the project root on Mac to update them.
+#### Updating the character assets
+
+Edit the rigged Blender model in `Art/Ash` or `Art/Ember`. Set `heir` to `Ash` or `Ember` and run the following from the project root on Mac.
 
 ```sh
-blender -b -Y Art/Ember/Ember.blend --python-exit-code 1 -P Art/Ember/export_ember.py
+heir=Ash
+blender -b -Y "Art/$heir/$heir.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
 editor="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
-"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Ember/import_ember.py" -AllowCommandletRendering -unattended -nop4 -nosplash
-Tools/mac.sh play -CyradilSmoke -Ember -unattended
+script="import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py"
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/$heir/$script" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke "-$heir" -unattended
 ```
 
-To rebuild the rig from the original unrigged Meshy file, run `blender -b -Y "$MESHY_BLEND" --python-exit-code 1 -P Art/Ember/create.py` before exporting. This replaces edits in `Ember.blend`. Append `-- --neutral` to write a gameplay pose to `.artifacts/meshy/Neutral.blend` instead.
+Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, extract the supplied T-pose Running ZIP and set `ASH_FBX` to its FBX path. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_FBX"
+blender -b -Y "$EMBER_BLEND" --python-exit-code 1 -P Art/Ember/create.py
+```
+
+Append `--neutral` for Ash or `-- --neutral` for Ember to write a gameplay pose to `.artifacts/meshy` instead.
 
 ### Character motion
 
@@ -285,9 +349,7 @@ The preview writes one eight-frame sheet per clip. Leave out clip names to rende
 
 See [Legendary swords](Art/Legendary/README.md) for the sword models and their converter.
 
-See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
-
-[Windswept and Feathered](Art/Hair.png) are the last two hair styles in the character creator. Set headgear to Bare to see the full cuts. [hair.py](Art/hair.py) builds each cut and its tucked version for headgear.
+The original mannequin in [Cyradil.blend](Art/Cyradil.blend) is an authoring aid. Its head, hairstyles and old equipment are excluded from game exports.
 
 The loot bag mesh comes from [bag.py](Art/bag.py). Run `python3 Art/bag.py` to rewrite `Content/Voxels/Bag.vxm`. It needs no Blender.
 
@@ -298,6 +360,18 @@ Running `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- -
 To render the three-view sheet from the saved model, run `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/turnaround.py`.
 
 ### Gear
+
+[In-game fitting sheet](Art/gear/Fitted.jpg) · [Mixed outfits on all six bodies](Art/gear/Mixed.jpg)
+
+The five wearable slots each contain 35 designs. Head and cloak also have an empty option. [tailor.py](Art/gear/tailor.py) fits each pattern in local joint coordinates before export. The 388 components include two tunic cuts, independent panels, moving cape trains and separate foot and shin pieces. To rebuild just the wearables and verify them, run
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/gear/rebuild.py
+python3 Tests/art.py
+Tools/mac.sh play -CyradilSmoke -GearGallery -NoTextureStreaming -unattended
+```
+
+The development gallery writes 60 creator screenshots to `Saved/Screenshots/MacEditor` using the smoke save. Run with `-CyradilSmoke -OutfitCheck` to exercise the catalog across all six bodies and verify migration. Use `-Equipment` on its own to open your current character in Equipment.
 
 Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list sets its mesh number, so add new items at the end only. New weapons start at `Weapon12`, after the starters and the legendary swords. Each block of eight lines is one tier, from Common to Epic.
 

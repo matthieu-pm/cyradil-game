@@ -28,22 +28,22 @@ Training::FItem BaseItem(int32 Slot, int32 Base)
     }
 }
 
-const TCHAR* EmberName(int32 Slot)
+const TCHAR* OutfitPart(int32 Slot)
 {
     switch (Slot)
     {
-    case Loot::Cloak: return TEXT("Ember cape");
-    case Loot::Torso: return TEXT("Ember tunic");
-    case Loot::Hands: return TEXT("Ember cuffs");
-    case Loot::Feet: return TEXT("Ember boots");
+    case Loot::Cloak: return TEXT(" cape");
+    case Loot::Torso: return TEXT(" tunic");
+    case Loot::Hands: return TEXT(" cuffs");
+    case Loot::Feet: return TEXT(" boots");
     default: return nullptr;
     }
 }
 
-FHeirItem Original(int32 Slot)
+FHeirItem Original(int32 Slot, int32 Appearance)
 {
     auto Item = FHeirItem::From(Loot::FItem::Make(Slot,Slot == Loot::Cloak ? 2 : 0));
-    Item.bEmberPiece = true;
+    Item.Outfit = Appearance;
     return Item;
 }
 
@@ -97,7 +97,8 @@ FString FHeirItem::Name() const
 {
     if (Kind == Loot::Material) return UTF8_TO_TCHAR(Loot::MaterialNames[Type]);
     if (Kind == Loot::Potion) return UTF8_TO_TCHAR(Loot::PotionNames[Type]);
-    if (bEmberPiece && EmberName(Type)) return EmberName(Type);
+    if (Outfit > 0 && Outfit <= UHeirSave::Appearances.Num() && OutfitPart(Type))
+        return UHeirSave::Appearances[Outfit-1]+OutfitPart(Type);
     const FString Label = UTF8_TO_TCHAR(BaseItem(Type,Base).Name);
     if (Rarity == Loot::Common || (Type == Loot::Weapon && Training::IsLegendary(Base))) return Label;
     return FString(UTF8_TO_TCHAR(Loot::RarityNames[Rarity]))+TEXT(" ")+Label;
@@ -129,8 +130,9 @@ Training::FStats UHeirSave::Effective() const
 
 void UHeirSave::StartKit()
 {
+    if (!HasOutfit()) Appearance = 3;
     Items.Reset();
-    bTriedEmber = false;
+    bTriedEmber = bTriedAsh = bTriedHuman = bTriedElf = false;
     Gold = 0;
     Version = 1;
     Hood = Loot::Nothing(Loot::Head);
@@ -175,10 +177,10 @@ int32 UHeirSave::Worn(int32 Slot) const
     });
 }
 
-bool UHeirSave::EmberPiece(int32 Slot) const
+bool UHeirSave::OriginalPiece(int32 Slot) const
 {
     const int32 Index = Worn(Slot);
-    return Index != INDEX_NONE && Items[Index].bEmberPiece;
+    return HasOutfit() && Index != INDEX_NONE && Items[Index].Outfit == Appearance;
 }
 
 void UHeirSave::ChangeClass(int32 NewJob)
@@ -190,17 +192,46 @@ void UHeirSave::ChangeClass(int32 NewJob)
     DiscardPreviews(Items);
 }
 
-void UHeirSave::RestoreEmber()
+void UHeirSave::SelectAppearance(int32 Next)
 {
-    bTriedEmber = true;
-    TakeOff(Loot::Head);
+    if (Next < 1 || Next > Appearances.Num()) return;
+    const bool Changed = Appearance != Next;
+    Appearance = Next;
+    if (!TriedOutfit())
+    {
+        RestoreOutfit();
+        return;
+    }
+    if (!Changed) return;
     for (int32 Slot : {Loot::Cloak,Loot::Torso,Loot::Hands,Loot::Feet})
     {
-        int32 Index = Items.IndexOfByPredicate([Slot](const FHeirItem& Item) {
-            return Item.Kind == Loot::Gear && Item.Type == Slot && Item.bEmberPiece;
-        });
-        ChooseGear({Original(Slot),Index});
+        const int32 Index = Worn(Slot);
+        if (Index != INDEX_NONE && Items[Index].Outfit && !OriginalPiece(Slot))
+            EquipOriginal(Slot);
     }
+}
+
+void UHeirSave::EquipOriginal(int32 Slot)
+{
+    if (Slot == Loot::Cloak && !HasOriginalCape())
+    {
+        TakeOff(Slot);
+        DiscardPreviews(Items);
+        return;
+    }
+    const int32 Index = Items.IndexOfByPredicate([this,Slot](const FHeirItem& Item) {
+        return Item.Kind == Loot::Gear && Item.Type == Slot && Item.Outfit == Appearance;
+    });
+    ChooseGear({Original(Slot,Appearance),Index});
+}
+
+void UHeirSave::RestoreOutfit()
+{
+    if (!HasOutfit()) return;
+    TriedOutfit() = true;
+    TakeOff(Loot::Head);
+    for (int32 Slot : {Loot::Cloak,Loot::Torso,Loot::Hands,Loot::Feet})
+        EquipOriginal(Slot);
 }
 
 TArray<FGearChoice> UHeirSave::GearChoices(int32 Slot) const
@@ -219,12 +250,18 @@ TArray<FGearChoice> UHeirSave::GearChoices(int32 Slot) const
         {
             const auto& Item = Items[I];
             if (Item.Kind != Loot::Gear || Item.Type != Slot || Item.Base != Design.Base ||
-                Item.bEmberPiece != Design.bEmberPiece) continue;
+                Item.Outfit != Design.Outfit) continue;
             Choices.Add({Item,I});
         }
         if (Before == Choices.Num()) Choices.Add({Design});
     };
-    if (EmberName(Slot) && (IsEmber() || EmberPiece(Slot))) AddDesign(Original(Slot));
+    if (OutfitPart(Slot))
+    {
+        if (HasOutfit() && (Slot != Loot::Cloak || HasOriginalCape())) AddDesign(Original(Slot,Appearance));
+        const int32 Index = Worn(Slot);
+        if (Index != INDEX_NONE && Items[Index].Outfit && !OriginalPiece(Slot))
+            AddDesign(Original(Slot,Items[Index].Outfit));
+    }
     for (int32 Base = 0; Base < Loot::Bases[Slot]; ++Base)
     {
         if (Base == Loot::Nothing(Slot) || (Slot == Loot::Weapon && !Loot::Usable(Job,Base))) continue;
@@ -280,7 +317,7 @@ void UHeirSave::Outfit(int32 Slot, int32 Base)
         return;
     }
     int32 Index = Items.IndexOfByPredicate([Slot,Base](const FHeirItem& Item) {
-        return Item.Kind == Loot::Gear && Item.Type == Slot && Item.Base == Base && !Item.bEmberPiece && Item.Rarity == Loot::Tier(Slot,Base);
+        return Item.Kind == Loot::Gear && Item.Type == Slot && Item.Base == Base && !Item.Outfit && Item.Rarity == Loot::Tier(Slot,Base);
     });
     if (Index == INDEX_NONE) Index = Items.Add(FHeirItem::From(Loot::FItem::Make(Slot,Base)));
     Wear(Index);

@@ -1,4 +1,5 @@
 import bpy
+import re
 import struct
 from pathlib import Path
 
@@ -58,6 +59,12 @@ def export(scene, folder):
     for obj in scene.objects:
         if obj.type != 'MESH' or obj.instance_type == 'VERTS' or obj.get('preview'):
             continue
+        if folder.name == 'Voxels':
+            if obj.name.startswith('Hair') or obj.name in {'Face','Eyes','Beard','Ears','Horns'}:
+                continue
+            # Earlier Blender scenes contain the old mannequin's unfitted equipment.
+            if not obj.get('wearable') and re.fullmatch(r'(Hood|Cape|Train|Tunic|Panel|Sleeve|Glove|Boot|Foot|Belt|Thigh)\d*', obj.name):
+                continue
         save(obj, folder)
     if scene.name == 'Wolves':
         wolf_motion(scene, folder)
