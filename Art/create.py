@@ -12,14 +12,7 @@ from export import export
 from blocks import (scene, mat, nodes, paint, bsdf, rgba, verts, faces, colors,
                     box, mesh, block, light, crest, pick, rand, oak, slate, stone,
                     dark, iron, gold, brass, teal, jade, wine, moss)
-
-
-def candles(x, y, z):
-    for i, h in enumerate([20, 33, 14]):
-        a, b = x+i*12-12, y+5*(i%2)
-        box(a, b, z+h/2, 9, 9, h, 'edc89b')
-        box(a, b, z+h+5, 6, 6, 10, 'fff190')
-    light((x, y-15, z+55), 'ffac52', 120, 25)
+from hall import candles, furnish
 
 
 def hall():
@@ -83,17 +76,8 @@ def hall():
             box(x+i*16, 681, 540-h/2, 16, 8, h, teal if abs(i)<5 else brass)
         box(x, 682, 540, 209, 20, 14, gold)
         crest(x, 674, 390, 16)
+    furnish()
     for s in [-1, 1]:
-        for x, y in [(570*s, 552), (781*s, -80)]:
-            block(x, y, 281, 107, 100)
-            for i in range(4):
-                box(x, y-39+i*26, 90, 280, 25, 14, pick(oak))
-            for a in [-113, 113]:
-                for b in [-33, 33]:
-                    box(x+a, y+b, 44, 21, 21, 88, dark)
-            candles(x+63, y, 97)
-            for i in range(4):
-                box(x-68+rand(-6, 6), y, 102+i*10, 36, 44, 10, pick([wine, teal, brass]))
         x, y = 754*s, -590
         block(x, y, 350, 187, 120)
         for offset in range(-120, 121, 120):
@@ -105,13 +89,12 @@ def hall():
                     box(a+i*19, y-62, z+i*18, 21, 6, 17, brass)
                 for h in [-43, 43]:
                     box(a, y, z+h, 114, 122, 13, pick(oak))
-        for y in [306, -408]:
-            x = s*645
-            block(x, y, 100, 100)
-            for h, w in [(25, 110), (60, 90), (100, 69)]:
-                box(x, y, h, w, w, 45, pick(stone))
-            box(x, y, 144, 75, 75, 44, dark)
-            candles(x, y, 166)
+        x, y = s*727, -374
+        block(x, y, 100, 100)
+        for h, w in [(25, 110), (60, 90), (100, 69)]:
+            box(x, y, h, w, w, 45, pick(stone))
+        box(x, y, 144, 75, 75, 44, dark)
+        candles(x, y, 166)
         for i in range(24):
             x = rand(360, 960)*s
             for j in range(rand(2, 16)):
@@ -125,8 +108,6 @@ def hall():
         if abs(x) > 180:
             for i in range(rand(5, 19)):
                 box(x+rand(-40, 40), y+rand(-40, 40), 4, 16, 16, rand(9, 22), pick(moss))
-    for i in range(9):
-        box(-445+i*17, 100+i*16, 5, 74, 17, 10, pick(oak))
     mesh('Hall')
     block(320, 130, 93, 73)
     box(0, 0, 12, 98, 75, 24, dark)
@@ -174,7 +155,7 @@ def view(pos, target):
     camera.rotation_euler = (Vector(target)-camera.location).to_track_quat('-Z', 'Y').to_euler()
 
 
-view((0, -1610, 1560), (0, 60, 90))
+view((0, -2010, 2110), (0, 0, 70))
 for area in bpy.context.screen.areas:
     if area.type == 'VIEW_3D':
         area.spaces.active.clip_end = 10000

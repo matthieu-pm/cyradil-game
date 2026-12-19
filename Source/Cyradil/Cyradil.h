@@ -344,6 +344,7 @@ private:
     void BuildVillage();
     void TickVillage(float Delta);
     int32 NearbyDoor() const;
+    bool NearMissionBoard() const;
     int32 NearbyVillager() const;
     void Use();
     void LeaveConversation();

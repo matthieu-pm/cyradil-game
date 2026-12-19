@@ -129,11 +129,11 @@ void Voxel::BuildRoom(USceneComponent* Parent)
     };
     for (int32 S : {-1,1})
     {
-        for (int32 X : {306,-408}) Glow(FVector(X,645*S,221), FColor(255,154,58), 325);
+        Glow(FVector(-389,727*S,221), FColor(255,154,58), 325);
         for (int32 Y : {450,750}) Glow(FVector(670,Y*S,365), FColor(90,183,255), 450);
-        Glow(FVector(540,570*S+63,152), FColor(255,154,58), 310);
-        Glow(FVector(-92,781*S+63,152), FColor(255,154,58), 310);
     }
+    Glow(FVector(301,-837,161), FColor(255,154,58), 310);
+    Glow(FVector(326,814,161), FColor(255,154,58), 310);
 }
 
 void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Crowns)
