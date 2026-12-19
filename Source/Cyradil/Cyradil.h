@@ -194,6 +194,8 @@ public:
     bool bOutside = false;
     bool bTalking = false;
     int32 Chore = INDEX_NONE;
+    bool bReturning = false;
+    float WorkTime = 0;
     /** Clip a villager works through while standing still, or NAME_None. */
     FName Work;
     float Distance = 1060;
@@ -417,8 +419,6 @@ private:
     int32 RoomIndex = 0;
     int32 Speaker = INDEX_NONE;
     int32 Line = 0;
-    bool bReturning[3] = {};
-    float WorkTime[3] = {};
     UPROPERTY() TArray<TObjectPtr<AWildWolf>> Pack;
     UPROPERTY() TObjectPtr<AWildWolf> WolfTarget;
     FString CombatNote;
