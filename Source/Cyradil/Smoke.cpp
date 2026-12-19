@@ -10,6 +10,11 @@
 
 void ACyradilController::Smoke(float Delta)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilCombat")))
+    {
+        SmokeCombat(Delta);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilWolves")))
     {
         SmokeWolves(Delta);
@@ -466,6 +471,123 @@ void ACyradilController::SmokeWolves(float Delta)
         check(!Pack[2]->IsHidden() && Pack[2]->GetActorEnableCollision());
         UGameplayStatics::DeleteGameInSlot(Slot,0);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL WOLVES PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
+    }
+}
+
+void ACyradilController::SmokeCombat(float Delta)
+{
+    check(Goblins.Num()==3);
+    auto& Thorn = Goblins[0];
+    auto& Bog = Goblins[1];
+    auto& Elite = Goblins[2];
+    SmokeTime += Delta;
+    if (SmokeTime < (SmokeStep == 0 ? 2.f : 1.f)) return;
+    SmokeTime = 0;
+    switch (SmokeStep++)
+    {
+    case 0:
+        Look->Job = Look->Held = Training::Bow;
+        Look->Level = 1;
+        Look->Xp = 85;
+        Look->Stats = {2,0,0,0,0,0};
+        Look->Hood = Look->Coat = Look->Cloak = Look->Boots = Look->Gloves = 0;
+        Look->Validate();
+        Hero->Dress(*Look);
+        EnterHall();
+        Hero->Distance = 1350;
+        check(Health == 110 && RoomIndex == 0);
+        for (auto& Enemy : Goblins)
+        {
+            const auto& F = Enemy.Fighter;
+            check(F.Attributes.Level >= Goblin::Minimum(F.Kind) && F.Attributes.Level <= Goblin::Maximum(F.Kind));
+            check(Enemy.Model.Pivot->IsVisible());
+        }
+        break;
+    case 1:
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatHall.png"),true,false);
+        break;
+    case 2:
+        Thorn.Fighter = Goblin::FFighter(Goblin::EKind::Thorn,1);
+        Hero->SetActorLocation(Thorn.Home+FVector(-145,95,103));
+        check(Health==110 && !Thorn.Fighter.Engaged && ClosestTarget()==0);
+        Attack();
+        check(AttackId==0 && Target.Impact>0);
+        break;
+    case 3:
+    {
+        check(!Thorn.Fighter.Health && Look->Level==2 && Look->Xp==15 && Target.Health==100);
+        const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Saved && Saved->Level==2 && Saved->Xp==15);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatLevel.png"),true,false);
+        break;
+    }
+    case 4:
+        check(Thorn.Fighter.Dead>1.5f && Look->Xp==15);
+        Hero->SetActorLocation(Bog.Home+FVector(0,320,103));
+        Bog.Fighter = Goblin::FFighter(Goblin::EKind::Bog,5);
+        check(ClosestTarget()==1);
+        Attack();
+        break;
+    case 5:
+        check(Bog.Fighter.Engaged && Bog.Fighter.Health==54-Look->Gear().Skill.Damage);
+        check(!Elite.Fighter.Engaged && !Thorn.Model.Pivot->IsVisible());
+        break;
+    case 6:
+        check(FVector::Dist2D(Bog.Position(),Hero->GetActorLocation()) <= 136);
+        break;
+    case 7:
+        check(Health==101);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatHit.png"),true,false);
+        Attack();
+        break;
+    case 8:
+        check(!Bog.Fighter.Health && Look->Xp==69);
+        Hero->SetActorLocation(Elite.Home+FVector(-115,0,103));
+        Health = 1;
+        break;
+    case 9:
+        check(Health==1 && ClosestTarget()==2);
+        Attack();
+        break;
+    case 10:
+        check(Elite.Fighter.Engaged && Elite.Fighter.Health<Elite.Fighter.Attributes.Health);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatElite.png"),true,false);
+        break;
+    case 11:
+        check(Health==110 && !Elite.Fighter.Engaged && Look->Level==2 && Look->Xp==69);
+        check(FVector::Dist2D(Hero->GetActorLocation(),FVector(-240,0,103))<2);
+        check(!Thorn.Fighter.Health && !Bog.Fighter.Health);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatRevive.png"),true,false);
+        break;
+    case 12:
+        Look->Held = Look->Job = Training::Longsword;
+        Hero->Dress(*Look);
+        Elite.Fighter = Goblin::FFighter(Goblin::EKind::Knuckle,4);
+        Hero->SetActorLocation(Elite.Home+FVector(-125,0,103));
+        Attack();
+        break;
+    case 13: case 14:
+        check(Elite.Fighter.Health==100-(SmokeStep-13)*Look->Gear().Skill.Damage);
+        Attack();
+        break;
+    case 15:
+        check(Elite.Fighter.Health==0 && Look->Level==2 && Look->Xp==219);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatReward.png"),true,false);
+        break;
+    case 16:
+        if (!Thorn.Fighter.Health)
+        {
+            check(Thorn.Fighter.Dead < Goblin::RespawnSeconds);
+            --SmokeStep;
+            break;
+        }
+        check(Thorn.Fighter.Health==Thorn.Fighter.Attributes.Health && !Thorn.Fighter.Engaged);
+        check(Thorn.Model.Pivot->IsVisible() && !Bog.Fighter.Health);
+        check(Thorn.Fighter.Attributes.Level>=1 && Thorn.Fighter.Attributes.Level<=5);
+        UGameplayStatics::DeleteGameInSlot(Slot,0);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL GOBLIN COMBAT PASS"));
         FPlatformMisc::RequestExit(false);
         break;
     }
