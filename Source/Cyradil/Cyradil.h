@@ -18,6 +18,7 @@ class UPointLightComponent;
 class USphereComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+struct FVellmoor;
 
 /** A carried item. Gear is one per entry; materials and potions stack. */
 USTRUCT()
@@ -193,6 +194,8 @@ public:
     bool bCreating = true;
     bool bOutside = false;
     bool bTalking = false;
+    /** Gestures while talking instead of listening, for townsfolk without a village chore. */
+    bool bTalksBack = false;
     int32 Chore = INDEX_NONE;
     bool bReturning = false;
     float WorkTime = 0;
@@ -313,7 +316,10 @@ private:
     int32 OpenBag = INDEX_NONE;
     bool bInventory = false;
     float PotionTime = 0;
-    bool Busy() const { return Speaker != INDEX_NONE || bInventory || bSpellbook || OpenBag != INDEX_NONE; }
+    bool Busy() const
+    {
+        return Speaker != INDEX_NONE || bInventory || bSpellbook || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
+    }
     void DropLoot(Loot::ESource Source, int32 Level, FVector Where);
     int32 PlaceBag(FVector Where);
     void RemoveBag(int32 Id);
@@ -461,4 +467,30 @@ private:
     TSharedRef<SWidget> Creator();
     TSharedRef<SWidget> GearMenu(int32 Part);
     TSharedRef<SWidget> Hud();
+
+    // Vellmoor, the walled harbour city opened with -Vellmoor. Its heir is temporary and never saved.
+    friend struct FVellmoor;
+    TSharedPtr<FVellmoor> Town;
+    int32 Shop = INDEX_NONE;
+    bool bBoard = false;
+    void BeginVellmoor();
+    void TickVellmoor(float Delta);
+    bool UseVellmoor();
+    void TravelVellmoor(int32 Door);
+    void ReviveVellmoor();
+    int32 TownDoor() const;
+    int32 TownFolk() const;
+    bool NearTownBoard() const;
+    bool NameVisible(int32 Id) const;
+    FString TownPrompt() const;
+    FString TownName(int32 Id) const;
+    FString TownLine() const;
+    void OpenShop(int32 Id);
+    void Buy(int32 Offer);
+    void Sell(int32 Index);
+    TSharedRef<SWidget> ShopWindow();
+    TSharedRef<SWidget> BoardWindow();
+#if !UE_BUILD_SHIPPING
+    void SmokeVellmoor(float Delta);
+#endif
 };

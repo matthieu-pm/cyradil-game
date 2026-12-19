@@ -245,6 +245,26 @@ Follow the prompt to a workstation and press **E** to use it. Press again to rev
 
 [world.py](Art/Medieval/world.py) controls outdoor placement and collision. [rooms.py](Art/Medieval/rooms.py) defines the rooms, furniture and door positions used to generate `rooms.txt`. The game reads each model name, north and east position in centimetres, yaw in degrees and glow flag from `map.txt`. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Medieval/create.py -- --preview` to regenerate the layout, Blender file, game assets and previews. This replaces manual edits.
 
+## Vellmoor
+
+[Dusk](Art/Vellmoor/Dusk.png) · [Market](Art/Vellmoor/Market.png) · [Harbor](Art/Vellmoor/Harbor.png) · [Art notes](Art/Vellmoor/README.md)
+
+Run `Tools/mac.sh play -Vellmoor` to visit Vellmoor, a walled harbour city at dusk, ringed by a river that opens into a bay. You arrive across the south bridge as Wanderer, a temporary heir with 300 gold, some spare gear and pelts to sell. Nothing you do in Vellmoor is saved, and your real heir is untouched. If you fall, you wake at the south gate.
+
+More than 90 townsfolk keep the city busy. Guards patrol the walls, porters work the piers, stallholders call out in the market and pilgrims climb to the cathedral. Walk up to anyone and press **E** to talk. Press **E** at a door to go in, and again by the exit to go back out.
+
+| Place | What you can do |
+| --- | --- |
+| Hollin's Apothecary | Buy Minor and Greater healing potions |
+| Brask & Daughters, armourers | Buy weapons and armour, and sell your gear |
+| The Vellmoor Trading Post | Sell pelts, teeth and other materials, and buy basic supplies |
+| Saltmarsh Imports, in the harbour warehouse | Buy rare and epic gear at a premium, sometimes a legendary |
+| The Tidewardens' guildhall | Meet a rival guild, its guildmaster and members, and read their contract board |
+| The Drowned Lantern | A busy tavern |
+| The Cathedral of Saint Vell | Worshippers at the pews and the altar |
+
+Talk to a shopkeeper to trade. Each point of Charm takes 5 % off what you pay, up to 40 %, and adds 5 % to what you earn, up to 50 %. Shops restock each time you walk in. Press **Esc** to leave a shop or the board.
+
 ## Model showcase
 
 Run `Tools/mac.sh play -ModelShowcase` to open the viewer. It leaves gameplay and saved characters untouched.
@@ -492,6 +512,10 @@ Tools/mac.sh play -CyradilGuildkeeper -CyradilSmoke -unattended
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/resources.cpp -o /tmp/cyradil-resources
 /tmp/cyradil-resources
 python3 Tests/village.py
+python3 Tests/vellmoor.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/trade.cpp -o /tmp/cyradil-trade
+/tmp/cyradil-trade
+Tools/mac.sh play -Vellmoor -CyradilSmoke -unattended
 python3 Tests/wolves.py
 python3 Art/Legendary/convert.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves

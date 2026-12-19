@@ -22,6 +22,7 @@ def node(kind, x, y, **settings):
 
 
 sources = {
+    'Dusk': node(ue.MaterialExpressionScalarParameter, -920, -580, parameter_name='Dusk', default_value=0.0),
     'Meters': node(ue.MaterialExpressionTextureCoordinate, -920, -430),
     'Stream': node(ue.MaterialExpressionTextureCoordinate, -920, -280, coordinate_index=1),
     'Seconds': node(ue.MaterialExpressionTime, -920, -130),

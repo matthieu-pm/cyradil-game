@@ -75,11 +75,11 @@ FVector ACyradilController::Inside(int32 Id)
 void ACyradilController::BuildVillage()
 {
     auto* World = GetWorld();
-    auto* Town = World->SpawnActor<AActor>();
-    auto* Root = NewObject<USceneComponent>(Town);
-    Town->SetRootComponent(Root);
+    auto* Settlement = World->SpawnActor<AActor>();
+    auto* Root = NewObject<USceneComponent>(Settlement);
+    Settlement->SetRootComponent(Root);
     Root->RegisterComponent();
-    Town->SetActorLocation(Square);
+    Settlement->SetActorLocation(Square);
     auto Part = [Root](const FString& Name) { return Voxel::Add(Root,TEXT("Village/")+Name); };
     for (const TCHAR* Name : {TEXT("Village/Hills"),TEXT("Village/Deck")})
         Voxel::Add(Root,Name,FVector::ZeroVector,FColor::White,true);
@@ -113,7 +113,7 @@ void ACyradilController::BuildVillage()
                              FVector(-103,-177,195),FVector(-103,177,195),FVector(-1228,-224,165),
                              FVector(-2300,-2072,155),FVector(-2300,-1048,155)})
     {
-        auto* Light = NewObject<UPointLightComponent>(Town);
+        auto* Light = NewObject<UPointLightComponent>(Settlement);
         Light->SetupAttachment(Root);
         Light->SetRelativeLocation(Position);
         Light->SetIntensity(2300);
@@ -148,6 +148,7 @@ void ACyradilController::BuildVillage()
 
 int32 ACyradilController::NearbyDoor() const
 {
+    if (Town) return TownDoor();
     const auto Here = Hero->GetActorLocation();
     if (RoomIndex != INDEX_NONE)
         return FVector::Dist2D(Here,Inside(RoomIndex)) < 254 ? RoomIndex : INDEX_NONE;
@@ -165,6 +166,7 @@ bool ACyradilController::NearMissionBoard() const
 
 int32 ACyradilController::NearbyVillager() const
 {
+    if (Town) return TownFolk();
     if (RoomIndex == INDEX_NONE)
         for (int32 I=0; I<Family.Num(); ++I)
             if (FVector::Dist2D(Hero->GetActorLocation(),Family[I]->GetActorLocation()) < 225) return I;
@@ -213,6 +215,11 @@ void ACyradilController::Use()
         OpenLoot(Bag);
         return;
     }
+    if (Town)
+    {
+        if (!Busy()) UseVellmoor();
+        return;
+    }
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
     {
@@ -244,22 +251,23 @@ void ACyradilController::LeaveConversation()
 
 FString ACyradilController::PlaceName() const
 {
+    if (Town) return TEXT("Vellmoor");
     return RoomIndex == INDEX_NONE ? TEXT("Briarwell") : Doors[RoomIndex].Name;
 }
 
 FString ACyradilController::ResidentName(int32 Id) const
 {
-    return Residents[Id].Name;
+    return Town ? TownName(Id) : Residents[Id].Name;
 }
 
 FString ACyradilController::SpeakerName() const
 {
-    return Residents[Speaker].Name;
+    return Town ? TownName(Speaker) : Residents[Speaker].Name;
 }
 
 FString ACyradilController::Dialogue() const
 {
-    return Residents[Speaker].Lines[Line];
+    return Town ? TownLine() : Residents[Speaker].Lines[Line];
 }
 
 int32 ACyradilController::CurrentPlot() const
@@ -273,6 +281,7 @@ int32 ACyradilController::CurrentPlot() const
 FString ACyradilController::Prompt() const
 {
     if (NearbyBag() != INDEX_NONE) return TEXT("E   Open loot bag");
+    if (Town) return TownPrompt();
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
         return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");

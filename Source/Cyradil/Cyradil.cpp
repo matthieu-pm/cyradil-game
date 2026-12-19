@@ -65,6 +65,11 @@ void ACyradilController::BeginPlay()
     Room->SetRootComponent(Root);
     Root->RegisterComponent();
     Stage = Root;
+    if (FParse::Param(FCommandLine::Get(),TEXT("Vellmoor")))
+    {
+        BeginVellmoor();
+        return;
+    }
     Voxel::BuildRoom(Root);
     Dummy = Voxel::Add(Root,TEXT("Dummy"),Post);
     BuildGoblins(Root);
@@ -199,14 +204,15 @@ void ACyradilController::PlayerTick(float Delta)
     Super::PlayerTick(Delta);
     if (!Hero) return;
 #if !UE_BUILD_SHIPPING
-    if (Slot == TEXT("CyradilSmoke")) Smoke(Delta);
+    if (Slot == TEXT("CyradilSmoke")) Town ? SmokeVellmoor(Delta) : Smoke(Delta);
 #endif
     if (Dying > 0 && (Dying -= Delta) <= 0)
     {
         Dying = 0;
         Resources = {};
         Hero->Rise();
-        if (RoomIndex == INDEX_NONE)
+        if (Town) ReviveVellmoor();
+        else if (RoomIndex == INDEX_NONE)
         {
             Travel(0);
             Health = Look->Effective().MaxHealth();
@@ -263,7 +269,8 @@ void ACyradilController::PlayerTick(float Delta)
     }
     if (Casting != INDEX_NONE && Target.Recovery <= 0) Casting = INDEX_NONE;
     if (Hero->bCreating) return;
-    if (RoomIndex == INDEX_NONE) TickVillage(Delta);
+    if (Town) TickVellmoor(Delta);
+    else if (RoomIndex == INDEX_NONE) TickVillage(Delta);
     const bool bHit = Target.Flash > 0;
     if (RoomIndex == 0)
     {
@@ -282,6 +289,7 @@ void ACyradilController::ClearCombat()
     Target = {};
     ResetSpells();
     ResetGoblins();
+    if (!Dummy) return;
     Dummy->SetRelativeRotation(FRotator::ZeroRotator);
     Dummy->SetRelativeScale3D(FVector::OneVector);
 }
@@ -354,7 +362,7 @@ void ACyradilController::Revive()
 
 void ACyradilController::Edit()
 {
-    if (!Hero || (Overlay.IsValid() && Hero->bCreating)) return;
+    if (!Hero || Town || (Overlay.IsValid() && Hero->bCreating)) return;
     PreviousHeir = bHasSave ? Look : nullptr;
     if (PreviousHeir) Look = DuplicateObject<UHeirSave>(PreviousHeir,this);
     bNewDraft = !bHasSave;
