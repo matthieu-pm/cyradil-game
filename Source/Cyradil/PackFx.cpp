@@ -163,12 +163,12 @@ void ACyradilPackFx::Draw()
                         FMath::SmoothStep(.85f,1.f,A));
         }
         struct FColumn { float X, Y, Lean, Side, Tall, Wide; };
-        static constexpr FColumn Columns[] = {{-.1f,-.1f,.25f,-.05f,1.5f,.22f},{.35f,.05f,.5f,.1f,1.1f,.17f},
+        static constexpr FColumn Pillars[] = {{-.1f,-.1f,.25f,-.05f,1.5f,.22f},{.35f,.05f,.5f,.1f,1.1f,.17f},
                                               {-.45f,.2f,-.2f,.2f,1.f,.16f},{.1f,.4f,.3f,.55f,.9f,.14f},
                                               {-.15f,-.5f,-.25f,-.45f,.8f,.13f}};
         for (int32 I=0; I<5; ++I)
         {
-            const FColumn& Column = Columns[I];
+            const FColumn& Column = Pillars[I];
             const float Age = (Time-I*.03f)/1.1f;
             if (!FFxKit::Live(Age)) continue;
             Fx.Spike(Rock,Local(Column.X,Column.Y,-.05f),Fx.D*Column.Lean+Z+Fx.Y*Column.Side,Column.Tall*M,Column.Wide*M,

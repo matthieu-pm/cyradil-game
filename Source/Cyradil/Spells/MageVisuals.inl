@@ -64,11 +64,11 @@ void FSpellVisual::Mage()
         for (int32 I=0; I<3+Rank+Row; ++I)
         {
             const float F = (3+Rank+Row)>1 ? float(I)/(2+Rank+Row)*2-1 : 0;
-            const float Reach = R.Reach*(.38f+.26f*Row);
+            const float Range = R.Reach*(.38f+.26f*Row);
             const FVector Out = Rad(F*R.Spread*.85f);
             const float A = After(.04f+Row*.06f,.95f);
             if (!Live(A)) continue;
-            Spike(Ice,Foot+Out*Reach,FVector(Out*.3f+Z),(46+Row*16)*K,(13+Row*3)*K,uint32(Row*11+I),
+            Spike(Ice,Foot+Out*Range,FVector(Out*.3f+Z),(46+Row*16)*K,(13+Row*3)*K,uint32(Row*11+I),
                   A/.12f,FMath::SmoothStep(.7f,1.f,A),1-A,Frost,.25f,.08f,1.3f,0);
         }
         Spray(O+D*90,Frost,{.Style = Dust,.Count = 6,.Life = .7f,.MinSpeed = 250,.MaxSpeed = 450,.Direction = D,.Spread = R.Spread*.8f,

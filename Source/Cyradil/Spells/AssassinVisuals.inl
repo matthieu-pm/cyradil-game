@@ -517,9 +517,9 @@ void FSpellVisual::Assassin()
         {
             const float F = float(I)/(Count-1)*2-1;
             const FVector Out = Rad(F*R.Spread);
-            const float Reach = R.Reach*(.75f+.25f*FMath::Frac(I*.618f));
-            Throw(Tip,Foot+Out*Reach+Z*16,FMath::Abs(F)*.02f,.14f,1.3f*K,I%2 ? C : Steel,20,.9f);
-            Ripple(Foot+Out*Reach,40*K,C,.14f+FMath::Abs(F)*.02f,.45f,0,.3f);
+            const float Far = R.Reach*(.75f+.25f*FMath::Frac(I*.618f));
+            Throw(Tip,Foot+Out*Far+Z*16,FMath::Abs(F)*.02f,.14f,1.3f*K,I%2 ? C : Steel,20,.9f);
+            Ripple(Foot+Out*Far,40*K,C,.14f+FMath::Abs(F)*.02f,.45f,0,.3f);
         }
         const float Sweep = After(0,.5f);
         if (Live(Sweep))

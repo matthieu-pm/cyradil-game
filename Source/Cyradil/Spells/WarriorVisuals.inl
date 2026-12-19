@@ -69,10 +69,10 @@ void FSpellVisual::Warrior()
             break;
         }
         const int32 Claws = 3+Rank;
-        const FVector Across = (Right+Up).GetSafeNormal();
+        const FVector Sideways = (Right+Up).GetSafeNormal();
         for (int32 I=0; I<Claws; ++I)
         {
-            const FVector Shift = Across*((I-(Claws-1)*.5f)*22*K);
+            const FVector Shift = Sideways*((I-(Claws-1)*.5f)*22*K);
             const float A = After(I*.03f,.45f);
             Cut(Front+(Up*60-Right*70)*K+Shift,Front+(Right*70-Up*60)*K+Shift,10*K,I%2 ? Pale : C,A,10);
             Fire(Front+Shift-Up*10,(10+I%2*5)*K,I%2 ? C : Spark,After(.08f+I*.03f,.75f),.2f);
@@ -259,10 +259,10 @@ void FSpellVisual::Warrior()
         if (Live(A))
         {
             const float Fade = 1-FMath::SmoothStep(.5f,1.f,A);
-            const float Reach = R.Reach*(.5f+.45f*FMath::Min(1.f,A*2));
+            const float Far = R.Reach*(.5f+.45f*FMath::Min(1.f,A*2));
             const float Spin = S*1500;
-            Arc(Look(Stroke,C,A,Fade,{1,0}),O-Z*20,D,Y,Reach,-Spin,-280,(16+3*Rank)*Fade,true,Reach*.25f);
-            Arc(Look(Stroke,Pale,A,Fade,{.2f,0}),O-Z*20,D,Y,Reach*.7f,-Spin+120,-200,7*K*Fade,true,Reach*.15f);
+            Arc(Look(Stroke,C,A,Fade,{1,0}),O-Z*20,D,Y,Far,-Spin,-280,(16+3*Rank)*Fade,true,Far*.25f);
+            Arc(Look(Stroke,Pale,A,Fade,{.2f,0}),O-Z*20,D,Y,Far*.7f,-Spin+120,-200,7*K*Fade,true,Far*.15f);
         }
         Swirl(Foot,R.Reach,C,0,.6f,8,.8f,true);
         Ripple(Foot,R.Reach,C,.05f,.5f,16);
@@ -394,7 +394,7 @@ void FSpellVisual::Warrior()
         const int32 Lines = 5+Rank;
         for (int32 Axis=0; Axis<2; ++Axis)
         {
-            const FVector Along_ = Axis ? D : Y, Across = Axis ? Y : D;
+            const FVector Along_ = Axis ? D : Y, Sideways = Axis ? Y : D;
             for (int32 J=0; J<Lines; ++J)
             {
                 const float Offset = (float(J)/(Lines-1)*2-1)*Radius*.9f;
@@ -403,7 +403,7 @@ void FSpellVisual::Warrior()
                 for (int32 P=0; P<=6; ++P)
                 {
                     const float F = P/6.f*2-1;
-                    Points.Add(Center+Across*Offset+Along_*(F*Half)+Z*((1-T)*-20*(1-F*F)));
+                    Points.Add(Center+Sideways*Offset+Along_*(F*Half)+Z*((1-T)*-20*(1-F*F)));
                 }
                 Path(Look(Stroke,C,0,Fade,{.5f,0}),Points,[this](float) { return 2.6f*K; },false,T>=1);
             }
