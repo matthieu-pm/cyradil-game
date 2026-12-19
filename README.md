@@ -267,6 +267,8 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 ## Art
 
+[Japanese canal town](Art/Japanese/README.md) includes 56 editable voxel models, Cyradil meshes and a staged waterfront in [daylight](Art/Japanese/Day.png) and [at night](Art/Japanese/Night.png).
+
 [Kingdom & Siege](Art/Kingdom/README.md) contains [283 exhibits](Art/Kingdom/Catalog.png) and 70 animation clips. Run `Tools/mac.sh play -KingdomGallery` to walk the collection. Use Q and E to jump between categories and F to inspect a model.
 
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
