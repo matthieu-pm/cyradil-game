@@ -19,6 +19,8 @@ namespace Voxel
     UProceduralMeshComponent* Add(USceneComponent* Parent, const FString& Name,
         FVector Offset = FVector::ZeroVector, FColor Tint = FColor::White, bool bWalkable = false);
     void Barriers(USceneComponent* Parent, const FString& File);
-    void Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Crowns);
+    /** Instances the trees listed in Folder/groves.txt: name, position, then optionally yaw and scale. */
+    void Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Crowns,
+        const FString& Folder = TEXT("Village"));
     void BuildRoom(USceneComponent* Parent);
 }

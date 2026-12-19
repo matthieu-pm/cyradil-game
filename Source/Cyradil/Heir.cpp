@@ -536,7 +536,7 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
     TalkWeight = FMath::FInterpConstantTo(TalkWeight,bTalking ? 1.f : 0.f,Delta,3.f);
     if (TalkWeight > 0)
     {
-        Library->Sample(Clip(Chore == INDEX_NONE ? TEXT("Listen") : TEXT("Talk")),Clock,Layer);
+        Library->Sample(Clip(Chore == INDEX_NONE && !bTalksBack ? TEXT("Listen") : TEXT("Talk")),Clock,Layer);
         Pose.Blend(Layer,FMath::SmoothStep(0.f,1.f,TalkWeight));
     }
     if (NodTime >= 0)

@@ -132,22 +132,26 @@ void Voxel::BuildRoom(USceneComponent* Parent)
     Glow(FVector(326,814,161), FColor(255,154,58), 310);
 }
 
-void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Crowns)
+void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Crowns,
+    const FString& Folder)
 {
     TArray<FString> Rows;
-    FFileHelper::LoadFileToStringArray(Rows,*ArtFile(TEXT("Village/groves.txt")));
+    FFileHelper::LoadFileToStringArray(Rows,*ArtFile(Folder/TEXT("groves.txt")));
     TMap<FString,TArray<FTransform>> Groups;
     for (const FString& Row : Rows)
     {
         TArray<FString> Words;
-        if (Row.ParseIntoArrayWS(Words) != 4) continue;
-        Groups.FindOrAdd(Words[0]).Emplace(FVector(FCString::Atod(*Words[1]),
-            FCString::Atod(*Words[2]),FCString::Atod(*Words[3])));
+        const int32 Count = Row.ParseIntoArrayWS(Words);
+        if (Count != 4 && Count != 6) continue;
+        const FVector Position(FCString::Atod(*Words[1]),FCString::Atod(*Words[2]),FCString::Atod(*Words[3]));
+        if (Count == 4) Groups.FindOrAdd(Words[0]).Emplace(Position);
+        else Groups.FindOrAdd(Words[0]).Emplace(FRotator(0,FCString::Atod(*Words[4]),0),Position,
+            FVector(FCString::Atod(*Words[5])));
     }
     auto* Material = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Art/M_Voxel.M_Voxel"));
     for (const auto& Group : Groups)
     {
-        const auto Data = LoadFaces(TEXT("Village/")+Group.Key);
+        const auto Data = LoadFaces(Folder/Group.Key);
         if (Data.IsEmpty()) continue;
         FMeshDescription Mesh;
         FStaticMeshAttributes(Mesh).Register();
@@ -193,6 +197,6 @@ void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMe
         Batch->SetCullDistances(4800,5500);
         Batch->AddInstances(Group.Value,false,false,false);
         Batch->RegisterComponent();
-        if (Group.Key.StartsWith(TEXT("Crown"))) Crowns.Add(Batch);
+        if (Group.Key.StartsWith(TEXT("Crown")) || Group.Key.StartsWith(TEXT("Pine"))) Crowns.Add(Batch);
     }
 }

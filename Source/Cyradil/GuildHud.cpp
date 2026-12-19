@@ -132,6 +132,7 @@ public:
             }
             for (int32 I=0; I<P->Family.Num(); ++I)
             {
+                if (!P->NameVisible(I)) continue;
                 const auto State = P->Family[I]->Allegiance;
                 const auto Tint = State==AHeir::EAllegiance::Recruited ? Color(0x55cc71) :
                     State==AHeir::EAllegiance::Recruitable ? Color(0x359eff) : Color(0xffcd48);

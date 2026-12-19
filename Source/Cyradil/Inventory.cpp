@@ -367,6 +367,7 @@ int32 UHeirSave::Carried() const
 
 bool ACyradilController::Save()
 {
+    if (Town) return true;
     if (UGameplayStatics::SaveGameToSlot(Look,Slot,0)) return true;
     Notice = TEXT("Could not save your inventory");
     NoticeTime = 3;
@@ -381,6 +382,7 @@ void ACyradilController::Changed()
     Save();
     if (bInventory) ShowPanel(Inventory());
     else if (OpenBag != INDEX_NONE) ShowPanel(LootWindow());
+    else if (Shop != INDEX_NONE) ShowPanel(ShopWindow());
 }
 
 void ACyradilController::DropLoot(Loot::ESource Source, int32 Level, FVector Where)
@@ -589,7 +591,8 @@ void ACyradilController::ToggleInventory()
         ClosePanels();
         return;
     }
-    OpenBag = INDEX_NONE;
+    OpenBag = Shop = INDEX_NONE;
+    bBoard = false;
     bInventory = true;
     PackFilter = PackPage = 0;
     LastBag = INDEX_NONE;
@@ -617,8 +620,8 @@ void ACyradilController::ClosePanels()
 {
     if (!Busy() || Speaker != INDEX_NONE) return;
     bSpellbook = false;
-    bInventory = false;
-    OpenBag = INDEX_NONE;
+    bInventory = bBoard = false;
+    OpenBag = Shop = INDEX_NONE;
     bShowMouseCursor = false;
     SetOverlay(Hud());
     SetInputMode(FInputModeGameOnly());
