@@ -33,6 +33,10 @@ def walkable(px,py):
 
 assert walkable(-240,0)
 assert all(walkable(-240+i*3,2*i) for i in range(100))
+assert all(walkable(x,0) for x in range(-240,581,10))
+assert all(walkable(395,y) for y in range(-400,1,10))
+assert all(walkable(*p) for p in [(175,-355),(-116,-485),(390,-165)])
+assert not any(walkable(*p) for p in [(540,-400),(316,-732),(341,660),(-418,-420),(-317,412),(-78,781)])
 assert not walkable(130,320)
 assert not any(walkable(*p) for p in [(770,0),(-770,0),(0,980),(0,-980)])
 print(f'Validated {len(required)} meshes and {len(boxes)} collision boxes')

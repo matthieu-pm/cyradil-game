@@ -142,6 +142,13 @@ int32 ACyradilController::NearbyDoor() const
     return INDEX_NONE;
 }
 
+bool ACyradilController::NearMissionBoard() const
+{
+    if (RoomIndex != 0) return false;
+    const FVector Offset = Hero->GetActorLocation()-FVector(540,-400,0);
+    return Offset.X <= 0 && Offset.X >= -190 && FMath::Abs(Offset.Y) <= 155;
+}
+
 int32 ACyradilController::NearbyVillager() const
 {
     if (RoomIndex == INDEX_NONE)
@@ -198,6 +205,12 @@ void ACyradilController::Use()
         Travel(RoomIndex == INDEX_NONE ? Door : INDEX_NONE);
         return;
     }
+    if (NearMissionBoard())
+    {
+        Notice = TEXT("No missions available");
+        NoticeTime = 3;
+        return;
+    }
     Speaker = NearbyVillager();
     if (Speaker == INDEX_NONE) return;
     Line = 0;
@@ -244,6 +257,7 @@ FString ACyradilController::Prompt() const
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
         return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");
+    if (NearMissionBoard()) return TEXT("E   Inspect mission board");
     const int32 Person = NearbyVillager();
     if (Person != INDEX_NONE) return FString(TEXT("E   Talk to "))+Residents[Person].Name;
     if (RoomIndex == INDEX_NONE)

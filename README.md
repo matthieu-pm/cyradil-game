@@ -51,7 +51,11 @@ Heirs start at level 1 with 5 stat points and gain 5 more each level, up to leve
 
 Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Goblin and wolf kills award XP and save your progress immediately. Negotiation arrives with a later system.
 
-## Guild hall combat
+## Guild hall
+
+At level 0, follow the carpet north past the broken tables. Reception and the empty mission board are left of the double doors. The bar is on the right. Stand in front of the board and press **E** to check for missions.
+
+### Combat
 
 Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
 
@@ -140,7 +144,7 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Scroll | Zoom |
 | Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
 | R | Draw or stow your weapon without attacking |
-| E | Open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
+| E | Inspect the mission board, open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
 | Escape | Close the inventory or a loot bag, or leave a conversation early |
