@@ -1,5 +1,6 @@
 #include "Training.h"
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 
 int main()
@@ -72,4 +73,56 @@ int main()
         assert(Dummy.Attack(Skill,0));
         std::printf("%s passed\n",Skill.Name);
     }
+
+    using namespace Training;
+    static_assert(StatPoints(1) == 5 && StatPoints(2) == 10 && StatPoints(0) == 5);
+    static_assert(DamageStat(Staff) == Intelligence && DamageStat(Scepter) == Intelligence);
+    static_assert(DamageStat(Longsword) == Strength && DamageStat(Dirk) == Strength && DamageStat(Bow) == Agility);
+    FStats Fresh;
+    assert(Fresh.Unspent(1) == 5 && Fresh.MaxHealth() == 100);
+    FStats Capped;
+    Capped.Value[Vitality] = StatCap;
+    assert(!Capped.CanRaise(Vitality,200) && Capped.CanRaise(Luck,200) && !Capped.CanRaise(Luck,20));
+    assert(Capped.MaxHealth() == 600);
+    FStats Wild{{250,-4,40,40,0,30}};
+    Wild.Fit(3);
+    assert(Wild.Spent() == StatPoints(3) && Wild.Value[Vitality] == 15 && Wild.Value[Intelligence] == 0);
+    assert(Wild.Value[Agility] == 0 && Wild.Value[Charm] == 0);
+    FStats Rich{{100,100,100,100,100,100}};
+    Rich.Fit(200);
+    assert(Rich.Spent() == StatPoints(MaxLevel));
+    for (int Job=0; Job<5; ++Job)
+    for (int Held : ClassWeapons[Job])
+    {
+        const FLoadout Plain(Job,3,3,0,0,0,Held);
+        for (int Stat=0; Stat<StatCount; ++Stat)
+        {
+            FStats Stats;
+            Stats.Value[Stat] = 20;
+            const FLoadout Gear(Job,3,3,0,0,0,Held,Stats);
+            const bool Scaled = Stat == DamageStat(Held);
+            const int Expected = Scaled ? (Plain.Skill.Damage*(100+20*DamagePercent(Stat))+50)/100 : Plain.Skill.Damage;
+            assert(Gear.Skill.Damage == Expected);
+            assert(Gear.Skill.Recovery == Plain.Skill.Recovery);
+            assert(std::abs(Gear.Speed-Plain.Speed-(Stat == Agility ? .2f : 0.f)) < 1e-5f);
+        }
+    }
+    FStats Strong;
+    Strong.Value[Strength] = 10;
+    assert(FLoadout(1,3,3,0,0,0,Longsword,Strong).Skill.Damage == (FLoadout(1,3,3,0,0,0,Longsword).Skill.Damage*150+50)/100);
+    static_assert(StatPoints(MaxLevel) == 500 && StatPoints(MaxLevel+5) == 500);
+    assert(XpToNext(1) == 100 && XpToNext(2) == 303 && XpToNext(10) == 3981);
+    assert(XpToNext(99) == 155961 && XpToNext(MaxLevel) == 0);
+    for (int Level=1; Level<MaxLevel-1; ++Level) assert(XpToNext(Level+1) > XpToNext(Level));
+    int Level = 1, Xp = 0;
+    GainXp(Level,Xp,99);
+    assert(Level == 1 && Xp == 99);
+    GainXp(Level,Xp,1+303+5);
+    assert(Level == 3 && Xp == 5);
+    GainXp(Level,Xp,-50);
+    assert(Level == 3 && Xp == 5);
+    GainXp(Level,Xp,2000000000);
+    assert(Level == MaxLevel && Xp == 0);
+    std::printf("Levels passed: %d XP from level 1 to %d\n",[] { int Total=0; for (int L=1; L<MaxLevel; ++L) Total+=XpToNext(L); return Total; }(),MaxLevel);
+    std::printf("Stats passed\n");
 }

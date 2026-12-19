@@ -18,6 +18,21 @@ Each basic attack randomly picks one of five motions for the equipped weapon. Co
 
 The prototype uses one auto-targeted dummy. The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
 
+## Stats and levels
+
+Heirs start at level 1 with 5 stat points and gain 5 more each level, up to level 100. Spend them on the **Stats** tab of the creator. Each stat caps at 100, and the minus button refunds a point at any time. At level 100 you have 500 points, so no heir can max every stat.
+
+| Stat | Each point gives |
+| --- | --- |
+| Vitality | +5 max HP, on top of 100 base HP |
+| Intelligence | +5% spell damage (Ember bolt and Sunstrike) |
+| Agility | +1% movement speed and +3% bow damage |
+| Strength | +5% melee damage (longsword and dirk) |
+| Luck | +5% loot and loot rarity |
+| Charm | +5% negotiation strength |
+
+Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Nothing grants XP or damages the heir yet, and loot and negotiation arrive with later systems.
+
 ## Briarwell
 
 From the guild hall, follow the carpet north to the double doors and press **E**. Outside, the hall stands at the north end of the square. The well marks its center. The ruined market is southwest and the garden is east.
@@ -56,7 +71,7 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 
 Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away.
 
-Enter the hall to save your current name and appearance locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Movement and target health reset each visit.
+Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Movement, your health and the target's health reset each visit.
 
 ## Art
 

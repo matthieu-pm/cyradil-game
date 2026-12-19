@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace Training
 {
@@ -76,12 +77,83 @@ constexpr FSkill BasicAttack(int Job, int Held)
     return Result;
 }
 
+enum EStat { Vitality, Intelligence, Agility, Strength, Luck, Charm };
+
+constexpr int StatCount = 6;
+constexpr int StatCap = 100;
+constexpr int StartingPoints = 5;
+constexpr int PointsPerLevel = 5;
+constexpr int BaseHealth = 100;
+constexpr int HealthPerVitality = 5;
+
+inline constexpr const char* StatNames[StatCount] = {"Vitality","Intelligence","Agility","Strength","Luck","Charm"};
+
+constexpr int MaxLevel = 100;
+constexpr int BaseXp = 100;
+
+constexpr int StatPoints(int Level)
+{
+    return StartingPoints+PointsPerLevel*(std::clamp(Level,1,MaxLevel)-1);
+}
+
+/** XP needed to go from Level to Level+1: BaseXp × Level^1.6, or 0 at the level cap. */
+inline int XpToNext(int Level)
+{
+    return Level >= MaxLevel ? 0 : int(std::lround(BaseXp*std::pow(std::max(Level,1),1.6)));
+}
+
+/** Adds XP, carrying the remainder through every level it completes. XP stays 0 at the cap. */
+inline void GainXp(int& Level, int& Xp, int Amount)
+{
+    Xp += std::max(Amount,0);
+    while (Level < MaxLevel && Xp >= XpToNext(Level)) Xp -= XpToNext(Level++);
+    if (Level >= MaxLevel) Xp = 0;
+}
+
+/** The stat that scales a weapon's basic attack: spells use Intelligence, the bow Agility, blades Strength. */
+constexpr int DamageStat(int Held)
+{
+    return Held == Bow ? Agility : Held == Longsword || Held == Dirk ? Strength : Intelligence;
+}
+
+/** Damage bonus in percent per point of DamageStat. */
+constexpr int DamagePercent(int Stat)
+{
+    return Stat == Agility ? 3 : 5;
+}
+
+struct FStats
+{
+    std::array<int,StatCount> Value{};
+
+    constexpr int Spent() const
+    {
+        int Total = 0;
+        for (int Points : Value) Total += Points;
+        return Total;
+    }
+
+    constexpr int Unspent(int Level) const { return StatPoints(Level)-Spent(); }
+    constexpr bool CanRaise(int Stat, int Level) const { return Value[Stat] < StatCap && Unspent(Level) > 0; }
+    constexpr int MaxHealth() const { return BaseHealth+HealthPerVitality*Value[Vitality]; }
+    constexpr int LootPercent() const { return 5*Value[Luck]; }
+    constexpr int NegotiationPercent() const { return 5*Value[Charm]; }
+
+    /** Clamps each stat to the cap, then refunds points from the last stats until the level can afford them. */
+    constexpr void Fit(int Level)
+    {
+        for (int& Points : Value) Points = std::clamp(Points,0,StatCap);
+        for (int Stat = StatCount-1; Stat >= 0 && Unspent(Level) < 0; --Stat)
+            Value[Stat] = std::max(0,Value[Stat]+Unspent(Level));
+    }
+};
+
 struct FLoadout
 {
     FSkill Skill;
     float Speed = 1;
 
-    FLoadout(int Job, int Hood, int Cloak, int Coat, int Gloves, int Boots, int Held)
+    FLoadout(int Job, int Hood, int Cloak, int Coat, int Gloves, int Boots, int Held, const FStats& Stats = {})
         : Skill(BasicAttack(Job,Held))
     {
         int Haste = 0;
@@ -93,6 +165,9 @@ struct FLoadout
         }
         Skill.Recovery *= 1.f-Haste*.01f;
         Skill.Delay = std::min(Skill.Delay,Skill.Recovery*.58f);
+        const int Stat = DamageStat(Equip(Job,Held));
+        Skill.Damage = (Skill.Damage*(100+DamagePercent(Stat)*Stats.Value[Stat])+50)/100;
+        Speed += Stats.Value[Agility]*.01f;
     }
 };
 

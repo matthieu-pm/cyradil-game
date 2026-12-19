@@ -32,10 +32,22 @@ public:
     UPROPERTY() int32 Gloves = 0;
     UPROPERTY() int32 Boots = 0;
     UPROPERTY() int32 Held = 4;
+    UPROPERTY() int32 Level = 1;
+    /** Progress toward the next level. */
+    UPROPERTY() int32 Xp = 0;
+    /** Points in each Training::EStat, in enum order. */
+    UPROPERTY() TArray<int32> Stats;
+
+    Training::FStats Attributes() const
+    {
+        Training::FStats Result;
+        for (int32 I = 0; I < FMath::Min<int32>(Stats.Num(),Training::StatCount); ++I) Result.Value[I] = Stats[I];
+        return Result;
+    }
 
     Training::FLoadout Gear() const
     {
-        return {Job,Hood,Cloak,Coat,Gloves,Boots,Held};
+        return {Job,Hood,Cloak,Coat,Gloves,Boots,Held,Attributes()};
     }
 
     void Validate();
@@ -126,7 +138,9 @@ private:
     float SmokeTime = 0;
     int32 SmokeStep = 0;
     void Smoke(float Delta);
-    bool bGear = false;
+    enum ETab { CharacterTab, EquipmentTab, StatsTab };
+    ETab Tab = CharacterTab;
+    int32 Health = Training::BaseHealth;
     bool bHasSave = false;
     void Forward(float Value);
     void Right(float Value);
