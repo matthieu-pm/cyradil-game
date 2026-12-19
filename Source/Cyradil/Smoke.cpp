@@ -50,6 +50,8 @@ void ACyradilController::Smoke(float Delta)
                 Hero->Dress(*Look);
                 Hero->Distance = 690;
                 Hero->bCreating = false;
+                // Goblins stand closer than the dummy, so take them out of the way.
+                for (auto& Enemy : Goblins) Enemy.Fighter.Health = 0;
                 SetOverlay(Hud());
                 const bool Melee = Training::Form(Id) == Training::Longsword || Id == Training::Dirk;
                 Hero->SetActorLocation(Melee ? FVector(198,199,102) : FVector(241,62,102));
@@ -431,7 +433,7 @@ void ACyradilController::Smoke(float Delta)
 
 void ACyradilController::SmokeWolves(float Delta)
 {
-    SmokeTime += Delta;
+    SmokeTime = Dying > 0 ? 0 : SmokeTime+Delta;
     if (SmokeTime < (SmokeStep==0 ? 3.f : 1.f)) return;
     SmokeTime = 0;
     switch (SmokeStep++)
@@ -524,7 +526,10 @@ void ACyradilController::SmokeCombat(float Delta)
     auto& Thorn = Goblins[0];
     auto& Bog = Goblins[1];
     auto& Elite = Goblins[2];
-    SmokeTime += Delta;
+    if (Dying > 0 && Dying <= .8f && Dying+Delta > .8f)
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatFall.png"),true,false);
+    // Hold the script while the heir falls; steps resume a second after they wake.
+    SmokeTime = Dying > 0 ? 0 : SmokeTime+Delta;
     if (SmokeTime < (SmokeStep == 0 ? 2.f : 1.f)) return;
     SmokeTime = 0;
     switch (SmokeStep++)
