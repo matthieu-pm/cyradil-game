@@ -145,9 +145,9 @@ TSharedRef<SWidget> ACyradilController::Creator()
         for (int32 I=0; I<2; ++I)
             UI.Button(151+I*124,629,120,44,I ? TEXT("Female") : TEXT("Male"),[this,I,Dress]{ Look->Body=I; Dress(); },Look->Body==I);
     }
-    UI.Button(66,681,327,44,TEXT("Restore ")+Look->AppearanceName()+TEXT(" outfit"),[this,Dress]{
+    UI.Button(66,681,327,44,TEXT("Reset ")+Look->AppearanceName()+TEXT(" gear"),[this,Refresh]{
         Look->RestoreOutfit();
-        Dress();
+        Refresh();
     });
     UI.Panel(1014,145,388,610,FString::Printf(TEXT("Class    Lv. %d"),Look->Level));
     for (int32 I=0; I<5; ++I)
@@ -209,12 +209,13 @@ TSharedRef<SWidget> ACyradilController::Creator()
             UI.Put(1124,Y+22,210,26,SNew(SComboButton).ButtonStyle(FCoreStyle::Get(),"NoBorder")
                 .HasDownArrow(false).OnGetMenuContent_Lambda([this,Part]{ return GearMenu(Part); }));
             for (int32 Step : {-1,1})
-                UI.Button(Step<0 ? 1087 : 1338,Y+8,34,36,Step<0 ? TEXT("<") : TEXT(">"),[this,Part,Step,Dress] {
+                UI.Button(Step<0 ? 1087 : 1338,Y+8,34,36,Step<0 ? TEXT("<") : TEXT(">"),[this,Part,Step,Refresh] {
                     Look->CycleGear(Part,Step);
-                    Dress();
+                    if (Part == Loot::Weapon) Hero->Dress(*Look);
+                    Refresh();
                 });
         }
-        UI.Text(1014,760,388,26,TEXT("Click a name to browse all gear"),14,Soft);
+        UI.Text(1014,760,388,26,TEXT("Armor affects stats only. Click a name to browse."),14,Soft);
     }
     if (bConfirmReplacement)
     {
@@ -248,7 +249,7 @@ TSharedRef<SWidget> ACyradilController::GearMenu(int32 Part)
         Row.Hit(0,0,304,32,[this,Choice] {
             FSlateApplication::Get().DismissAllMenus();
             Look->ChooseGear(Choice);
-            Hero->Dress(*Look);
+            if (Choice.Item.Type == Loot::Weapon) Hero->Dress(*Look);
             SetOverlay(Creator());
         },Item.Details());
         List->AddSlot()[SNew(SBox).HeightOverride(32)[Row.Canvas]];

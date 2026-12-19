@@ -18,11 +18,11 @@ if [[ ! -s Content/Art/M_River.uasset || Tools/river.usf -nt Content/Art/M_River
     "$editor" "$project" -run=pythonscript -script="$PWD/Tools/river.py" -AllowCommandletRendering -unattended -nop4 -nosplash
     test -s Content/Art/M_River.uasset
 fi
-for material in M_Spell M_SpellLight; do
+for material in M_Spell M_SpellLight M_SpellSolid; do
     asset="Content/Art/$material.uasset"
-    if [[ ! -s "$asset" || Tools/spell.py -nt "$asset" || Tools/spell.usf -nt "$asset" || Tools/spell_light.usf -nt "$asset" ]]; then
+    if [[ ! -s "$asset" || Tools/spell.py -nt "$asset" || Tools/spell.usf -nt "$asset" || Tools/spell_light.usf -nt "$asset" || Tools/spell_solid.usf -nt "$asset" || Tools/spell_common.usf -nt "$asset" ]]; then
         "$editor" "$project" -run=pythonscript -script="$PWD/Tools/spell.py" -AllowCommandletRendering -unattended -nop4 -nosplash
-        test -s Content/Art/M_Spell.uasset && test -s Content/Art/M_SpellLight.uasset
+        test -s Content/Art/M_Spell.uasset && test -s Content/Art/M_SpellLight.uasset && test -s Content/Art/M_SpellSolid.uasset
         break
     fi
 done

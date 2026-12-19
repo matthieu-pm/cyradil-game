@@ -2,21 +2,24 @@ from pathlib import Path
 
 import unreal as ue
 
-stage = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())) / '.artifacts/meshy'
+animated = globals().get('showcase', False)
+stage = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())) / '.artifacts' / ('showcase' if animated else 'meshy')
 name = globals()['character']
-assert name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
+assert animated or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
-appearance = name.removesuffix('Female').removesuffix('Male')
+appearance = 'Showcase' if animated else name.removesuffix('Female').removesuffix('Male')
 folder = f'/Game/Art/{appearance}'
 assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 tools = ue.AssetToolsHelpers.get_asset_tools()
 edit = ue.MaterialEditingLibrary
 
 
-def load(filename, options=None):
+def load(filename, options=None, destination=None):
     task = ue.AssetImportTask()
     task.filename = str(stage / filename)
     task.destination_path = folder
+    if destination:
+        task.destination_name = destination
     task.automated = True
     task.replace_existing = True
     task.save = True
@@ -24,7 +27,7 @@ def load(filename, options=None):
         task.options = options
     tools.import_asset_tasks([task])
     ue.log(str(task.imported_object_paths))
-    asset = assets.load_asset(folder + '/' + Path(filename).stem)
+    asset = assets.load_asset(folder + '/' + (destination or Path(filename).stem))
     assert asset, filename
     return asset
 
@@ -70,7 +73,7 @@ assert isinstance(mesh, ue.SkeletalMesh)
 slots = mesh.get_editor_property('materials')
 names = {str(slot.get_editor_property('material_slot_name')) for slot in slots}
 ue.log(f'{name} slots {names}')
-parts = ['Body', 'Coat', 'Gloves', 'Boots']
+parts = ['Body'] if animated else ['Body', 'Coat', 'Gloves', 'Boots']
 if has_cape:
     parts.append('Cape')
 assert names == {name + part for part in parts}
@@ -81,3 +84,14 @@ for i in range(len(slots)):
     slots[i] = slot
 mesh.set_editor_property('materials', slots)
 assert assets.save_loaded_asset(mesh, False)
+if animated:
+    options = ue.FbxImportUI()
+    options.automated_import_should_detect_type = False
+    options.mesh_type_to_import = ue.FBXImportType.FBXIT_ANIMATION
+    options.import_mesh = False
+    options.import_animations = True
+    options.skeleton = mesh.get_editor_property('skeleton')
+    options.anim_sequence_import_data.set_editor_property('use_default_sample_rate', True)
+    animation = load(f'SK_{name}.fbx', options, f'A_{name}')
+    assert isinstance(animation, ue.AnimSequence)
+    assert assets.save_loaded_asset(animation, False)

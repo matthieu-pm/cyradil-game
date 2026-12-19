@@ -1,54 +1,392 @@
-// UV0 runs along and across each primitive. Phase.x crosses zero at contact.
-float u = ShapeUV.x;
-float v = ShapeUV.y;
-float age = Phase.x;
-float impact = exp2(-10 * abs(age));
-float seed = Style.y;
-float2 tiles = floor(float2(u * 18.0 - age * 10, v * 5.0) + seed * 31);
-float3 h = frac(tiles.xyx * float3(.1031,.1030,.0973));
-h += dot(h, h.yzx + 33.33);
-float fleck = frac((h.x + h.y) * h.z);
-float wave = frac(u - age * 1.24 + seed);
-float pulse = saturate(1 - abs(wave - .5) * 6);
-pulse *= pulse;
-float edge = abs(2*v - 1);
-float rim = smoothstep(.72, .99, edge);
-float core = 1 - smoothstep(.02, .44, edge);
-float power = .56 + .76*u + .32*rim;
-float alpha = .44 + .24*u + .20*rim;
+// Cartoon spell shapes in flat tones with a dark outline, after the shaders of the CC0
+// "Earth, Water & Wind Spells" sampler by SquigglyFish. Kind >= 32 lies on the ground: no soft fade.
+float2 p = ShapeUV;
+bool Ground = Kind > 31.5;
+float K = Ground ? Kind - 32 : Kind;
+float3 col = Body;
+float a = 0;
 
-if (Style.x < .5)
+if (K < 1.5) // Splash: a sheet of liquid bursts out as a ring and breaks into fingers that fling drops.
 {
-    // Crystal facets carry a streak from the base to the point.
-    core = rim * .55 + smoothstep(.6, 1, u) * .54;
-    power += .35 * sin(3.14159 * u);
+    float fingers = Extra.x, hole = Extra.y;
+    float r = length(p);
+    float2 dir = p / max(r, 1e-4);
+    float burst = 1 - pow(1 - saturate(Age * 2.2), 3);
+    float count = fingers + floor(Fx.Hash(float2(Seed, 3)) * 2.999) - 1;
+    float jag = min(.6 * lerp(.65, 1.4, Fx.Hash(float2(Seed, 7))), .9);
+    float n = frac(atan2(p.y, p.x) / TAU + Turn / TAU) * count;
+    float sheet = lerp(.22, .58, burst) * (1 + .3 * (Fx.Noise(dir * 2.7 + float2(Seed, Age * 3)) - .5));
+    float fly = smoothstep(.2, 1, Age);
+    float len = 0, drop = 9, far = 9, glint = 9;
+    [unroll] for (int k = -1; k <= 1; k++)
+    {
+        float i = floor(n) + k;
+        float id = Fx.Mod(i, count);
+        float h = Fx.Hash(float2(id, 5 + Seed));
+        float off = n - i - .5 - (Fx.Hash(float2(id, 19 + Seed)) - .5) * .6;
+        float reach = sheet * lerp(.28, .5, burst) * lerp(1 - jag, 1, h);
+        len = max(len, reach * (1 - smoothstep(.35, .85, Age)) * pow(max(1 - abs(off) * 2, 0), 2.2));
+        float lateral = off * TAU / count * r;
+        float tip = sheet + reach + .05 + fly * .22 * (.5 + h);
+        drop = min(drop, length(float2(r - tip, lateral)) / ((.055 - .025 * fly) * step(.3, h) + 1e-5));
+        far = min(far, length(float2(r - tip - .07 - fly * .12, lateral)) / ((.032 - .015 * fly) * step(.65, h) + 1e-5));
+        glint = min(glint, length(float2(r - tip + .02, lateral - .015)) / .055);
+    }
+    float edge = sheet + len;
+    float holeR = sheet * hole * smoothstep(.06, .6, Age);
+    float s = (r - holeR) / max(edge - holeR, 1e-4);
+    float aa = clamp(fwidth(s) * 1.5, .001, .3);
+    float shape = smoothstep(0, aa, s) * (1 - smoothstep(1 - aa, 1, s));
+    float drops = max(1 - step(1, drop), 1 - step(1, far));
+    col = lerp(lerp(Body, Core, .4), Body, smoothstep(.3 - aa, .3, s));
+    col = lerp(col, Core, smoothstep(.66 - aa, .66, s));
+    col = lerp(col, Core, step(.4, s) * step(s, .52) * step(.55, dot(dir, float2(-.7, .7))));
+    col = lerp(col, Rim, smoothstep(.86 - aa, .86, s));
+    col = lerp(col, lerp(Body, Rim, smoothstep(.55, .75, drop)), drops * (1 - shape));
+    col = lerp(col, Core, drops * (1 - shape) * (1 - step(.35, glint)));
+    col = lerp(Core, col, smoothstep(.04, .14, Age));
+    a = max(shape * lerp(.75, 1, smoothstep(0, .3, s)), drops) * (1 - smoothstep(.7, 1, Age));
 }
-else if (Style.x < 1.5)
+else if (K < 2.5) // Swirl: comet strokes round a centre; spiral out (a burst) or, for Extra.x < 0, in (a charge).
 {
-    power = .58 + .85 * v;
-    core = smoothstep(.45, .97, v) + .4 * core;
-    alpha = .17 + .72 * smoothstep(.0, .68, v);
+    bool charge = Extra.x < 0;
+    float arms = abs(Extra.x), turns = Extra.y;
+    float from = charge ? .95 : .25, to = charge ? .3 : .9;
+    float span = charge ? 2.4 : 1.6, drift = charge ? -.08 : .15;
+    float catchFrom = charge ? .75 : .6;
+    float r = length(p), ang = atan2(p.y, p.x);
+    float fr = fwidth(r);
+    float k = charge ? Age : 1 - pow(1 - Age, 2.5);
+    float spin = Turn + turns * TAU * k;
+    float tail = span * smoothstep(0, .2, Age) * (1 - smoothstep(catchFrom, 1, Age));
+    float pop = charge ? 0 : 1 - smoothstep(0, .1, Age);
+    float best = 0;
+    [loop] for (int i = 0; i < 12; i++)
+    {
+        if (i >= arms) break;
+        float h1 = Fx.Hash(float2(i, 3 + Seed)), h2 = Fx.Hash(float2(i, 9 + Seed));
+        float headR = lerp(from, to, k) * lerp(.78, 1.05, h1);
+        float headA = spin + (i + .35 * h2) * TAU / arms;
+        float len = tail * lerp(.65, 1, h2);
+        float phi = Fx.Mod(sign(turns + 1e-4) * (headA - ang), TAU);
+        float s = phi / max(len, .001);
+        float w = .07 * lerp(.7, 1.15, h1) * (1 - .5 * Age) * (1 + .4 * pop);
+        w *= s < .1 ? sqrt(max(s, 0) / .1) : pow(max(1 - (s - .1) / .9, 0), 1.3);
+        float d = abs(r - (headR - drift * phi)) / max(w, 1e-4);
+        float aa = clamp(fr / max(w, 1e-4) * 1.5, .001, .5);
+        float inside = (1 - smoothstep(1 - aa, 1, d)) * step(s, 1);
+        if (inside > best)
+        {
+            best = inside;
+            float3 c = lerp(Core, Body, smoothstep(.3 + .3 * pop - aa, .3 + .3 * pop, d + .4 * s));
+            col = lerp(c, Rim, smoothstep(.66 - aa, .66, d) * (1 - pop));
+        }
+    }
+    a = best * .9 * (1 - smoothstep(.85, 1, Age));
 }
-else if (Style.x < 2.5)
+else if (K < 3.5) // Funnel: bands of air spiralling up a cone. p.x = position across the bands (twist and spin applied), p.y = height.
 {
-    rim = smoothstep(.70, 1, max(edge,abs(2*u-1)));
-    power = .78 + rim * .5;
-    core = rim * .6;
-    alpha = .63 + rim * .15;
+    float bands = Extra.x, dashes = Extra.y, width = Style.y, veil = Tint.a;
+    float q = p.x * bands, h = p.y;
+    float id = Fx.Mod(floor(q), bands);
+    float lateral = abs(frac(q) - .5) * 2;
+    float w = width;
+    if (dashes > 0)
+    {
+        float g = frac(h * dashes + Fx.Hash(float2(id, 5)));
+        w *= g < .65 ? (g < .06 ? sqrt(g / .06) : 1 - (g - .06) / .59) : 0;
+    }
+    float d = lateral / max(w, 1e-4);
+    float aa = clamp(fwidth(p.x * bands) * 2 / max(w, 1e-4) * 1.5, .001, .5);
+    float band = 1 - smoothstep(1 - aa, 1, d);
+    float3 c = lerp(Core, Body, smoothstep(.3 - aa, .3, d));
+    c = lerp(c, Rim, smoothstep(.68 - aa, .68, d));
+    col = lerp(Body, c, band);
+    if (Far) col = lerp(col, Rim, .35);
+    a = max(band, veil) * smoothstep(0, .05, h) * (1 - smoothstep(.8, 1, h)) * .9;
 }
-else
+else if (K < 4.5) // Band: a ring of liquid round its foot that jumps up, foam on its crest, fingers flinging drops.
 {
-    core = 1 - u;
-    alpha = .90 - .49 * u;
+    float fingers = Extra.x, aspect = Extra.y;
+    float u = p.x, v = p.y;
+    float bump = .5 + .5 * sin(u * TAU * 4 + Age * 4 + Seed);
+    float top = (fingers > 0 ? .62 : 1) * lerp(.86, 1, bump);
+    float h = Fx.Hash(float2(floor(u * fingers), 3 + Seed));
+    float side = (frac(u * fingers) - .5) * aspect / max(fingers, 1);
+    float reach = .3 * lerp(.45, 1, h) * step(.5, fingers);
+    float edge = top + reach * pow(max(1 - abs(side) / .18, 0), 1.5);
+    float drop = length(float2(side, v - (top + reach + .1 + .2 * Age))) / (.1 * step(.35, h) * step(.5, fingers) + 1e-4);
+    float d = (edge - v) / max(edge, 1e-4);
+    float aa = clamp(fwidth(d) * 1.5, .001, .3);
+    float shape = smoothstep(0, aa, d) * smoothstep(0, aa, 1 - d);
+    float ang = u * TAU;
+    float streak = step(.72, Fx.Noise(float2(cos(ang), sin(ang)) * aspect * 1.2 + float2(0, v * 9 - Age * 4)));
+    col = lerp(lerp(Body, Rim, .3), Body, smoothstep(.85, .6, d));
+    col = lerp(col, lerp(Body, Core, .4), max(streak * .6, smoothstep(.45, .3, d)));
+    col = lerp(col, Core, step(d, .22));
+    col = lerp(col, Rim, smoothstep(.035, 0, d));
+    if (Far) col = lerp(col, Rim, .45);
+    float drops = (1 - step(1, drop)) * (1 - shape);
+    col = lerp(col, lerp(Core, Rim, smoothstep(.6, .8, drop)), drops);
+    a = max(shape, drops) * .92 * (1 - smoothstep(.7, 1, Age));
 }
-
-float sparkle = smoothstep(.88, .99, fleck);
-float hot = saturate(core * .78 + pulse * .32 + sparkle * .38);
-// Keep the overlapping facets of pale shapes below the bloom threshold.
-float3 pigment = pow(max(Tint.rgb, .001), 1.62);
-float pale = dot(pigment,float3(.3,.5,.2));
-float gain = 1.0 / (1.0 + pale * .83);
-float3 light = pigment * (power + 1.65 * hot + pulse * 1.22);
-light += (pigment + .14) * hot * hot * (1.45 + impact);
-float dissolve = 1 - smoothstep(.59 + fleck*.26, 1.0, age);
-return float4(light * gain * (1.04 + .42 * impact), saturate((alpha + hot*.19) * Phase.y * dissolve * SoftDepth));
+else if (K < 5.5) // Ribbon: a band that flows round, tapered at both ends. p.x = 0..1 along it, p.y = 0..1 across.
+{
+    float k = p.x, v = p.y;
+    float taper = smoothstep(0, .25, k) * (1 - smoothstep(.7, 1, k));
+    float lo = .5 * (1 - taper), hi = .5 * (1 + taper);
+    float d = (hi - v) / max(hi - lo, 1e-4);
+    float aa = clamp(fwidth(d) * 1.5, .001, .3);
+    float shape = smoothstep(0, aa, d) * smoothstep(0, aa, 1 - d) * step(1e-4, taper);
+    float streak = step(.7, Fx.Noise(float2(k * 7 + Seed, v * 3 - Age * 3)));
+    col = lerp(lerp(Body, Rim, .3), Body, smoothstep(.85, .6, d));
+    col = lerp(col, lerp(Body, Core, .4), max(streak * .6, smoothstep(.45, .3, d)));
+    col = lerp(col, Core, step(d, .22));
+    col = lerp(col, Rim, max(smoothstep(.1, 0, d), smoothstep(.9, 1, d)));
+    if (Far) col = lerp(col, Rim, .45);
+    a = shape * .92;
+}
+else if (K < 6.5) // Stroke: a brush stroke along a path, head first. p.x = 0 at the head to 1 at the tail, p.y = -1..1 across.
+{
+    float s = p.x, d = abs(p.y);
+    float aa = clamp(fwidth(d) * 1.5, .001, .5);
+    float3 c = lerp(Core, Body, smoothstep(.3 - aa, .3, d + .4 * s * Extra.x));
+    col = lerp(c, Rim, smoothstep(.66 - aa, .66, d));
+    if (Far) col = lerp(col, Rim, .3);
+    a = 1 - smoothstep(1 - aa, 1, d);
+}
+else if (K < 7.5) // Leaf: a pointed leaf or petal tumbling. Extra.x = how far it has flipped, Extra.y = its shade.
+{
+    float flip = Extra.x, shade = Extra.y;
+    float v = (p.y + .7) / 1.65;
+    float hw = .62 * pow(max(sin(3.14159 * saturate(v)), 0), .7) * (1 - .3 * v) * step(0, v) * step(v, 1);
+    float d = abs(p.x) / max(hw, 1e-4);
+    float aa = clamp(fwidth(d) * 1.5, .001, .5);
+    float blade = 1 - smoothstep(1 - aa, 1, d);
+    float stem = (1 - smoothstep(.05, .08, abs(p.x))) * step(-.98, p.y) * step(p.y, -.6);
+    float3 light = lerp(Body, Hot, shade * .5);
+    float3 dark = lerp(Body, Rim, .45);
+    float3 edge = lerp(Rim, 0, .25);
+    float3 c = flip > 0 ? lerp(light, dark, step(0, p.x)) : lerp(Body, Core, .5);
+    c = lerp(c, edge, (1 - smoothstep(.035, .07, abs(p.x))) * step(0, flip) * .8);
+    c = lerp(c, edge, smoothstep(.72 - aa, .72, d));
+    col = lerp(c, edge, stem * (1 - blade));
+    a = max(blade, stem);
+}
+else if (K < 8.5) // Dust: a see-through smear streaked along its travel (+y is its front).
+{
+    float n = Fx.Fbm(float2(p.x * 4 + Seed, p.y * .8 - Age * 2 + Seed));
+    float body = 1 - length(float2(p.x, p.y * (p.y > 0 ? 1.2 : .85)));
+    float dens = smoothstep(0, .6, body) * (.25 + n) - .55 * Age;
+    col = lerp(lerp(Body, Rim, .55), Body, smoothstep(.35, .65, n + .2 * p.y));
+    a = saturate(dens * 1.6) * .65 * smoothstep(0, .06, Age) * (1 - smoothstep(.75, 1, Age));
+}
+else if (K < 9.5) // Puff: a lumpy cloud in three tones lit from above that erodes away.
+{
+    float n = Fx.Fbm(p * 1.8 + Seed);
+    float body = 1 - length(p) + (n - .5) * .7;
+    float cut = lerp(.12, .8, Age * Age);
+    float lit = p.y * .5 + (n - .5) * 1.2 + .25;
+    float3 dark = lerp(Body, Rim, .6);
+    float3 c = lerp(dark, lerp(dark, Body, .55), step(-.1, lit));
+    col = lerp(c, Body, step(.35, lit));
+    a = smoothstep(cut, cut + .05, body) * .92 * (1 - smoothstep(.75, 1, Age));
+}
+else if (K < 10.5) // Foam: a clump of round bubbles that pop one by one.
+{
+    float popFrom = Extra.x > 0 ? Extra.x : .35;
+    float best = 9;
+    float2 at = 0;
+    float size = 1;
+    [unroll] for (int i = 0; i < 7; i++)
+    {
+        float2 c = (float2(Fx.Hash(float2(i, Seed)), Fx.Hash(float2(i + 11, Seed))) - .5) * (i == 0 ? .2 : 1.05);
+        float rad = lerp(.16, .36, Fx.Hash(float2(i + 23, Seed))) * (i == 0 ? 1.3 : 1);
+        float gone = step(i == 0 ? .92 : lerp(popFrom, .95, Fx.Hash(float2(i + 37, Seed))), Age);
+        float d = length(p - c) / rad;
+        if (gone < .5 && d < best)
+        {
+            best = d;
+            at = c;
+            size = rad;
+        }
+    }
+    float aa = clamp(fwidth(best) * 1.5, .001, .4);
+    float2 h = (p - at) / size;
+    float3 c = lerp(Core, lerp(Body, Core, .55), step(.3, dot(h, float2(.6, -.6))));
+    c = lerp(c, 1, 1 - step(.22, length(h - float2(-.35, .35))));
+    col = lerp(c, Rim, smoothstep(.82 - aa, .82, best));
+    a = (1 - smoothstep(1 - aa, 1, best)) * (1 - smoothstep(.9, 1, Age));
+}
+else if (K < 11.5) // Cracks: a crater with branching cracks, their seams glowing in the body colour as they cool.
+{
+    float count = Extra.x, crater = Extra.y;
+    float r = length(p);
+    float reach = 1 - pow(1 - saturate(Age / .15), 2.5);
+    float2 big = Fx.Cracks(p, r, count, .05, reach, Seed, Turn);
+    float2 twig = Fx.Cracks(p, r, count * 2, .0275, reach * .8, Seed + 31, Turn) * step(crater * 1.3 + .12, r);
+    float crack = max(big.x, twig.x), seam = max(big.y, twig.y * .7);
+    float lipR = crater * lerp(.6, 1, saturate(Age * 8)) * (1 + (Fx.Noise(p * 6 + Seed) - .5) * .35);
+    float hole = (1 - smoothstep(lipR * .72, lipR * .8, r)) * step(.001, crater);
+    float lip = (1 - smoothstep(lipR * .98, lipR * 1.1, r)) * (1 - hole) * step(.001, crater);
+    float heat = 1 - smoothstep(.24, .6, Age);
+    float3 edge = float3(.022, .008, .005), dirt = float3(.2, .12, .06);
+    col = lerp(dirt, edge, max(hole, crack));
+    col = lerp(col, Hot, max(seam * step(lipR * .75, r), hole * (1 - smoothstep(0, lipR * .6, r)) * .8) * heat);
+    a = max(max(crack, hole), lip * Tint.a) * (1 - smoothstep(.6, 1, Age));
+}
+else if (K < 12.5) // Ripple: a hard-edged ring running out, a solid disc on its first frames, optional ticks outside.
+{
+    float thick = Extra.x > 0 ? Extra.x : .18, ticks = Extra.y;
+    float r = length(p);
+    float radius = lerp(.12, .97, 1 - pow(1 - Age, 2.5));
+    float w = thick * (.15 + .85 * pow(1 - Age, 1.5));
+    float d = (radius - r) / max(w, 1e-4);
+    float aa = min(fwidth(d) * 1.5, .5);
+    float crest = smoothstep(0, aa, d) * (1 - smoothstep(1 - aa, 1, d));
+    float disc = smoothstep(0, aa, d) * (1 - smoothstep(.04, .14, Age));
+    float3 c = lerp(lerp(Body, Rim, .5), Body, smoothstep(.3 - aa, .3, d));
+    c = lerp(c, Core, smoothstep(.6 - aa, .6, d));
+    float slots = max(ticks, 1);
+    float n = (atan2(p.y, p.x) / TAU + .5) * slots;
+    float out_d = -d - .35;
+    float len = lerp(.5, 1.4, Fx.Hash(float2(Fx.Mod(floor(n), slots), 4 + Seed)));
+    float tw = .02 * (1 - out_d / len);
+    float lateral = abs(frac(n) - .5) * TAU / slots * r;
+    float tick = (1 - smoothstep(tw * .6, tw, lateral)) * step(0, out_d) * step(out_d, len) * step(.5, ticks) * (1 - Age);
+    c = lerp(c, Body, tick * (1 - max(crest, disc)));
+    float top = max(max(crest, disc), tick);
+    float low = (1 - Tint.a) * smoothstep(0, aa, d - 1) * saturate(1 - (d - 1) / 2.5) * (1 - top);
+    float total = top + low;
+    col = (c * top + Rim * .15 * low) / max(total, 1e-4);
+    a = total * (1 - smoothstep(.55, 1, Age));
+}
+else if (K < 13.5) // Blob: a glossy wobbling ball (Extra.x = how much of a see-through bubble), a droplet head first
+{                  // along its flight for Extra.x < 0 (its length against its width), popping at Extra.y if below 1.
+    bool drip = Extra.x < 0;
+    float aspect = drip ? -Extra.x : 1;
+    float bubble = drip ? 0 : Extra.x;
+    float pop = Extra.y > 0 ? Extra.y : 1;
+    bool pops = pop < .999;
+    float2 at = float2(p.x, p.y * aspect);
+    float k = pops ? saturate((Age - pop) / max(1 - pop, .001)) : 0;
+    float radius = pops ? .6 : .8;
+    float2 c = drip ? float2(0, aspect - 1) : 0;
+    float2 q = at - c;
+    if (drip && q.y < 0)
+    {
+        float tail = saturate(-q.y / max(2 * aspect - 1.05, .001));
+        q.x += sin(tail * 5 - Age * 12 + Seed) * .3 * radius * tail;
+        q = float2(q.x / max(pow(1 - tail, .75), .001), 0);
+    }
+    float r = length(q);
+    float n = Fx.Noise(q / max(r, .001) * 1.6 + Seed + Age * 2.5) - .5;
+    float d = r / max(radius * (1 + .24 * n), .001);
+    float aa = min(fwidth(d) * 1.5, .5);
+    float2 h = (at - c) / max(radius, .001);
+    float shade = step(.8, length(h - float2(-.2, .22)));
+    float shine = max(1 - step(.21, length((h - float2(-.34, .36)) * float2(1, 1.3))), 1 - step(.075, length(h - float2(.3, -.42))));
+    float edgeAt = lerp(.78, .85, bubble);
+    float outline = smoothstep(edgeAt - aa, edgeAt, d);
+    float3 cc = lerp(Body, lerp(Body, Rim, .45), shade);
+    cc = lerp(cc, Core, shine);
+    col = lerp(cc, Rim, outline);
+    a = (1 - smoothstep(1 - aa, 1, d)) * lerp(1, max(max(shine, outline), .22 + .3 * shade), bubble);
+    if (k > 0)
+    {
+        float turn = Seed * 3.7;
+        float2 pr = float2(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn));
+        float lp = length(p);
+        float burst = step(radius * .7, lp) * (1 - step(radius * 1.22, lp)) * (1 - step(.2, k));
+        float slot = (atan2(pr.y, pr.x) / TAU + .5) * 7;
+        float ca = (floor(slot) + .5) / 7 * TAU - 3.14159;
+        float reach = lerp(radius * .9, .86, 1 - pow(1 - k, 2)) * lerp(.7, 1, Fx.Hash(float2(floor(slot), Seed)));
+        float dropM = 1 - step(.13 * (1 - k) + .02, length(pr - float2(cos(ca), sin(ca)) * reach));
+        float ring = (1 - step(.06 * (1 - k) + .012, abs(lp - lerp(radius, .85, 1 - pow(1 - k, 3))))) * step(.2, k);
+        col = lerp(Body, Core, max(burst, ring));
+        a = max(burst, max(dropM, ring)) * (1 - smoothstep(.7, 1, k));
+    }
+}
+else if (K < 14.5) // Pool: a blob-edged puddle that spreads, fizzes with bubbles, then dries up from the edge.
+{
+    float bubbles = Extra.x, fadeFrom = Extra.y > 0 ? Extra.y : .65;
+    float r = length(p);
+    float2 dir = p / max(r, .001);
+    float clock = Age * 3;
+    float grow = 1 - pow(1 - saturate(Age / .15), 2.5);
+    float dry = smoothstep(fadeFrom, 1, Age);
+    float lumps = Fx.Noise(dir * 1.8 + Seed) + .35 * Fx.Noise(dir * 4.5 - Seed + clock * .6);
+    float d = r / max(.92 * lerp(.25, 1, grow) * (.62 + .28 * lumps) * (1 - .5 * dry), 1e-4);
+    float aa = min(fwidth(d) * 1.5, .5);
+    float3 sheen = lerp(Body, Core, .35);
+    float3 c = lerp(Body, sheen, step(.56, Fx.Fbm(p * 3 + Seed + float2(clock * .25, -clock * .15))));
+    float2 g = p * bubbles * .5 + Seed * .37;
+    float2 cell = floor(g);
+    float h1 = Fx.Hash(cell), h2 = Fx.Hash(cell + 17);
+    float cycle = clock * 1.8 * (.6 + .8 * h2) + h1 * 7;
+    float ph = frac(cycle);
+    float on = step(.4, Fx.Hash(cell + 31 + floor(cycle))) * step(d, .72) * step(.5, bubbles);
+    float full = .2 * lerp(.5, 1, h1);
+    float br = full * smoothstep(0, .7, ph);
+    float2 bp = frac(g) - .5 - (float2(h1, h2) - .5) * .24;
+    float bd = length(bp);
+    float swell = step(ph, .8) * on;
+    float fill = (1 - step(br, bd)) * swell;
+    float glint = (1 - step(br * .25, length(bp + float2(.3, .3) * br))) * swell;
+    float pk = saturate((ph - .8) / .2);
+    float ring = (1 - step(.035, abs(bd - full * (1 + .9 * pk)))) * step(.8, ph) * (1 - pk) * on;
+    c = lerp(c, sheen, fill);
+    c = lerp(c, Rim, fill * step(br * .72, bd));
+    c = lerp(c, Core, max(glint, ring));
+    col = lerp(c, Rim, smoothstep(.86 - aa, .86, d));
+    a = (1 - smoothstep(1 - aa, 1, d)) * (1 - smoothstep(lerp(fadeFrom, 1, .6), 1, Age));
+}
+else if (K < 15.5) // Shard: a flat two-tone diamond, along its flight.
+{
+    float d = abs(p.x) + abs(p.y);
+    float aa = clamp(fwidth(d) * 1.5, .001, .5);
+    col = lerp(Core, Body, step(0, p.x));
+    col = lerp(col, Rim, smoothstep(.8 - aa, .8, d) * .7);
+    a = 1 - smoothstep(1 - aa, 1, d);
+}
+else if (K < 16.5) // Flame: a licking tongue of fire, hot core low down, eaten away from the tip as it dies. Extra.x = clock.
+{
+    float clock = Extra.x;
+    float v = p.y * .5 + .5;
+    float sway = sin(v * 5 - clock * 9 + Seed) * .13 * v * v + (Fx.Noise(float2(Seed, clock * 3)) - .5) * .12 * v;
+    float x = p.x - sway;
+    float hw = v < .3 ? .56 * sqrt(saturate(1 - pow((.3 - v) / .3, 2))) : .56 * pow(saturate(1 - (v - .3) / .7), 1.15);
+    hw *= 1 + .3 * (Fx.Noise(float2(v * 4 - clock * 6, Seed + sign(x) * 7)) - .5) * smoothstep(.2, .5, v);
+    float d = abs(x) / max(hw, 1e-4);
+    float aa = clamp(fwidth(d) * 1.5, .001, .5);
+    float hot = smoothstep(.42 + aa, .42, d + max(v - .22, 0) * 2.2);
+    col = lerp(Body, Hot, hot);
+    col = lerp(col, lerp(Body, Rim, .35), smoothstep(.55 - aa, .55, d) * smoothstep(.35, .7, v));
+    col = lerp(col, Rim, smoothstep(.76 - aa, .76, d));
+    float n = Fx.Fbm(float2(x * 3 + Seed, v * 3 - clock * 2));
+    float eat = smoothstep(.45, 1, Age) * 1.3;
+    a = (1 - smoothstep(1 - aa, 1, d)) * step(eat, n + (1 - v) * .6) * step(0, v) * step(v, 1);
+}
+else if (K < 17.5) // Sigil: a ring with an inner ring, a star drawn between them and ticks round the edge.
+{
+    float spokes = Extra.x > 0 ? Extra.x : 12, sides = Extra.y > 2 ? Extra.y : 3;
+    float r = length(p), ang = atan2(p.y, p.x) + Turn;
+    float R = .9 * (1 - pow(1 - saturate(Age / .2), 3));
+    float inner = R * .7;
+    float ring = min(abs(r - R) / .045, abs(r - inner) / .022);
+    float seg = TAU / sides;
+    float a1 = Fx.Mod(ang, seg) - seg * .5;
+    float a2 = Fx.Mod(ang + seg * .5, seg) - seg * .5;
+    float ap = inner * cos(seg * .5);
+    float star = min(abs(r * cos(a1) - ap), abs(r * cos(a2) - ap)) / .02 + step(inner, r) * 9;
+    float n = frac(ang / TAU * spokes);
+    float tick = abs(n - .5) * TAU / spokes * r / .016 + (1 - step(inner + .05, r) * step(r, R - .05)) * 9;
+    float d = min(min(ring, star), tick);
+    float aa = clamp(fwidth(d) * 1.5, .001, .5);
+    float3 c = lerp(Core, Body, smoothstep(.35 - aa, .35, d));
+    col = lerp(c, Rim, smoothstep(.72 - aa, .72, d));
+    a = (1 - smoothstep(1 - aa, 1, d)) * (1 - smoothstep(.7, 1, Age));
+}
+a = saturate(a * Fade);
+if (!Ground) a *= SoftDepth;
+return float4(col * .82, a);

@@ -206,7 +206,6 @@ public:
 
 private:
     void PoseOutfit(bool bPortrait);
-    bool bOutfitPortrait = false;
     UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
     bool bEmberRig = false;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
@@ -355,6 +354,19 @@ private:
     Spells::FStatus DummyEffects;
     Training::FSkill CastSkill{};
     FVector SpellPoint = FVector::ZeroVector;
+    /** The spell effect on screen. It outlives its cast so the impact can play out. */
+    struct FShownSpell
+    {
+        int32 Job = 0;
+        int32 Id = INDEX_NONE;
+        int32 Rank = 0;
+        /** Seconds since the cast began. */
+        float Clock = 0;
+        bool bAnchored = false;
+        FVector Origin = FVector::ZeroVector, Tip = FVector::ZeroVector, Direction = FVector::ForwardVector, Hit = FVector::ZeroVector;
+    } Shown;
+    /** Frames the spell materials have been warmed up in view. */
+    int32 WarmFrames = 0;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> SpellMesh;
     void ToggleSpellbook();
     void PrepareSpell(int32 Key);
@@ -389,6 +401,7 @@ private:
     FString Slot = TEXT("GuildHeir");
     float SmokeTime = 0;
     int32 SmokeStep = 0;
+    TWeakObjectPtr<class ACyradilPackFx> SmokePack;
     void Smoke(float Delta);
     void SmokeWolves(float Delta);
     void SmokeLoot(float Delta);

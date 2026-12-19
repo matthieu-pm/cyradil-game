@@ -11,17 +11,64 @@
 #include "Materials/MaterialInterface.h"
 #include "Widgets/Input/SButton.h"
 #include "Components/PoseableMeshComponent.h"
+#include "PackFx.h"
 
 void ACyradilController::SmokeSpells(float Delta)
 {
     SmokeTime += Delta;
+    if (SmokeStep>=11 && FParse::Param(FCommandLine::Get(),TEXT("CyradilPackFx")))
+    {
+        // Each standalone effect in turn: play it, take three shots, stop the loops, check it frees itself.
+        constexpr int32 Effects = int32(EPackFx::WindAura)+1;
+        const int32 Index = (SmokeStep-11)/4;
+        const int32 Phase = (SmokeStep-11)%4;
+        const FVector Floor(60,320,26);
+        if (SmokePack.IsValid() && SmokePack->Effect==EPackFx::Boulder && !SmokePack->IsStopped())
+            SmokePack->SetActorLocation(Floor+FVector(-120+450*SmokeTime,0,90));
+        if (Phase==0)
+        {
+            if (Index>0 && SmokeTime<2.4f) return;
+            checkf(!SmokePack.IsValid(),TEXT("Effect %d did not free itself"),Index-1);
+            if (Index==Effects)
+            {
+                UGameplayStatics::DeleteGameInSlot(Slot,0);
+                UE_LOG(LogTemp,Display,TEXT("CYRADIL PACK FX PASS"));
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+            ResetSpells();
+            Hero->Distance = 930;
+            Hero->SetActorLocation(FVector(-260,320,103));
+            const EPackFx Effect = EPackFx(Index);
+            const FVector At = Effect==EPackFx::Boulder ? Floor+FVector(-120,0,90)
+                             : Effect==EPackFx::WaterImpact ? Floor+FVector(0,0,150)
+                             : Effect==EPackFx::WindAura ? FVector(-260,320,26) : Floor;
+            SmokePack = ACyradilPackFx::Play(GetWorld(),Effect,At,FVector::ForwardVector,Effect==EPackFx::WindAura ? 1.3f : 1.6f);
+            check(SmokePack.IsValid());
+            SmokeTime = 0;
+        }
+        else
+        {
+            static constexpr float Shots[] = {0,.1f,.3f,.55f};
+            if (SmokeTime<Shots[Phase]) return;
+            check(SmokePack.IsValid());
+            auto* Mesh = SmokePack->FindComponentByClass<UProceduralMeshComponent>();
+            check(Mesh && Mesh->IsVisible() && Mesh->GetProcMeshSection(0) && !Mesh->GetProcMeshSection(0)->ProcVertexBuffer.IsEmpty());
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Pack%d_%d.png"),Index,Phase),true,false);
+            if (Phase==3) SmokePack->Stop();
+        }
+        ++SmokeStep;
+        return;
+    }
     if (SmokeStep>=11 && FParse::Param(FCommandLine::Get(),TEXT("CyradilSpellGallery")))
     {
-        const int32 Index = (SmokeStep-11)/3;
+        int32 OnlyClass = INDEX_NONE;
+        FParse::Value(FCommandLine::Get(),TEXT("SpellClass="),OnlyClass);
+        const int32 Index = (SmokeStep-11)/3+(OnlyClass==INDEX_NONE ? 0 : OnlyClass*Spells::Count);
         const int32 Job = Index/Spells::Count;
         const int32 Id = Index%Spells::Count;
         const int32 Phase = (SmokeStep-11)%3;
-        if (Job==Spells::Classes)
+        if (Job==Spells::Classes || (OnlyClass!=INDEX_NONE && Job!=OnlyClass))
         {
             UGameplayStatics::DeleteGameInSlot(Slot,0);
             UE_LOG(LogTemp,Display,TEXT("CYRADIL SPELL GALLERY PASS"));
@@ -35,7 +82,7 @@ void ACyradilController::SmokeSpells(float Delta)
             Resources = {};
             Target = {};
             Health = 30;
-            if (Id==0)
+            if (Id==0 || SmokeStep==11)
             {
                 Look->ChangeClass(Job);
                 Look->Outfit(Loot::Weapon,Training::ClassWeapons[Job][0]);
@@ -52,7 +99,7 @@ void ACyradilController::SmokeSpells(float Delta)
         }
         else
         {
-            if (SmokeTime<(Phase==1 ? CastSkill.Delay*.57f : CastSkill.Delay+.13f)) return;
+            if (SmokeTime<(Phase==1 ? CastSkill.Delay*.57f : CastSkill.Delay+.2f)) return;
             FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Vfx%d_%02d.png"),Phase,Index),true,false);
             if (Phase==2) SmokeTime = 0;
         }
@@ -183,19 +230,25 @@ void ACyradilController::SmokeSpells(float Delta)
                     Target.Advance(Time);
                     Hero->AnimateAttack(.1f,Target,CastSkill,SpellPoint,Job*Spells::Count+Id);
                     MotionHash = HashCombineFast(MotionHash,GetTypeHash(Hero->WeaponPoint()));
+                    Shown.Clock = Time;
+                    Shown.bAnchored = false;
                     RenderSpell();
-                    for (int32 Layer : {0,1})
+                    static const TCHAR* Materials[] = {TEXT("M_Spell"),TEXT("M_SpellLight"),TEXT("M_SpellSolid")};
+                    for (int32 Layer : {0,1,2})
                     {
                         const auto* Section = SpellMesh->GetProcMeshSection(Layer);
                         const auto* Material = SpellMesh->GetMaterial(Layer);
-                        check(Material && Material->GetName()==(Layer ? TEXT("M_SpellLight") : TEXT("M_Spell")));
-                        checkf(SpellMesh->IsVisible() && Section && !Section->ProcVertexBuffer.IsEmpty(),
-                            TEXT("No visual layer %d for %d / %d / %d at %.3f"),Layer,Job,Id,Rank,Time);
+                        check(Material && Material->GetName()==Materials[Layer]);
+                        if (!Layer)
+                            checkf(SpellMesh->IsVisible() && Section && !Section->ProcVertexBuffer.IsEmpty(),
+                                TEXT("No cartoon layer for %d / %d / %d at %.3f"),Job,Id,Rank,Time);
+                        if (!Section) continue;
                         for (const auto& Vertex : Section->ProcVertexBuffer)
                         {
-                            check(!Vertex.Position.ContainsNaN() && !Vertex.UV0.ContainsNaN() &&
-                                  !Vertex.UV1.ContainsNaN() && !Vertex.UV2.ContainsNaN());
-                            check(Vertex.UV2.Y>0 && (Vertex.UV2.X<0)==(Target.Impact>0));
+                            check(!Vertex.Position.ContainsNaN() && !Vertex.UV0.ContainsNaN() && !Vertex.UV1.ContainsNaN() &&
+                                  !Vertex.UV2.ContainsNaN() && !Vertex.UV3.ContainsNaN());
+                            checkf(FVector::Dist(Vertex.Position,Hero->GetActorLocation())<2500,
+                                TEXT("Stray vertex for %d / %d / %d at %.3f"),Job,Id,Rank,Time);
                             if (!Layer) Signature = HashCombineFast(Signature,GetTypeHash(Vertex.Position));
                         }
                     }
@@ -276,7 +329,7 @@ void ACyradilController::Smoke(float Delta)
     {
         const int32 Id = SmokeStep/Training::AttackCount;
         const int32 Move = SmokeStep%Training::AttackCount;
-        // The starters and legendary swords; the rest share their forms and are covered by the wardrobe pass.
+        // The starters and legendary swords; the rest share their forms and are covered by the equipment pass.
         if (Id == Training::FirstLegendary+Training::LegendaryCount)
         {
             UE_LOG(LogTemp,Display,TEXT("CYRADIL ATTACKS PASS"));
@@ -390,7 +443,32 @@ void ACyradilController::Smoke(float Delta)
         Use();
         check(Speaker==INDEX_NONE);
     }
-    auto Material = [this](const TCHAR* Part) { return FName(*(Look->OutfitModel()+Part)); };
+    auto CheckAppearance = [this] {
+        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+        check(Skin);
+        for (const TCHAR* Part : {TEXT("Body"),TEXT("Coat"),TEXT("Gloves"),TEXT("Boots"),TEXT("Cape")})
+        {
+            const int32 SlotIndex = Skin->GetMaterialIndex(FName(*(Look->OutfitModel()+Part)));
+            const bool Present = Look->HasOriginalCape() || FCString::Strcmp(Part,TEXT("Cape")) != 0;
+            check((SlotIndex != INDEX_NONE) == Present);
+            check(!Present || Skin->IsMaterialSectionShown(SlotIndex,0));
+        }
+
+        const auto* Model = CastChecked<USceneComponent>(Hero->GetDefaultSubobjectByName(TEXT("Model")));
+        TArray<USceneComponent*> Children;
+        Model->GetChildrenComponents(true,Children);
+        int32 Parts = 0;
+        for (auto* Child : Children)
+            if (auto* Mesh = Cast<UProceduralMeshComponent>(Child))
+            {
+                check(Mesh->GetNumSections() > 0);
+                ++Parts;
+            }
+        const int32 Kind = Training::Form(Look->Held);
+        const bool Blade = Kind == Training::Longsword || Kind == Training::Dirk;
+        // A blade has a sheath or glow. A bow has two strings.
+        check(Parts == (Blade ? 2 : Kind == Training::Bow ? 3 : 1));
+    };
     switch (SmokeStep++)
     {
     case 0:
@@ -480,11 +558,7 @@ void ACyradilController::Smoke(float Delta)
     case 103:
     case 105:
     {
-        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-        check(Skin && Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Body"))),0));
-        const int32 Cape = Skin->GetMaterialIndex(Material(TEXT("Cape")));
-        check(!Look->HasOriginalCape() ? Cape == INDEX_NONE :
-            Cape != INDEX_NONE && Skin->IsMaterialSectionShown(Cape,0) == Look->OriginalPiece(Loot::Cloak));
+        CheckAppearance();
         const TCHAR* Shot = Look->OriginalPiece(Loot::Cloak) ? TEXT("Cape.png") :
             Look->Cloak == Training::NoCape ? TEXT("Bare.png") : TEXT("Mantle.png");
         FScreenshotRequest::RequestScreenshot(Look->AppearanceName()+Shot,true,false);
@@ -556,10 +630,7 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 3:
         {
-            auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-            check(Skin && Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Body"))),0));
-            for (const TCHAR* Name : {TEXT("Gloves"),TEXT("Boots"),TEXT("Coat")})
-                check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(Name)),0));
+            CheckAppearance();
             if (Look->HasBodyVariants())
             {
                 const int32 Tunic = Look->Worn(Loot::Torso);
@@ -567,15 +638,9 @@ void ACyradilController::Smoke(float Delta)
                 {
                     Look->Body = 1-Look->Body;
                     Hero->Dress(*Look);
-                    Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-                    check(Skin && Skin->GetMaterialIndex(Material(TEXT("Body"))) != INDEX_NONE);
-                    check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Coat"))),0));
+                    CheckAppearance();
                     check(Look->Worn(Loot::Torso) == Tunic);
                 }
-            }
-            else
-            {
-                check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Cape"))),0));
             }
         }
         FScreenshotRequest::RequestScreenshot(TEXT("Equipment.png"),true,false);
@@ -601,6 +666,7 @@ void ACyradilController::Smoke(float Delta)
             check(Saved->Items.Num() == Look->Items.Num() && Saved->Items.Num() == (Saved->HasOriginalCape() ? 8 : 7));
             check(!Saved->Items.ContainsByPredicate([](const FHeirItem& Item) { return Item.bCatalogPreview; }));
         }
+        CheckAppearance();
         checkf(Health == Training::BaseHealth,TEXT("Health not restored"));
         checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
         FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
@@ -704,11 +770,7 @@ void ACyradilController::Smoke(float Delta)
                 for (int32 Part = 0; Part < Loot::SlotCount; ++Part) Look->Outfit(Part,Pieces[Part]);
                 check(Look->Held == I && Look->Hood == Pieces[Loot::Head] && Look->Coat == Pieces[Loot::Torso]);
                 Hero->Dress(*Look);
-                check(Hero->FindComponentByClass<UPoseableMeshComponent>());
-                TArray<UProceduralMeshComponent*> Parts;
-                Hero->GetComponents(Parts);
-                for (const auto* Mesh : Parts)
-                    checkf(Mesh->GetNumSections() > 0,TEXT("Gear set %d has an empty mesh"),I);
+                CheckAppearance();
                 Hero->DrawWeapon(I%Training::AttackCount);
                 for (int32 Frame = 0; Frame <= 32; ++Frame) Hero->Animate(1.f/60,Frame/16.f);
                 check(!Hero->WeaponPoint().ContainsNaN());
@@ -1292,30 +1354,34 @@ void ACyradilController::SmokeLoot(float Delta)
         check(Plate != INDEX_NONE);
         ToggleInventory();
         check(bInventory);
+        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
         EquipItem(Plate);
+        check(Skin && Hero->FindComponentByClass<UPoseableMeshComponent>() == Skin);
         check(Look->Coat == 2 && Look->Effective().Value[Training::Strength] == 3 && Look->Effective().MaxHealth() == 110);
         check(Look->Capacity() == 530 && !Look->Burdened());
         break;
     }
     case 7:
         FScreenshotRequest::RequestScreenshot(TEXT("Inventory.png"),true,false);
+        break;
+    case 8:
         Look->Add(FHeirItem::From(Loot::FItem::Stack(Loot::Material,Loot::AlphaPelt,12)));
         check(Look->Burdened());
         ShowPanel(Inventory());
         break;
-    case 8:
+    case 9:
     {
         const auto* Move = Hero->GetCharacterMovement();
         check(FMath::IsNearlyEqual(Move->MaxWalkSpeed,Look->Gear().Speed*270*Loot::BurdenSpeed,.1f));
         FScreenshotRequest::RequestScreenshot(TEXT("Burdened.png"),true,false);
         break;
     }
-    case 9:
+    case 10:
         DropItem(Index(Loot::Material,Loot::AlphaPelt));
         check(!Look->Burdened() && Bags.Num() == 1 && Bags[0].Items[0].Count == 12);
         check(Look->Remove(Look->Worn(Loot::Torso)).Count == 0);
         break;
-    case 10:
+    case 11:
         check(FMath::IsNearlyEqual(Hero->GetCharacterMovement()->MaxWalkSpeed,Look->Gear().Speed*270,.1f));
         Back();
         check(!Busy());
@@ -1326,7 +1392,7 @@ void ACyradilController::SmokeLoot(float Delta)
         QuickDrink();
         check(Health == 73);
         break;
-    case 11:
+    case 12:
     {
         const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
         check(Saved && Saved->Gold == Look->Gold && Saved->Items.Num() == Look->Items.Num() && Saved->Coat == 2);

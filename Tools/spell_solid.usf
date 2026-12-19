@@ -1,0 +1,23 @@
+// Solid faceted rock, stone and crystal. The CPU lights each facet in one of three tones; this pass
+// adds glowing cracks (Extra.x = their hue, Extra.y = their saturation, Phase.y = heat) and crumbles
+// the shape in chunks (Phase.x = how far). ShapeUV: x round the shape, y from the foot (0) to the tip (1).
+float2 p = ShapeUV;
+float burn = Phase.x, heat = Phase.y;
+float3 col = Tint.rgb;
+float3 glow = Fx.Linear(Fx.Rgb(float3(Extra.x, Extra.y, 1)));
+float2 cell = floor(p * float2(6, 7));
+float chunk = Fx.Hash(cell + .5 + Seed);
+float gone = Kind > .5 ? step(burn * 1.4, chunk * .6 + (1 - p.y) * .7) : step(burn * 1.2, chunk);
+float seams;
+if (Kind > .5) // a spike: seams that wander up from the foot
+{
+    float w = frac(p.x * 6 + p.y * 2.3 + sin(p.y * 23 + Seed) * .12);
+    seams = (1 - smoothstep(.02, .045, abs(w - .5))) * (1 - smoothstep(.15, .45, p.y));
+}
+else // a rock: veins
+{
+    float n = Fx.Noise(p * float2(9, 5) + Seed);
+    seams = 1 - smoothstep(.02, .045, abs(n - .5));
+}
+col = lerp(col, glow, seams * saturate(heat));
+return float4(col * .9, burn > 0 ? gone : 1);
