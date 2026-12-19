@@ -1,0 +1,15 @@
+Gatehouse 1781.5 274 -180 -5300 -4800.0 103 -350 Gatehouse Prepare_the_watch Store_the_blades 0 1 -261 -367
+RoundTower 1363.5 -1200 0 -5300 -1600.0 46 -313 Round_tower Light_the_signal_fire Douse_the_fire 0 1 -113 399 46 -313 158 1.0
+SquareTower 1395.0 1200 0 -5300 1600.0 25 323 Square_tower Brew_a_tonic Bottle_the_tonic 0 0 -1 -395 73 0.63
+WestBastion 2600 -1038.0 -90 -5300 4800.0 -149 340 West_bastion Loose_a_volley Retrieve_the_arrows 0 0
+EastBastion 2600 1038.0 -270 -7650 -4800.0 -92 -350 East_bastion Pack_the_supplies Unpack_the_supplies 0 2 98 366 -207 366
+Keep 2263.5 0 0 -7650 -1600.0 109 496 Great_hall Raise_the_guild_colours Take_down_the_colours 1 0 699 -443 73 0.63 699 443 73 0.63
+Armoury 2263.5 0 0 -7650 1600.0 47 -452 Armoury Issue_the_shields Recall_the_shields 2 0 60 495 73 0.63
+RoyalChambers 2263.5 0 0 -7650 4800.0 44 463 Royal_chambers Display_the_crown Secure_the_crown 3 1 56 -485 -341 -1048 73 0.63 -341 1048 73 0.63
+HighCouncil 2263.5 0 0 -10000 -4800.0 168 543 High_council_chamber Convene_the_council Adjourn_the_council 4 0 -359 -1035 73 0.63 -359 1035 73 0.63
+Townhouse 515.0 -1625 0 -10000 -1600.0 -48 -323 Townhouse Unroll_the_survey_map Roll_up_the_map 0 1 -193 390
+Tavern 450.0 1325 0 -10000 1600.0 -65 332 Tavern Serve_the_feast Clear_the_plates 0 0 287 -398 73 0.63
+Cottage -1051.0 -825 0 -10000 4800.0 60 360 Cottage Rest_until_dawn Rest_until_dusk 0 1 60 360 292 -366 73 0.63
+ThatchedFarmhouse -1702.0 1500 0 -12350 -4800.0 26 -352 Farmhouse Fill_the_harvest_bins Empty_the_bins 0 1 121 395 296 -368 73 0.63
+Blacksmith -1751.0 273 0 -12350 -1600.0 325 -361 Blacksmith Stoke_the_forge Quench_the_forge 0 0 280 -361 73 0.72
+Windmill 640.5 3625 0 -12350 1600.0 86 -351 Windmill Mill_a_batch_of_flour Collect_the_flour 0 0

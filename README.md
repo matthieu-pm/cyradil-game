@@ -149,6 +149,34 @@ Your weapon rides on your back while idle, walking or sprinting. The dirk hangs 
 
 Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
 
+## Medieval map
+
+Run `Tools/mac.sh play -MedievalMap` to explore a separate 64 × 56 m map. You start at the market crossroads facing the gatehouse. Walk straight through the arch to the keep, or turn right and cross the bridge to the windmill and fields. The map uses a temporary heir and leaves your save and Briarwell alone.
+
+Walk up to a door and press **E** to enter. The six village buildings, keep, round tower and square tower face south. The gatehouse door is on the courtyard side of the eastern pier. Both bastion doors face into the courtyard. Press **E** by the ground-floor door to leave.
+
+The keep has four 26 × 18 m interiors behind its original façade. Enter the great hall through its double doors. Walk north up the stairs on the right to reach the armoury, royal chambers and high council chamber. Take the stairs on the left to descend. The change happens automatically halfway along each flight. Each floor has its own activity.
+
+Follow the prompt to a workstation and press **E** to use it. Press again to reverse the change or collect the result. Try serving the tavern feast, milling flour or stoking the forge. Any bed lets you rest until dusk or dawn. Changes last for this visit to the map. Flight takes you outside and switching back returns you to the heir in the room.
+
+| Key | Action |
+| --- | --- |
+| WASD or arrows | Walk or fly relative to the camera |
+| Left Shift | Move faster |
+| F | Switch between walking and free flight. Returning to walking takes you back to the heir |
+| M | Enter flight with the entire map in view |
+| E | Enter or leave a room, use furniture, or climb in flight |
+| Q / R | Orbit outdoors on foot. Q descends in flight |
+| Mouse | Hold the right button to look around on foot. In flight, move the mouse to steer |
+| Scroll | Zoom on foot or move along the viewing direction in flight |
+| N / H | Switch between day and night or hide and show controls |
+
+[Day](Art/Medieval/Day.png) · [Night](Art/Medieval/Night.png) · [25 models](Art/Medieval/Models.png) · [20 terrain tiles](Art/Medieval/Tiles.png) · [15 rooms](Art/Medieval/Interiors.png) · [Four keep floors](Art/Medieval/Keep.png)
+
+[Medieval.blend](Art/Medieval/Medieval.blend) contains the assembled town, 45 outdoor assets, 15 rooms and their activity meshes. The interiors sit south of town. Toggle the Activities collection to preview changes. Roads and waterways use 25 cm cells. The 8 m terrain tiles snap together at ground level. The timber framing, masonry, props and foliage use centimetre dimensions to match Briarwell and the heir. Repeated objects share mesh data. Edit in Blender's Edit Mode, save, then run `blender -b Art/Medieval/Medieval.blend --python-exit-code 1 -P Art/export.py` to update the meshes and collision boxes in `Content/Voxels/Medieval`.
+
+[world.py](Art/Medieval/world.py) controls outdoor placement and collision. [rooms.py](Art/Medieval/rooms.py) defines the rooms, furniture and door positions used to generate `rooms.txt`. The game reads each model name, north and east position in centimetres, yaw in degrees and glow flag from `map.txt`. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Medieval/create.py -- --preview` to regenerate the layout, Blender file, game assets and previews. This replaces manual edits.
+
 ## Goblin showcase
 
 [Thorn and Bog](Art/Goblins/Melee.gif) are the standard melee goblins. Thorn carries a spiked branch and Bog carries a stone club. **Knuckle** is the **Elite** goblin and carries a heavy iron-banded club. Shard and Kettle remain in the showcase for reference.
@@ -229,6 +257,8 @@ xcrun clang++ -std=c++20 -I Source/Cyradil Tests/goblin_combat.cpp -o /tmp/cyrad
 /tmp/cyradil-goblins
 Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
 Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
+Tools/mac.sh play -MedievalMap -CyradilSmoke -unattended
+python3 Tests/medieval.py
 Tools/mac.sh play -CyradilLoot -CyradilSmoke -unattended
 python3 Tests/village.py
 python3 Tests/wolves.py
