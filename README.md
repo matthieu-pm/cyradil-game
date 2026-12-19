@@ -2,7 +2,7 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Choose Human, Elf, Ash or Ember. Human and Elf have a Male/Female body selector. Old Custom saves keep their gear and progress. Humans and dwarves become Human, elves and dark elves become Elf, and demonic characters become Ash or Ember according to body. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Choose Human, Elf, Ash or Ember. Human and Elf have a Male/Female body selector. Old Custom saves keep their gear and progress. Humans and dwarves become Human, elves and dark elves become Elf, and demonic characters become Ash or Ember according to body. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed. Characters keep their original clothing in the creator and during play. Equipped weapons and work tools remain visible.
 
 Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. You can choose these in the creator or find them as loot.
 
@@ -127,7 +127,7 @@ Gear drops are random pieces from any slot, including weapons for other classes.
 | Rare | Blue | 2 | 2–4 |
 | Epic | Purple | 3 | 3–6 |
 
-Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. Filter the pack grid by gear, potions or materials. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. Press **C** and open **Equipment** to browse the full armor catalog and every weapon your class can wield. Click an item name for the list, or use the arrows. The list includes individual copies of gear you own. Entering the hall keeps your final choices, including previously unowned pieces at their base tier. Browsing alone adds nothing to your pack.
+Press **I** to open the inventory. The left column shows equipped items. Head and cloak can be removed. Filter the pack grid by gear, potions or materials. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. Press **C** and open **Equipment** to browse the full armor catalog and every weapon your class can wield. Click an item name for the list, or use the arrows. The list includes individual copies of gear you own. Entering the hall keeps your final choices, including previously unowned pieces at their base tier. Browsing alone adds nothing to your pack.
 
 You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
 
@@ -245,6 +245,41 @@ Follow the prompt to a workstation and press **E** to use it. Press again to rev
 
 [world.py](Art/Medieval/world.py) controls outdoor placement and collision. [rooms.py](Art/Medieval/rooms.py) defines the rooms, furniture and door positions used to generate `rooms.txt`. The game reads each model name, north and east position in centimetres, yaw in degrees and glow flag from `map.txt`. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Medieval/create.py -- --preview` to regenerate the layout, Blender file, game assets and previews. This replaces manual edits.
 
+## Model showcase
+
+Run `Tools/mac.sh play -ModelShowcase` to open the viewer. It leaves gameplay and saved characters untouched.
+
+The originals page includes the [Adventurer](Art/Showcase/Adventurer.blend), [Female Adventurer](Art/Showcase/AdventurerFemale.blend), [Rimeclaw Bear](Art/Showcase/Rimeclaw.blend) and [Volcanic Hydra](Art/Showcase/Hydra.blend). The [portrait comparison](Art/Showcase/Portraits.jpg) shows the previous reduction, the current rig and the source FBX from left to right.
+
+Use **Up / Down** to cycle between the originals and [four pages of travelers](Art/Showcase/Travelers.jpg). The two male pages and two female pages follow the same order of ten professions. Each traveler's clothing and hair are part of the skinned mesh. The [portrait sheet](Art/Showcase/TravelerFaces.jpg) places matching pairs in the same column. The [Blender scenes](Art/Showcase/Travelers) contain five named meshes per armature. Use the Outliner to switch the visible mesh.
+
+Use **1–5** to focus a model, **0** for its lineup, **Left / Right** to change motion, **Space** to pause, **R** to repeat and **A / D** to turn a focused model. Page changes keep the current focus slot when available. The originals share idle, walk, attack, hit and death. The adventurers use Sword2 for attack and HitChest for hit. Focus either original adventurer or open any traveler page to browse all 33 bare-handed heir motions.
+
+Each base scene includes the texture and a 30 fps action with timeline markers. Unreal reads clip boundaries from `Content/Voxels/Showcase`. To regenerate the Blender files from the four Meshy FBX archives, run the following from the project root. This replaces manual edits.
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Showcase/prepare.py -- ~/Downloads
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Showcase/create.py
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Showcase/travelers.py
+```
+
+To import the checked-in rigs or your own edits, keep the same clip and mesh names. Append `-- --all-frames` to the Blender test command to check every frame of every traveler motion.
+
+```sh
+Tools/mac.sh build
+for file in Art/Showcase/*.blend; do
+    blender -b -Y "$file" --python-exit-code 1 -P Art/Showcase/create.py -- export
+done
+for file in Art/Showcase/Travelers/*.blend; do
+    blender -b -Y "$file" --python-exit-code 1 -P Art/Showcase/travelers.py -- --export
+done
+editor="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Showcase/import_models.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Showcase/import_travelers.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+blender -b -Y --factory-startup --python-exit-code 1 -P Tests/showcase.py
+Tools/mac.sh play -ModelShowcase -CyradilSmoke -unattended
+```
+
 ## Skeleton showcase
 
 [Watch the review](Art/Skeletons/Review.mp4), [open the offline 3D lineup](Art/Skeletons/Skeletons.html) in a WebGL 2 browser or run `Tools/mac.sh play -SkeletonShowcase` in Unreal. The five candidates carry broken swords. The showcase leaves normal encounters and saved characters untouched.
@@ -300,21 +335,21 @@ The river uses [a custom Unreal material](Tools/river.usf) for animated currents
 
 ### Elf
 
-Choose **Appearance → Elf** and switch **Body** between **Male** and **Female**. Both high elves keep their pointed ears, pale blond hair and blue eyes when you change gear. **Restore Elf outfit** equips the sapphire and ivory tunic, cuffs and boots, clears the head and cloak slots and keeps your weapon. Entering the hall saves the body and current gear.
+Choose **Appearance → Elf** and switch **Body** between **Male** and **Female**. Both high elves keep their pointed ears, pale blond hair and blue eyes when you change gear. **Reset Elf gear** equips the sapphire and ivory tunic, cuffs and boots, clears the head and cloak slots and keeps your weapon. Entering the hall saves the body and current gear.
 
 Run `Tools/mac.sh play -Elf` to open the creator on Elf with your current save.
 
-[Male creator](Art/Elf/MaleCreator.png) · [Female creator](Art/Elf/FemaleCreator.png) · [Gear and cloaks](Art/Elf/Gear.png) · [Male rig](Art/Elf/ElfMale.blend) · [Female rig](Art/Elf/ElfFemale.blend)
+[Male creator](Art/Elf/MaleCreator.png) · [Female creator](Art/Elf/FemaleCreator.png) · [Male rig](Art/Elf/ElfMale.blend) · [Female rig](Art/Elf/ElfFemale.blend)
 
 The approved Ash and Ember adaptations and Meshy T2.5 GLBs are in `Art/Elf/Source`. The fitted rigs use N1 base color textures, the same 17 joints as Ash and Cyradil’s gameplay animations. The male fitting script removes two stray connections in the source GLB. The female fitting script extends the neck under alternate tunics.
 
 ### Human
 
-Choose **Appearance → Human** and set **Body** to **Male** or **Female**. Switching bodies keeps the equipped items. The **Equipment** tab offers the full catalog, subject to weapon class restrictions. **Restore Human outfit** puts the forest-green tunic, leather cuffs and boots back on, removes headgear and cloak, and keeps your weapon. Entering the hall saves the body and gear.
+Choose **Appearance → Human** and set **Body** to **Male** or **Female**. Switching bodies keeps the equipped items. The **Equipment** tab offers the full catalog, subject to weapon class restrictions. **Reset Human gear** equips the starter tunic, cuffs and boots, clears the head and cloak slots and keeps your weapon. Entering the hall saves the body and gear.
 
 Run `Tools/mac.sh play -Human` to open the character tab on Human with your current save.
 
-[Male creator](Art/Human/MaleCreator.png) · [Female creator](Art/Human/FemaleCreator.png) · [Gear and cloaks](Art/Human/Gear.png) · [Male rig](Art/Human/HumanMale.blend) · [Female rig](Art/Human/HumanFemale.blend)
+[Male creator](Art/Human/MaleCreator.png) · [Female creator](Art/Human/FemaleCreator.png) · [Male rig](Art/Human/HumanMale.blend) · [Female rig](Art/Human/HumanFemale.blend)
 
 The two T-pose references in `Art/Human/Source` are human adaptations of the Ash and Ember images. Meshy generated the GLBs using T2.5 geometry and N1 base color textures. The models share Ash's 17-bone rig and Cyradil's movement and combat animations. Hair and ears stay on the body mesh when gear changes.
 
@@ -345,21 +380,21 @@ Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -Female -unattended
 
 Choose **Appearance → Ash** or **Ember** with any class. Use **Equipment** to browse the full catalog, including items you haven't looted. Class restrictions apply to weapons. Entering the hall saves the gear you're wearing. During play, change gear from your inventory.
 
-Each character keeps their face, hair, horns and tail. **Restore Ash outfit** or **Restore Ember outfit** removes headgear and restores that character’s tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively. Other appearances display the equivalent standard pieces.
+Each character keeps their face, hair, horns and tail. **Reset Ash gear** or **Reset Ember gear** removes headgear and restores that character’s tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively.
 
 Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to open the corresponding Equipment tab.
 
 #### Ash
 
-[Creator](Art/Ash/Creator.png) · [Equipment](Art/Ash/Equipment.png) · [Fitting pose](Art/Ash/AshFitting.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Cloaks in game](Art/Ash/CapesInGame.png) · [Blender model](Art/Ash/Ash.blend)
+[Creator](Art/Ash/Creator.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Blender model](Art/Ash/Ash.blend)
 
-Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 triangles and no texture coordinates. The fitting script transfers the UVs and 4K base color from the matching textured remesh. The finished Blender model has 438,430 triangles and keeps both original arms and hands. The creator and gameplay use the same 17-bone rig and Cyradil’s movement, combat and weapon targets. The collar belongs to the coat. The coat, gloves, boots and cape have independent vertices, so gear changes keep the hair, horns and tail intact.
+Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 triangles and no texture coordinates. The fitting script transfers the UVs and 4K base color from the matching textured remesh. The finished Blender model has 438,430 triangles and keeps both original arms and hands. The creator and gameplay use the same 17-bone rig and Cyradil’s movement, combat and weapon targets. The collar belongs to the coat. Equipping items leaves Ash’s original clothing, hair, horns and tail intact.
 
 #### Ember
 
-[Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Cape on and off](Art/Ember/Cape.png) · [Cloaks in game](Art/Ember/CapesInGame.png) · [Blender model](Art/Ember/Ember.blend)
+[Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Blender model](Art/Ember/Ember.blend)
 
-Ember uses the supplied Meshy model with an 18-bone rig, 87,774 triangles and the original 4K base color texture. The creator displays the original pose with the full outfit and a resting pose with mixed gear. The Blender rig has separate material slots for the body, tunic, boots, cuffs and cape. The cape has its own mesh island. Only the torso and cape bones move it, so swapping cloaks leaves the hair and tail intact. The raised hand was fused to the coat, so a mirrored copy of the free sleeve and hand takes its place during play. The heir's motion clips and weapon targets drive the rig.
+Ember uses the supplied Meshy model with an 18-bone rig, 87,774 triangles and the original 4K base color texture. The creator uses the original portrait pose for every loadout. The Blender rig has separate material slots for the body, tunic, boots, cuffs and cape. The cape has its own mesh island. The torso and cape bones animate it. The raised hand was fused to the coat, so a mirrored copy of the free sleeve and hand takes its place during play. The heir's motion clips and weapon targets drive the rig.
 
 #### Updating the character assets
 
@@ -410,7 +445,7 @@ To render the three-view sheet from the saved model, run `blender -b Art/Cyradil
 
 ### Gear
 
-[In-game fitting sheet](Art/gear/Fitted.jpg) · [Mixed outfits on all six bodies](Art/gear/Mixed.jpg)
+The creator and inventory use the wearable meshes for item icons. Equipping an item in the head, cloak, torso, hands or feet slot updates the loadout while the selected character mesh stays intact.
 
 The five wearable slots each contain 35 designs. Head and cloak also have an empty option. [tailor.py](Art/gear/tailor.py) fits each pattern in local joint coordinates before export. The 388 components include two tunic cuts, independent panels, moving cape trains and separate foot and shin pieces. To rebuild just the wearables and verify them, run
 
@@ -420,7 +455,7 @@ python3 Tests/art.py
 Tools/mac.sh play -CyradilSmoke -GearGallery -NoTextureStreaming -unattended
 ```
 
-The development gallery writes 60 creator screenshots to `Saved/Screenshots/MacEditor` using the smoke save. Run with `-CyradilSmoke -OutfitCheck` to exercise the catalog across all six bodies and verify migration. Use `-Equipment` on its own to open your current character in Equipment.
+The development gallery writes 60 creator screenshots to `Saved/Screenshots/MacEditor` using the smoke save. Run with `-CyradilSmoke -OutfitCheck` to verify the original clothing across all six bodies, weapon attachments and save migration. Use `-Equipment` on its own to open your current character in Equipment.
 
 Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list sets its mesh number, so add new items at the end only. New weapons start at `Weapon12`, after the starters and the legendary swords. Each block of eight lines is one tier, from Common to Epic.
 

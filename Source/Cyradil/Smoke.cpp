@@ -329,7 +329,7 @@ void ACyradilController::Smoke(float Delta)
     {
         const int32 Id = SmokeStep/Training::AttackCount;
         const int32 Move = SmokeStep%Training::AttackCount;
-        // The starters and legendary swords; the rest share their forms and are covered by the wardrobe pass.
+        // The starters and legendary swords; the rest share their forms and are covered by the equipment pass.
         if (Id == Training::FirstLegendary+Training::LegendaryCount)
         {
             UE_LOG(LogTemp,Display,TEXT("CYRADIL ATTACKS PASS"));
@@ -443,7 +443,32 @@ void ACyradilController::Smoke(float Delta)
         Use();
         check(Speaker==INDEX_NONE);
     }
-    auto Material = [this](const TCHAR* Part) { return FName(*(Look->OutfitModel()+Part)); };
+    auto CheckAppearance = [this] {
+        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+        check(Skin);
+        for (const TCHAR* Part : {TEXT("Body"),TEXT("Coat"),TEXT("Gloves"),TEXT("Boots"),TEXT("Cape")})
+        {
+            const int32 SlotIndex = Skin->GetMaterialIndex(FName(*(Look->OutfitModel()+Part)));
+            const bool Present = Look->HasOriginalCape() || FCString::Strcmp(Part,TEXT("Cape")) != 0;
+            check((SlotIndex != INDEX_NONE) == Present);
+            check(!Present || Skin->IsMaterialSectionShown(SlotIndex,0));
+        }
+
+        const auto* Model = CastChecked<USceneComponent>(Hero->GetDefaultSubobjectByName(TEXT("Model")));
+        TArray<USceneComponent*> Children;
+        Model->GetChildrenComponents(true,Children);
+        int32 Parts = 0;
+        for (auto* Child : Children)
+            if (auto* Mesh = Cast<UProceduralMeshComponent>(Child))
+            {
+                check(Mesh->GetNumSections() > 0);
+                ++Parts;
+            }
+        const int32 Kind = Training::Form(Look->Held);
+        const bool Blade = Kind == Training::Longsword || Kind == Training::Dirk;
+        // A blade has a sheath or glow. A bow has two strings.
+        check(Parts == (Blade ? 2 : Kind == Training::Bow ? 3 : 1));
+    };
     switch (SmokeStep++)
     {
     case 0:
@@ -533,11 +558,7 @@ void ACyradilController::Smoke(float Delta)
     case 103:
     case 105:
     {
-        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-        check(Skin && Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Body"))),0));
-        const int32 Cape = Skin->GetMaterialIndex(Material(TEXT("Cape")));
-        check(!Look->HasOriginalCape() ? Cape == INDEX_NONE :
-            Cape != INDEX_NONE && Skin->IsMaterialSectionShown(Cape,0) == Look->OriginalPiece(Loot::Cloak));
+        CheckAppearance();
         const TCHAR* Shot = Look->OriginalPiece(Loot::Cloak) ? TEXT("Cape.png") :
             Look->Cloak == Training::NoCape ? TEXT("Bare.png") : TEXT("Mantle.png");
         FScreenshotRequest::RequestScreenshot(Look->AppearanceName()+Shot,true,false);
@@ -609,10 +630,7 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 3:
         {
-            auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-            check(Skin && Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Body"))),0));
-            for (const TCHAR* Name : {TEXT("Gloves"),TEXT("Boots"),TEXT("Coat")})
-                check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(Name)),0));
+            CheckAppearance();
             if (Look->HasBodyVariants())
             {
                 const int32 Tunic = Look->Worn(Loot::Torso);
@@ -620,15 +638,9 @@ void ACyradilController::Smoke(float Delta)
                 {
                     Look->Body = 1-Look->Body;
                     Hero->Dress(*Look);
-                    Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-                    check(Skin && Skin->GetMaterialIndex(Material(TEXT("Body"))) != INDEX_NONE);
-                    check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Coat"))),0));
+                    CheckAppearance();
                     check(Look->Worn(Loot::Torso) == Tunic);
                 }
-            }
-            else
-            {
-                check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Material(TEXT("Cape"))),0));
             }
         }
         FScreenshotRequest::RequestScreenshot(TEXT("Equipment.png"),true,false);
@@ -654,6 +666,7 @@ void ACyradilController::Smoke(float Delta)
             check(Saved->Items.Num() == Look->Items.Num() && Saved->Items.Num() == (Saved->HasOriginalCape() ? 8 : 7));
             check(!Saved->Items.ContainsByPredicate([](const FHeirItem& Item) { return Item.bCatalogPreview; }));
         }
+        CheckAppearance();
         checkf(Health == Training::BaseHealth,TEXT("Health not restored"));
         checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
         FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
@@ -757,11 +770,7 @@ void ACyradilController::Smoke(float Delta)
                 for (int32 Part = 0; Part < Loot::SlotCount; ++Part) Look->Outfit(Part,Pieces[Part]);
                 check(Look->Held == I && Look->Hood == Pieces[Loot::Head] && Look->Coat == Pieces[Loot::Torso]);
                 Hero->Dress(*Look);
-                check(Hero->FindComponentByClass<UPoseableMeshComponent>());
-                TArray<UProceduralMeshComponent*> Parts;
-                Hero->GetComponents(Parts);
-                for (const auto* Mesh : Parts)
-                    checkf(Mesh->GetNumSections() > 0,TEXT("Gear set %d has an empty mesh"),I);
+                CheckAppearance();
                 Hero->DrawWeapon(I%Training::AttackCount);
                 for (int32 Frame = 0; Frame <= 32; ++Frame) Hero->Animate(1.f/60,Frame/16.f);
                 check(!Hero->WeaponPoint().ContainsNaN());
@@ -1345,30 +1354,34 @@ void ACyradilController::SmokeLoot(float Delta)
         check(Plate != INDEX_NONE);
         ToggleInventory();
         check(bInventory);
+        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
         EquipItem(Plate);
+        check(Skin && Hero->FindComponentByClass<UPoseableMeshComponent>() == Skin);
         check(Look->Coat == 2 && Look->Effective().Value[Training::Strength] == 3 && Look->Effective().MaxHealth() == 110);
         check(Look->Capacity() == 530 && !Look->Burdened());
         break;
     }
     case 7:
         FScreenshotRequest::RequestScreenshot(TEXT("Inventory.png"),true,false);
+        break;
+    case 8:
         Look->Add(FHeirItem::From(Loot::FItem::Stack(Loot::Material,Loot::AlphaPelt,12)));
         check(Look->Burdened());
         ShowPanel(Inventory());
         break;
-    case 8:
+    case 9:
     {
         const auto* Move = Hero->GetCharacterMovement();
         check(FMath::IsNearlyEqual(Move->MaxWalkSpeed,Look->Gear().Speed*270*Loot::BurdenSpeed,.1f));
         FScreenshotRequest::RequestScreenshot(TEXT("Burdened.png"),true,false);
         break;
     }
-    case 9:
+    case 10:
         DropItem(Index(Loot::Material,Loot::AlphaPelt));
         check(!Look->Burdened() && Bags.Num() == 1 && Bags[0].Items[0].Count == 12);
         check(Look->Remove(Look->Worn(Loot::Torso)).Count == 0);
         break;
-    case 10:
+    case 11:
         check(FMath::IsNearlyEqual(Hero->GetCharacterMovement()->MaxWalkSpeed,Look->Gear().Speed*270,.1f));
         Back();
         check(!Busy());
@@ -1379,7 +1392,7 @@ void ACyradilController::SmokeLoot(float Delta)
         QuickDrink();
         check(Health == 73);
         break;
-    case 11:
+    case 12:
     {
         const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
         check(Saved && Saved->Gold == Look->Gold && Saved->Items.Num() == Look->Items.Num() && Saved->Coat == 2);

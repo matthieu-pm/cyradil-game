@@ -48,6 +48,7 @@ ACyradilGameMode::ACyradilGameMode()
         HUDClass = AKingdomHUD::StaticClass();
     }
     else if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase"))
+          || FParse::Param(FCommandLine::Get(), TEXT("ModelShowcase"))
           || FParse::Param(FCommandLine::Get(), TEXT("SkeletonShowcase")))
     {
         PlayerControllerClass = AGoblinShowcase::StaticClass();
