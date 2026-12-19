@@ -3,6 +3,7 @@
 #include "GoblinShowcase.h"
 #include "KingdomGallery.h"
 #include "Dungeon.h"
+#include "Mine.h"
 #include "MedievalMap.h"
 #include "WildWolf.h"
 #include "Components/InputComponent.h"
@@ -25,7 +26,12 @@ ACyradilGameMode::ACyradilGameMode()
 {
     PlayerControllerClass = ACyradilController::StaticClass();
     DefaultPawnClass = nullptr;
-    if (FParse::Param(FCommandLine::Get(), TEXT("Dungeon")))
+    if (FParse::Param(FCommandLine::Get(), TEXT("Mine")))
+    {
+        PlayerControllerClass = AMineController::StaticClass();
+        HUDClass = AMineHUD::StaticClass();
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("Dungeon")))
     {
         PlayerControllerClass = ADungeonController::StaticClass();
         HUDClass = ADungeonHUD::StaticClass();
