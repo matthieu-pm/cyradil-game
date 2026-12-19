@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
+#include "DungeonPlan.h"
 #include "Dungeon.generated.h"
 
 class AHeir;
@@ -35,6 +36,14 @@ private:
 
     UPROPERTY() TObjectPtr<AHeir> Hero;
     UPROPERTY() TObjectPtr<ACameraActor> Vista;
+    friend class ADungeonHUD;
+    UPROPERTY() TObjectPtr<AActor> Stage;
+    Dungeon::FPlan Plan{};
+    int32 ThemeIndex = INDEX_NONE;
+    int32 Seed = 47;
+    int32 TreasureCount = 0;
+    void Build();
+    void NextSeed();
     TArray<FMechanism> Mechanisms;
     TArray<UProceduralMeshComponent*> Occluders;
     bool bScenic = true;

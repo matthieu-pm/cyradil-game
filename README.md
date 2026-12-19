@@ -162,6 +162,8 @@ Run `Tools/mac.sh play -Mine -MineSeed=47` to explore [Deepbell Mine](Art/Mines/
 
 ## Dungeon preview
 
+Play one of [five seeded dungeons](Art/Dungeon/Themes/README.md) with `Tools/mac.sh play -Dungeon -DungeonTheme=Forest -DungeonSeed=47`. Choose Desert, Forest, Mountain, Mine or Tomb. Open all the chests to clear a map and press N for the next seed.
+
 Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/README.md) with a fresh heir. Use WASD or the arrows to move, Shift to run, the wheel to zoom, E to interact and R to return to the bridge. The preview leaves your save untouched.
 
 [Bridge](Art/Dungeon/Causeway.png) · [Level overview](Art/Dungeon/Overview.png) · [Blender scene](Art/Dungeon/Dungeon.blend)
