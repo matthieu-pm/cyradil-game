@@ -89,7 +89,7 @@ FTransform CarryPose(const UHeirSave& Look)
 }
 }
 
-void AHeir::Dress(const UHeirSave& Look)
+void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
 {
     Stride = Gait = Motion = Sprint = TalkWeight = WorkWeight = 0;
     FlinchTime = FallTime = NodTime = -1;
@@ -160,10 +160,11 @@ void AHeir::Dress(const UHeirSave& Look)
         Arms.Add(Arm);
         Forearms.Add(Voxel::Add(Arm,TEXT("Glove")+FString::FromInt(Look.Gloves),FVector(-2,5,-29)));
     }
-    if (Chore != INDEX_NONE)
+    if (Chore != INDEX_NONE || !ToolMesh.IsEmpty())
     {
         Weapon = nullptr;
-        Tool = Voxel::Add(Forearms.Last(),TEXT("Village/Tool")+FString::FromInt(Chore),Palm);
+        const FString Path = ToolMesh.IsEmpty() ? TEXT("Village/Tool")+FString::FromInt(Chore) : ToolMesh;
+        Tool = Voxel::Add(Forearms.Last(),Path,Palm);
         Animate(0,2);
         return;
     }

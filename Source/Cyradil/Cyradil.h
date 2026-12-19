@@ -126,7 +126,7 @@ class AHeir : public ACharacter
     GENERATED_BODY()
 public:
     AHeir();
-    void Dress(const UHeirSave& Look);
+    void Dress(const UHeirSave& Look, const FString& ToolMesh = FString());
     void InitAttackEffects(USceneComponent* Root);
     void ToggleWeapon();
     void DrawWeapon(int32 Variant);

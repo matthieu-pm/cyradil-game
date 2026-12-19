@@ -69,10 +69,10 @@ def rows(file, lines):
     (out/file).write_text(''.join(' '.join(map(str,row))+'\n' for row in lines))
 
 
-def export():
-    out.mkdir(exist_ok=True,parents=True)
+def export_meshes(folder):
+    folder.mkdir(exist_ok=True,parents=True)
     for name,parts in models.items():
-        with (out/(name+'.vxm')).open('wb') as f:
+        with (folder/(name+'.vxm')).open('wb') as f:
             f.write(b'VXM2')
             for part in parts:
                 rgb = [round(v*255) for v in linear(part[-1])]
@@ -80,6 +80,10 @@ def export():
                 for a,b,c,d in faces:
                     for t in ((a,b,c),(a,c,d)):
                         f.write(struct.pack('<9f4B',*(v for i in t for v in points[i]),*rgb,255))
+
+
+def export():
+    export_meshes(out)
     rows('layout.txt',((n,y,x,z,-a,s,k) for n,x,y,z,a,s,k in instances))
     rows('lights.txt',((y,x,z,p,r,c) for x,y,z,p,r,c in lights))
     rows('collision.txt',solids)

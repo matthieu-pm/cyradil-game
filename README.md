@@ -150,6 +150,12 @@ Press **R** to keep your weapon drawn while exploring and fighting. Press **R** 
 
 Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
 
+## Mine preview
+
+Run `Tools/mac.sh play -Mine -MineSeed=47` to explore [Deepbell Mine](Art/Mines/README.md). Press **E** to mine, board or get out. Use **WASD** to walk or choose a track at a stop. **R** returns you and the cart to the start. **N** generates the next seed. The preview leaves your character save untouched.
+
+[Cutaway](Art/Mines/Deepbell.png) · [36 models](Art/Mines/Kit.png) · [Unreal gameplay](Art/Mines/Gameplay.png) · [Blender scene](Art/Mines/Mines.blend)
+
 ## Dungeon preview
 
 Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/README.md) with a fresh heir. Use WASD or the arrows to move, Shift to run, the wheel to zoom, E to interact and R to return to the bridge. The preview leaves your save untouched.
