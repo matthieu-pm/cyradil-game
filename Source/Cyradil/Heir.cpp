@@ -4,7 +4,9 @@
 #include "CombatPose.h"
 #include "Camera/CameraTypes.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 
 void UHeirSave::Validate()
@@ -66,7 +68,7 @@ FTransform AtGrip(int32 Id, FVector Position, FRotator Rotation)
 FTransform CarryPose(const UHeirSave& Look)
 {
     const float Back = Look.Cloak == 0 ? 34.f : Look.Cloak == 3 ? 17.f : 26.f;
-    switch (Look.Held)
+    switch (Training::Form(Look.Held))
     {
     case 1: return AtGrip(1,FVector(Back,29,155),FRotator(0,0,-144));
     case 3: return AtGrip(3,FVector(-4,21,119),FRotator(28,0,173));
@@ -142,6 +144,23 @@ void AHeir::Dress(const UHeirSave& Look)
     StowedPose = CarryPose(Look);
     const FString Id = FString::FromInt(WeaponId);
     Weapon = Voxel::Add(Torso,TEXT("Weapon")+Id);
+    if (Training::IsLegendary(WeaponId))
+    {
+        auto* Glow = Voxel::Add(Weapon,TEXT("Weapon")+Id+TEXT("Glow"));
+        if (auto* Bright = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Art/M_VoxelGlow.M_VoxelGlow")))
+            Glow->SetMaterial(0,Bright);
+        TipHeight = FMath::Max(Weapon->CalcBounds(FTransform::Identity).GetBox().Max.Z,
+                               Glow->CalcBounds(FTransform::Identity).GetBox().Max.Z);
+        const unsigned Color = Training::Weapon[WeaponId].Glow;
+        auto* Light = NewObject<UPointLightComponent>(this);
+        Light->SetupAttachment(Weapon);
+        Light->SetRelativeLocation(FVector(-5,0,TipHeight*.55));
+        Light->SetLightColor(FLinearColor::FromSRGBColor(FColor(Color>>16,Color>>8,Color)));
+        Light->SetIntensity(550);
+        Light->SetAttenuationRadius(160);
+        Light->SetCastShadows(false);
+        Light->RegisterComponent();
+    }
     if (WeaponId == Training::Bow)
         for (int32 I=0; I<2; ++I) Strings.Add(Voxel::Add(Weapon,TEXT("Bowstring")));
     PoseWeapon(FRotator::ZeroRotator,2);
@@ -197,14 +216,16 @@ FVector AHeir::WeaponPoint() const
 {
     if (WeaponId == Training::Bow)
         return Strings[0]->GetComponentTransform().TransformPosition(FVector::UpVector);
-    const double Height = WeaponId == Training::Longsword ? 86 : WeaponId == Training::Dirk ? 45 : 110;
+    const double Height = Training::IsLegendary(WeaponId) ? TipHeight : WeaponId == Training::Longsword ? 86 :
+                          WeaponId == Training::Dirk ? 45 : 110;
     return Weapon->GetComponentTransform().TransformPosition(FVector(-5,0,Height));
 }
 
 void AHeir::PoseWeapon(FRotator Rotation, float AttackPhase)
 {
     const FVector Grip = Hand(1);
-    const bool Blade = WeaponId == Training::Longsword || WeaponId == Training::Dirk;
+    const int32 Form = Training::Form(WeaponId);
+    const bool Blade = Form == Training::Longsword || Form == Training::Dirk;
     const FQuat Local = Torso->GetRelativeTransform().GetRotation().Inverse()*Rotation.Quaternion();
     const auto Ready = AtGrip(WeaponId,Grip,Local.Rotator());
     const float T = FMath::SmoothStep(0.f,1.f,DrawAmount);
@@ -213,8 +234,8 @@ void AHeir::PoseWeapon(FRotator Rotation, float AttackPhase)
     if (T < 1.f)
     {
         const float Arc = 4*T*(1-T);
-        Pose.AddToTranslation(FVector(0,WeaponId == 3 ? 8 : 24,Blade ? 24 : 9)*Arc);
-        if (WeaponId == 1)
+        Pose.AddToTranslation(FVector(0,Form == Training::Dirk ? 8 : 24,Blade ? 24 : 9)*Arc);
+        if (Form == Training::Longsword)
         {
             // Sweep the blade outside the shoulder instead of through the head.
             const FQuat Side = FRotator(0,0,105).Quaternion();
@@ -246,7 +267,7 @@ void AHeir::Animate(float Delta, float AttackPhase)
     const float Speed = bCreating ? 0.f : GetVelocity().Size2D();
     Motion = FMath::FInterpConstantTo(Motion,FMath::Clamp(Speed/165.f,0.f,1.f),Delta,8.f);
     Sprint = FMath::FInterpConstantTo(Sprint,FMath::SmoothStep(340.f,420.f,Speed),Delta,6.f);
-    const auto Pose = Combat::Sample(WeaponId,AttackVariant,AttackPhase);
+    const auto Pose = Combat::Sample(Training::Form(WeaponId),AttackVariant,AttackPhase);
     Stride::FCycle Cycle{Phase,Motion,Sprint,Pose.Crouch*DrawAmount*(1-Motion)};
     Phase = Motion == 0 ? 0 : FMath::Fmod(Phase+Delta*Speed/Cycle.Length(),1.f);
     Cycle.Phase = Phase;

@@ -72,7 +72,8 @@ FString FHeirItem::Name() const
     if (Kind == Loot::Material) return UTF8_TO_TCHAR(Loot::MaterialNames[Type]);
     if (Kind == Loot::Potion) return UTF8_TO_TCHAR(Loot::PotionNames[Type]);
     const FString Label = UTF8_TO_TCHAR(BaseItem(Type,Base).Name);
-    return Rarity == Loot::Common ? Label : FString(UTF8_TO_TCHAR(Loot::RarityNames[Rarity]))+TEXT(" ")+Label;
+    if (Rarity == Loot::Common || (Type == Loot::Weapon && Training::IsLegendary(Base))) return Label;
+    return FString(UTF8_TO_TCHAR(Loot::RarityNames[Rarity]))+TEXT(" ")+Label;
 }
 
 FString FHeirItem::Details() const

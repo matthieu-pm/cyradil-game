@@ -22,13 +22,17 @@ inline constexpr const char* MaterialNames[MaterialCount] = {"Goblin tooth","Iro
 inline constexpr const char* PotionNames[PotionCount] = {"Minor health potion","Greater health potion"};
 
 /** Wearable bases per slot. Head and Cloak also have an empty option at index Bases[Slot]. */
-inline constexpr std::array<int,SlotCount> Bases{3,3,3,3,3,5};
+inline constexpr std::array<int,SlotCount> Bases{3,3,3,3,3,Training::WeaponCount};
+/** Bases a regular gear drop picks from. Legendary swords drop separately. */
+constexpr int Pool(int Slot) { return Slot == Weapon ? Training::FirstLegendary : Bases[Slot]; }
+constexpr int PoolSize() { return Pool(Head)+Pool(Cloak)+Pool(Torso)+Pool(Hands)+Pool(Feet)+Pool(Weapon); }
+constexpr int LegendaryCount = Training::WeaponCount-Training::FirstLegendary;
 constexpr bool Optional(int Slot) { return Slot == Head || Slot == Cloak; }
 constexpr int Nothing(int Slot) { return Optional(Slot) ? Bases[Slot] : -1; }
 
 /** Weights are in tenths of a kilogram. */
-inline constexpr std::array<std::array<int,5>,SlotCount> GearWeight{{
-    {5,8,3}, {20,25,15}, {60,30,180}, {10,3,30}, {20,10,40}, {30,50,25,10,20}
+inline constexpr std::array<std::array<int,Training::WeaponCount>,SlotCount> GearWeight{{
+    {5,8,3}, {20,25,15}, {60,30,180}, {10,3,30}, {20,10,40}, {30,50,25,10,20, 60,40,80,60,40,50,50}
 }};
 inline constexpr std::array<int,MaterialCount> MaterialWeight{1,15,20,30};
 inline constexpr std::array<int,PotionCount> PotionWeight{3,5};
@@ -104,11 +108,7 @@ struct FItem
 
 constexpr int Capacity(int Strength) { return BaseCapacity+CapacityPerStrength*std::max(Strength,0); }
 
-constexpr bool Usable(int Job, int Weapon)
-{
-    const auto& Pair = Training::ClassWeapons[Job];
-    return Weapon == Pair[0] || Weapon == Pair[1];
-}
+constexpr bool Usable(int Job, int Weapon) { return Training::CanWield(Job,Weapon); }
 
 constexpr int Heal(int Potion, int MaxHealth) { return (MaxHealth*PotionHeal[Potion]+50)/100; }
 
@@ -156,6 +156,7 @@ constexpr bool Elite(ESource Source) { return Source == ESource::EliteGoblin || 
 constexpr int GearChance(ESource Source) { return Elite(Source) ? 500 : 80; }
 constexpr int PotionChance(ESource Source) { return Elite(Source) ? 350 : 100; }
 constexpr int GreaterShare(ESource Source) { return Elite(Source) ? 600 : 250; }
+constexpr int LegendaryChance(ESource Source) { return Elite(Source) ? 30 : 0; }
 
 inline constexpr std::array<int,RarityCount> NormalRarity{600,280,100,20};
 inline constexpr std::array<int,RarityCount> EliteRarity{250,400,270,80};
@@ -172,17 +173,31 @@ inline int RollRarity(FRandom& Random, bool IsElite, int Luck)
     return Common;
 }
 
-/** A random wearable from every slot, with Rarity distinct stat affixes. */
-inline FItem RollGear(FRandom& Random, int Rarity)
+/** Gives Item one distinct stat affix per rarity tier. */
+inline void RollAffixes(FRandom& Random, FItem& Item)
 {
-    int Pick = Random.Range(0,19);
-    int Slot = 0;
-    while (Pick >= Bases[Slot]) Pick -= Bases[Slot++];
-    FItem Item = FItem::Make(Slot,Pick,Rarity);
     std::array<int,Training::StatCount> Order{0,1,2,3,4,5};
     for (int I = Training::StatCount-1; I > 0; --I) std::swap(Order[I],Order[Random.Range(0,I)]);
-    for (int Line = 0; Line < Rarity; ++Line)
-        Item.Bonus[Order[Line]] = Random.Range(AffixPoints[Rarity][0],AffixPoints[Rarity][1]);
+    for (int Line = 0; Line < Item.Rarity; ++Line)
+        Item.Bonus[Order[Line]] = Random.Range(AffixPoints[Item.Rarity][0],AffixPoints[Item.Rarity][1]);
+}
+
+/** A random non-legendary wearable from any slot, with Rarity distinct stat affixes. */
+inline FItem RollGear(FRandom& Random, int Rarity)
+{
+    int Pick = Random.Range(0,PoolSize()-1);
+    int Slot = 0;
+    while (Pick >= Pool(Slot)) Pick -= Pool(Slot++);
+    FItem Item = FItem::Make(Slot,Pick,Rarity);
+    RollAffixes(Random,Item);
+    return Item;
+}
+
+/** One of the legendary swords, always Epic. */
+inline FItem RollLegendary(FRandom& Random)
+{
+    FItem Item = FItem::Make(Weapon,Training::FirstLegendary+Random.Range(0,LegendaryCount-1),Epic);
+    RollAffixes(Random,Item);
     return Item;
 }
 
@@ -192,7 +207,7 @@ struct FDrop
     std::vector<FItem> Items;
 };
 
-/** Everything a defeated enemy leaves behind: gold and a material always, gear and potions by chance. */
+/** Everything a defeated enemy leaves behind: gold and a material always; gear, legendary swords and potions by chance. */
 inline FDrop Roll(ESource Source, int Level, int Luck, FRandom& Random)
 {
     const bool IsElite = Elite(Source);
@@ -207,6 +222,7 @@ inline FDrop Roll(ESource Source, int Level, int Luck, FRandom& Random)
     }
     if (Random.Chance(Lucky(GearChance(Source),Luck)))
         Drop.Items.push_back(RollGear(Random,RollRarity(Random,IsElite,Luck)));
+    if (Random.Chance(Lucky(LegendaryChance(Source),Luck))) Drop.Items.push_back(RollLegendary(Random));
     if (Random.Chance(Lucky(PotionChance(Source),Luck)))
         Drop.Items.push_back(FItem::Stack(Potion,Random.Chance(GreaterShare(Source)) ? Greater : Minor,1));
     return Drop;

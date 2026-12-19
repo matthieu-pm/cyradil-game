@@ -12,11 +12,27 @@ The first scene lets you create an heir and practice attacks inside the abandone
 | Assassin | Dirk | Yew bow |
 | Archer | Yew bow | Dirk |
 
-Changing class keeps your equipped weapon when the new class can use it. Otherwise you switch to your best owned weapon for that class. If you own none, you receive a Common copy of the class default shown above.
+Warriors can also wield the seven legendary swords below. Changing class keeps your equipped weapon when the new class can use it. Otherwise you switch to your best owned weapon for that class. If you own none, you receive a Common copy of the class default shown above.
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
 A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. Everything else comes from loot. Guild management, quests, jobs and recruitment are future work.
+
+## Legendary swords
+
+Legendary swords are rare loot. Each Elite kill has a 3% chance to drop one of the seven, raised by Luck like other drops. Any class can carry one, but only warriors can equip it. Each one swings like the longsword, with the same reach, motions and Strength scaling. Every sword has its own stats, glowing runes, a light that follows the blade and a matching hit flash.
+
+| Sword | Power | Haste | Speed |
+| --- | --- | --- | --- |
+| Voidblade | +16 | −6% | −2% |
+| Fate of the Wanderer | +12 | 0% | +4% |
+| Tear of the Divine Dragon | +20 | −12% | −4% |
+| Revenge of the Phoenix | +15 | −3% | 0% |
+| Sword of Forgotten Dreams | +11 | +6% | +1% |
+| Twilight Blade | +14 | −2% | +2% |
+| Aurora Radiance | +13 | +3% | 0% |
+
+For comparison, the longsword gives +9 power, −9% haste and −3% speed. Legendary swords ride bare on your back.
 
 ## Stats and levels
 
@@ -56,6 +72,8 @@ Every defeated goblin or wolf leaves a glowing loot bag. The glow takes the colo
 | Knuckle (Elite) | 8–16 gold + 2 × level, iron band | 50% | 35% |
 | Timber wolf | 1–4 gold + level, wolf pelt | 8% | 10% |
 | Brindle (Elite alpha) | 8–16 gold + 2 × level, alpha pelt | 50% | 35% |
+
+Elites also have a 3% chance to drop a legendary sword. Legendary swords are always Epic.
 
 Each Luck point raises gold and every drop chance by 5% of its base value. Chances stop at 100%. Luck also makes Uncommon, Rare and Epic gear more likely. Elites roll better rarities.
 
@@ -157,6 +175,8 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
 
+See [Legendary swords](Art/Legendary/README.md) for the sword models and their converter.
+
 See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
 
 The loot bag mesh comes from [bag.py](Art/bag.py). Run `python3 Art/bag.py` to rewrite `Content/Voxels/Bag.vxm`. It needs no Blender.
@@ -183,6 +203,7 @@ Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
 Tools/mac.sh play -CyradilLoot -CyradilSmoke -unattended
 python3 Tests/village.py
 python3 Tests/wolves.py
+python3 Art/Legendary/convert.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves
 /tmp/cyradil-wolves
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training

@@ -7,14 +7,38 @@ int main()
 {
     constexpr int Allowed[5][2] = {{0,2},{1,3},{2,0},{3,4},{4,3}};
     constexpr float Ranges[] = {740,210,550,170,900};
+    constexpr int Weapons = Training::WeaponCount;
+    static_assert(Weapons == 12 && Training::FirstLegendary == 5);
+    auto Wields = [&](int Job, int Held) {
+        return Held == Allowed[Job][0] || Held == Allowed[Job][1] || (Job == 1 && Held >= 5 && Held < Weapons);
+    };
     for (int Job=0; Job<5; ++Job)
     {
         const auto [Primary,Alternate] = Allowed[Job];
-        assert(Training::OtherWeapon(Job,Primary) == Alternate);
-        assert(Training::OtherWeapon(Job,Alternate) == Primary);
-        for (int Held=-1; Held<=5; ++Held)
-            assert(Training::Equip(Job,Held) == (Held == Alternate ? Alternate : Primary));
+        for (int Held=-1; Held<=Weapons; ++Held)
+        {
+            assert(Training::CanWield(Job,Held) == Wields(Job,Held));
+            assert(Training::Equip(Job,Held) == (Wields(Job,Held) ? Held : Primary));
+        }
+        // Cycling visits every wieldable weapon once in each direction and returns to the start.
+        int Seen = 0;
+        for (int Step : {1,-1})
+        {
+            int Held = Primary;
+            for (int I=0; I<Weapons; ++I)
+            {
+                const int Next = Training::NextWeapon(Job,Held,Step);
+                assert(Wields(Job,Next) && Training::NextWeapon(Job,Next,-Step) == Held);
+                Held = Next;
+                Seen += Step > 0 && Held != Primary;
+                if (Held == Primary) break;
+            }
+            assert(Held == Primary);
+        }
+        assert(Seen == (Job == 1 ? 8 : 1));
+        if (Job != 1) assert(Training::NextWeapon(Job,Primary,1) == Alternate);
     }
+    assert(Training::NextWeapon(1,Training::Dirk,1) == 5 && Training::NextWeapon(1,Training::Longsword,-1) == 11);
     int Count = 0;
     for (int Job=0; Job<5; ++Job)
     for (int Hood=0; Hood<4; ++Hood)
@@ -22,14 +46,15 @@ int main()
     for (int Coat=0; Coat<3; ++Coat)
     for (int Gloves=0; Gloves<3; ++Gloves)
     for (int Boots=0; Boots<3; ++Boots)
-    for (int Weapon=0; Weapon<5; ++Weapon)
+    for (int Weapon=0; Weapon<Weapons; ++Weapon)
     {
         Training::FLoadout Gear(Job,Hood,Cape,Coat,Gloves,Boots,Weapon);
-        const int Id = Weapon == Allowed[Job][1] ? Weapon : Allowed[Job][0];
+        const int Id = Wields(Job,Weapon) ? Weapon : Allowed[Job][0];
+        const int Form = Id >= 5 ? Training::Longsword : Id;
         const bool Magic = Job == 0 || Job == 2;
-        assert(Gear.Skill.Name == Training::Skills[Magic ? Job : Id].Name);
-        assert(Gear.Skill.Color == Training::Skills[Job].Color);
-        assert(Gear.Skill.Reach == Ranges[Id]);
+        assert(Gear.Skill.Name == Training::Skills[Magic ? Job : Form].Name);
+        assert(Gear.Skill.Color == (Id >= 5 ? Training::Weapon[Id].Glow : Training::Skills[Job].Color));
+        assert(Gear.Skill.Reach == Ranges[Form]);
         Training::FLoadout Expected(Job,Hood,Cape,Coat,Gloves,Boots,Id);
         assert(Gear.Skill.Damage == Expected.Skill.Damage && Gear.Skill.Recovery == Expected.Skill.Recovery);
         assert(Gear.Speed == Expected.Speed);
@@ -37,7 +62,9 @@ int main()
         assert(!Target.Attack(Gear.Skill,Gear.Skill.Reach+1));
         assert(Target.Attack(Gear.Skill,Gear.Skill.Reach));
         assert(Target.MotionPhase(Gear.Skill,Id) == 0);
-        Target.Tick(Gear.Skill,Gear.Skill.Delay);
+        Target.Tick(Gear.Skill,Gear.Skill.Delay*.5f);
+        assert(std::abs(Target.MotionPhase(Gear.Skill,Id)-Target.MotionPhase(Gear.Skill,Form)) < 1e-6f);
+        Target.Tick(Gear.Skill,Gear.Skill.Delay*.5f);
         assert(Target.MotionPhase(Gear.Skill,Id) > .999f);
         assert(Target.Health == 100-Gear.Skill.Damage);
         Target.Tick(Gear.Skill,Gear.Skill.Recovery);
@@ -78,6 +105,12 @@ int main()
     static_assert(StatPoints(1) == 5 && StatPoints(2) == 10 && StatPoints(0) == 5);
     static_assert(DamageStat(Staff) == Intelligence && DamageStat(Scepter) == Intelligence);
     static_assert(DamageStat(Longsword) == Strength && DamageStat(Dirk) == Strength && DamageStat(Bow) == Agility);
+    for (int Id=FirstLegendary; Id<WeaponCount; ++Id)
+    {
+        assert(DamageStat(Id) == Strength && Weapon[Id].Glow != 0);
+        // Every legendary sword out-hits the longsword it fights as.
+        assert(FLoadout(Warrior,3,3,0,0,0,Id).Skill.Damage > FLoadout(Warrior,3,3,0,0,0,Longsword).Skill.Damage);
+    }
     FStats Fresh;
     assert(Fresh.Unspent(1) == 5 && Fresh.MaxHealth() == 100);
     FStats Capped;
