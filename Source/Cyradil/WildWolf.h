@@ -5,7 +5,7 @@
 #include "WolfCombat.h"
 #include "WildWolf.generated.h"
 
-struct FWolfAnimation;
+struct FVoxelMotion;
 
 UCLASS()
 class AWildWolf : public ACharacter
@@ -14,7 +14,7 @@ class AWildWolf : public ACharacter
 
 public:
     AWildWolf();
-    void Init(Wolves::ERank InRank, int32 Level, TSharedPtr<const FWolfAnimation> InAnimation);
+    void Init(Wolves::ERank InRank, int32 Level, TSharedPtr<const FVoxelMotion> InAnimation);
     void Disengage();
     int32 Update(float Delta, const AActor* Player);
     int32 Strike(int32 Damage);
@@ -25,7 +25,7 @@ public:
 
 private:
     FVector Home;
-    TSharedPtr<const FWolfAnimation> Animation;
+    TSharedPtr<const FVoxelMotion> Animation;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
     float Time = 0;

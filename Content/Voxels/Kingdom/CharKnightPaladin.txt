@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharKnightPaladin.Arm0
+CharKnightPaladin.Arm1
+CharKnightPaladin.Body
+CharKnightPaladin.Cape
+CharKnightPaladin.Foot0
+CharKnightPaladin.Foot1
+CharKnightPaladin.Hand0
+CharKnightPaladin.Hand1
+CharKnightPaladin.Head
+CharKnightPaladin.Held
+CharKnightPaladin.Leg0
+CharKnightPaladin.Leg1
+CharKnightPaladin.Panel0
+CharKnightPaladin.Panel1
+CharKnightPaladin.Shin0
+CharKnightPaladin.Shin1

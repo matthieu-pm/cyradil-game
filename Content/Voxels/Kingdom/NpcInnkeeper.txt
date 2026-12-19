@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+NpcInnkeeper.Arm0
+NpcInnkeeper.Arm1
+NpcInnkeeper.Body
+NpcInnkeeper.Cape
+NpcInnkeeper.Foot0
+NpcInnkeeper.Foot1
+NpcInnkeeper.Hand0
+NpcInnkeeper.Hand1
+NpcInnkeeper.Head
+NpcInnkeeper.Held
+NpcInnkeeper.Leg0
+NpcInnkeeper.Leg1
+NpcInnkeeper.Panel0
+NpcInnkeeper.Panel1
+NpcInnkeeper.Shin0
+NpcInnkeeper.Shin1

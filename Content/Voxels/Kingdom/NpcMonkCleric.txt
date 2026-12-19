@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+NpcMonkCleric.Arm0
+NpcMonkCleric.Arm1
+NpcMonkCleric.Body
+NpcMonkCleric.Cape
+NpcMonkCleric.Foot0
+NpcMonkCleric.Foot1
+NpcMonkCleric.Hand0
+NpcMonkCleric.Hand1
+NpcMonkCleric.Head
+NpcMonkCleric.Held
+NpcMonkCleric.Leg0
+NpcMonkCleric.Leg1
+NpcMonkCleric.Panel0
+NpcMonkCleric.Panel1
+NpcMonkCleric.Shin0
+NpcMonkCleric.Shin1

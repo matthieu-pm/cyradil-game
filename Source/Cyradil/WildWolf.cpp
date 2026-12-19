@@ -1,50 +1,11 @@
 #include "WildWolf.h"
 #include "Cyradil.h"
 #include "Voxel.h"
+#include "VoxelMotion.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProceduralMeshComponent.h"
-
-struct FWolfAnimation
-{
-    enum EClip { Idle, Run, Attack, Hit, Death, Count };
-    int32 Fps = 0;
-    int32 Start[Count] = {};
-    int32 Frames[Count] = {};
-    TArray<FString> Names;
-    TArray<FTransform> Poses;
-
-    bool Load(const FString& Name)
-    {
-        const FString Path = FPaths::ProjectContentDir()/TEXT("Voxels/Wolves")/Name;
-        if (!FFileHelper::LoadFileToStringArray(Names,*(Path+TEXT(".txt"))) || Names.Num()<2) return false;
-        TArray<FString> Header;
-        if (Names[0].ParseIntoArrayWS(Header)!=Count+1) return false;
-        Names.RemoveAt(0);
-        Fps = FCString::Atoi(*Header[0]);
-        int32 Total = 0;
-        for (int32 I=0; I<Count; ++I)
-        {
-            Start[I] = Total;
-            Frames[I] = FCString::Atoi(*Header[I+1]);
-            if (Frames[I]<2 || Frames[I]>10000) return false;
-            Total += Frames[I];
-        }
-        TArray<uint8> Bytes;
-        if (Fps<=0 || !FFileHelper::LoadFileToArray(Bytes,*(Path+TEXT(".poses"))) ||
-            Bytes.Num()!=int64(Total)*Names.Num()*10*sizeof(float)) return false;
-        Poses.Reserve(Total*Names.Num());
-        for (int32 I=0; I<Total*Names.Num(); ++I)
-        {
-            float P[10];
-            FMemory::Memcpy(P,Bytes.GetData()+I*sizeof(P),sizeof(P));
-            Poses.Emplace(FQuat(P[3],P[4],P[5],P[6]).GetNormalized(),
-                FVector(P[0],P[1],P[2]),FVector(P[7],P[8],P[9]));
-        }
-        return true;
-    }
-};
 
 AWildWolf::AWildWolf()
 {
@@ -60,7 +21,7 @@ AWildWolf::AWildWolf()
     Move->MaxStepHeight = 16;
 }
 
-void AWildWolf::Init(Wolves::ERank InRank, int32 Level, TSharedPtr<const FWolfAnimation> InAnimation)
+void AWildWolf::Init(Wolves::ERank InRank, int32 Level, TSharedPtr<const FVoxelMotion> InAnimation)
 {
     Home = GetActorLocation();
     Rank = InRank;
@@ -74,7 +35,7 @@ void AWildWolf::Init(Wolves::ERank InRank, int32 Level, TSharedPtr<const FWolfAn
 
 void AWildWolf::Animate(float Delta)
 {
-    using Clip = FWolfAnimation;
+    using Clip = FVoxelMotion;
     Time += Delta;
     auto Id = Clip::Idle;
     float Seconds = Time;
@@ -101,14 +62,7 @@ void AWildWolf::Animate(float Delta)
     const float End = Animation->Frames[Id]-1;
     const float Frame = Seconds*Animation->Fps;
     const float Sample = Id==Clip::Idle || Id==Clip::Run ? FMath::Fmod(Frame,End) : FMath::Min(Frame,End);
-    const int32 First = FMath::Min(FMath::FloorToInt(Sample),Animation->Frames[Id]-2);
-    const int32 Offset = (Animation->Start[Id]+First)*Parts.Num();
-    for (int32 I=0; I<Parts.Num(); ++I)
-    {
-        FTransform Pose;
-        Pose.Blend(Animation->Poses[Offset+I],Animation->Poses[Offset+Parts.Num()+I],Sample-First);
-        Parts[I]->SetRelativeTransform(Pose);
-    }
+    Animation->Apply(Parts,Id,Sample);
 }
 
 bool AWildWolf::CanSee(const AActor* Player) const
@@ -185,9 +139,9 @@ int32 AWildWolf::Update(float Delta, const AActor* Player)
 
 void ACyradilController::BuildPack()
 {
-    auto Timber = MakeShared<FWolfAnimation>();
-    auto Brindle = MakeShared<FWolfAnimation>();
-    if (!Timber->Load(TEXT("Timber")) || !Brindle->Load(TEXT("Brindle")))
+    auto Timber = MakeShared<FVoxelMotion>();
+    auto Brindle = MakeShared<FVoxelMotion>();
+    if (!Timber->Load(TEXT("Wolves/Timber")) || !Brindle->Load(TEXT("Wolves/Brindle")))
     {
         UE_LOG(LogTemp,Error,TEXT("Could not load wolf animations"));
         return;
