@@ -156,7 +156,7 @@ void ACyradilController::SmokeSpells(float Delta)
         check(Saved && Saved->BoundSpell(1)==0 && Saved->CastCount(0)==10);
         CastSlot(1);
         check(Casting==INDEX_NONE && Resources.Cooldown[0][0]>0);
-        TSet<uint32> Effects, Motions;
+        TSet<uint32> Effects, SpellMotions;
         for (int32 Job=0; Job<Spells::Classes; ++Job)
         {
             Look->ChangeClass(Job);
@@ -205,8 +205,8 @@ void ACyradilController::SmokeSpells(float Delta)
                 Effects.Add(Signature);
                 if (Rank==1)
                 {
-                    checkf(!Motions.Contains(MotionHash),TEXT("Duplicate weapon path for class %d spell %d"),Job,Id);
-                    Motions.Add(MotionHash);
+                    checkf(!SpellMotions.Contains(MotionHash),TEXT("Duplicate weapon path for class %d spell %d"),Job,Id);
+                    SpellMotions.Add(MotionHash);
                 }
                 check(Target.Advance(1));
                 ResolveSpell();

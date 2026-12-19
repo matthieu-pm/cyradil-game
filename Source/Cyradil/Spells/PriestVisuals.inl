@@ -83,12 +83,12 @@ void FSpellVisual::Priest()
         for (int32 I=-2; I<=2; ++I)
         {
             const FVector Out = Rad(I*R.Spread*(.35f+.15f*Q));
-            const FVector Across = FVector::CrossProduct(Z,Out);
+            const FVector ChainSide = FVector::CrossProduct(Z,Out);
             for (int32 J=0; J<6; ++J)
             {
                 const FVector Mid = O+Out*((J+.5f)*Length/6)-Z*(42*Travel);
                 const FVector Along = Out*(Length*.102f);
-                const FVector Side = (J%2 ? Z : Across)*(10+17*Travel);
+                const FVector Side = (J%2 ? Z : ChainSide)*(10+17*Travel);
                 for (int32 Sign : {-1,1})
                 {
                     Rod(Mid-Along,Mid+Side*Sign,6*Scale,J%2 ? C : Gold);

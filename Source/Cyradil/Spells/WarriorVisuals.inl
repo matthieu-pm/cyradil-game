@@ -293,10 +293,10 @@ void FSpellVisual::Warrior()
         {
             const float Angle = I*360.f/Towers;
             const float Radius = 79+29*Q+(R.Reach-108)*Rush;
-            const FVector Post = Ground+Rad(Angle)*Radius;
-            Block(Post+Z*33*Rush,FVector(11,14,9+37*Rush)*Weight,C,Angle);
+            const FVector BannerPost = Ground+Rad(Angle)*Radius;
+            Block(BannerPost+Z*33*Rush,FVector(11,14,9+37*Rush)*Weight,C,Angle);
             Arc(Ground+Z*29*Rush,D,Y,Radius,Angle,360.f/Towers,12*Weight,Dark);
-            if (!Charging) Spike(Post+Z*65*Rush,Post+Z*138*Rush,14*Weight,Light);
+            if (!Charging) Spike(BannerPost+Z*65*Rush,BannerPost+Z*138*Rush,14*Weight,Light);
         }
         break;
     }
