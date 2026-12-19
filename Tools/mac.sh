@@ -10,9 +10,9 @@ if [[ ! -x "$editor" ]]; then
     exit 1
 fi
 "$batch/Mac/Build.sh" CyradilEditor Mac Development -Project="$project" -WaitMutex -NoHotReloadFromIDE
-if [[ ! -s Content/Art/M_Voxel.uasset ]]; then
+if [[ ! -s Content/Art/M_Voxel.uasset || ! -s Content/Art/M_VoxelGlow.uasset ]]; then
     "$editor" "$project" -run=pythonscript -script="$PWD/Tools/material.py" -AllowCommandletRendering -unattended -nop4 -nosplash
-    test -s Content/Art/M_Voxel.uasset
+    test -s Content/Art/M_Voxel.uasset && test -s Content/Art/M_VoxelGlow.uasset
 fi
 if [[ ! -s Content/Art/M_River.uasset || Tools/river.usf -nt Content/Art/M_River.uasset || Tools/river.py -nt Content/Art/M_River.uasset ]]; then
     "$editor" "$project" -run=pythonscript -script="$PWD/Tools/river.py" -AllowCommandletRendering -unattended -nop4 -nosplash

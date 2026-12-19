@@ -4,7 +4,9 @@
 #include "CombatPose.h"
 #include "Camera/CameraTypes.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 
 void UHeirSave::Validate()
@@ -20,8 +22,26 @@ void UHeirSave::Validate()
     Coat = FMath::Clamp(Coat,0,Training::TorsoCount-1);
     Gloves = FMath::Clamp(Gloves,0,Training::HandsCount-1);
     Boots = FMath::Clamp(Boots,0,Training::FeetCount-1);
-    Held = Training::Equip(Job,Held);
     Tone = FMath::Clamp(Tone,0,4);
+    if (Version < 1)
+    {
+        const int32 Old[Loot::SlotCount] = {Hood,Cloak,Coat,Gloves,Boots,Training::Equip(Job,Held)};
+        Items.Reset();
+        for (int32 Slot = 0; Slot < Loot::SlotCount; ++Slot)
+            if (Old[Slot] != Loot::Nothing(Slot))
+                Items.Add_GetRef(FHeirItem::From(Loot::FItem::Make(Slot,Old[Slot]))).bWorn = true;
+        Version = 1;
+    }
+    Gold = FMath::Max(Gold,0);
+    for (auto& Item : Items) Item.Bonus.SetNumZeroed(Training::StatCount);
+    Items.RemoveAll([](const FHeirItem& Item) { return !Item.Rule().Valid(); });
+    Refit();
+    Level = FMath::Clamp(Level,1,Training::MaxLevel);
+    Xp = FMath::Clamp(Xp,0,FMath::Max(0,Training::XpToNext(Level)-1));
+    auto Fitted = Attributes();
+    Fitted.Fit(Level);
+    Stats.SetNum(Training::StatCount);
+    for (int32 I = 0; I < Training::StatCount; ++I) Stats[I] = Fitted.Value[I];
 }
 
 AHeir::AHeir()
@@ -48,7 +68,7 @@ FTransform AtGrip(int32 Kind, FVector Position, FRotator Rotation)
 FTransform CarryPose(const UHeirSave& Look)
 {
     const float Back = Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
-    const int32 Kind = Training::KindOf(Look.Held);
+    const int32 Kind = Training::Form(Look.Held);
     switch (Kind)
     {
     case Training::Longsword: return AtGrip(Kind,FVector(Back,29,155),FRotator(0,0,-144));
@@ -122,15 +142,33 @@ void AHeir::Dress(const UHeirSave& Look)
         return;
     }
     WeaponId = Look.Held;
-    WeaponKind = Training::KindOf(WeaponId);
+    WeaponKind = Training::Form(WeaponId);
     DrawRemaining = DrawAmount = 0;
     StowedPose = CarryPose(Look);
     const FString Id = FString::FromInt(WeaponId);
     Weapon = Voxel::Add(Torso,TEXT("Weapon")+Id);
+    if (Training::IsLegendary(WeaponId))
+    {
+        auto* Glow = Voxel::Add(Weapon,TEXT("Weapon")+Id+TEXT("Glow"));
+        if (auto* Bright = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Art/M_VoxelGlow.M_VoxelGlow")))
+            Glow->SetMaterial(0,Bright);
+        TipHeight = FMath::Max(Weapon->CalcBounds(FTransform::Identity).GetBox().Max.Z,
+                               Glow->CalcBounds(FTransform::Identity).GetBox().Max.Z);
+        const unsigned Color = Training::Weapon[WeaponId].Glow;
+        auto* Light = NewObject<UPointLightComponent>(this);
+        Light->SetupAttachment(Weapon);
+        Light->SetRelativeLocation(FVector(-5,0,TipHeight*.55));
+        Light->SetLightColor(FLinearColor::FromSRGBColor(FColor(Color>>16,Color>>8,Color)));
+        Light->SetIntensity(550);
+        Light->SetAttenuationRadius(160);
+        Light->SetCastShadows(false);
+        Light->RegisterComponent();
+    }
     if (WeaponKind == Training::Bow)
         for (int32 I=0; I<2; ++I) Strings.Add(Voxel::Add(Weapon,TEXT("Bowstring")));
     PoseWeapon(FRotator::ZeroRotator,2);
-    if (WeaponKind == Training::Longsword || WeaponKind == Training::Dirk)
+    // Legendary swords ride bare on the back.
+    if ((WeaponKind == Training::Longsword || WeaponKind == Training::Dirk) && !Training::IsLegendary(WeaponId))
         Voxel::Add(Torso,TEXT("Scabbard")+Id)->SetRelativeTransform(StowedPose);
 }
 
@@ -182,7 +220,8 @@ FVector AHeir::WeaponPoint() const
 {
     if (WeaponKind == Training::Bow)
         return Strings[0]->GetComponentTransform().TransformPosition(FVector::UpVector);
-    const double Height = WeaponKind == Training::Longsword ? 86 : WeaponKind == Training::Dirk ? 45 : 110;
+    const double Height = Training::IsLegendary(WeaponId) ? TipHeight : WeaponKind == Training::Longsword ? 86 :
+                          WeaponKind == Training::Dirk ? 45 : 110;
     return Weapon->GetComponentTransform().TransformPosition(FVector(-5,0,Height));
 }
 

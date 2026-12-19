@@ -17,6 +17,29 @@ def save(obj, folder):
                 *(round(c * 255) for c in rgb)))
 
 
+def wolf_motion(scene, folder):
+    markers = sorted(scene.timeline_markers, key=lambda marker: marker.frame)
+    assert [m.name for m in markers] == ['Idle', 'Run', 'Attack', 'Hit', 'Death']
+    starts = [m.frame for m in markers] + [scene.frame_end+1]
+    counts = [end-start for start,end in zip(starts,starts[1:])]
+    current = scene.frame_current
+    for group in scene.collection.children:
+        parts = sorted(group.objects,key=lambda obj: obj.name)
+        with (folder / (group.name+'.txt')).open('w') as stream:
+            print(scene.render.fps, *counts, file=stream)
+            for obj in parts:
+                print(obj.name, file=stream)
+        with (folder / (group.name+'.poses')).open('wb') as stream:
+            for frame in range(starts[0],starts[-1]):
+                scene.frame_set(frame)
+                for obj in parts:
+                    p,q,s = obj.matrix_world.decompose()
+                    # The mesh exporter exchanges X and Y, reflecting the rotation axis.
+                    stream.write(struct.pack('<10f', p.y,p.x-group['lineup_x'],p.z,
+                                             -q.y,-q.x,-q.z,q.w, s.y,s.x,s.z))
+    scene.frame_set(current)
+
+
 def export(scene, folder):
     folder.mkdir(exist_ok=True, parents=True)
     if scene.name == 'Village':
@@ -36,6 +59,9 @@ def export(scene, folder):
         if obj.type != 'MESH' or obj.instance_type == 'VERTS' or obj.get('preview'):
             continue
         save(obj, folder)
+    if scene.name == 'Wolves':
+        wolf_motion(scene, folder)
+        return
     with (folder / 'collision.txt').open('w') as stream:
         for obj in scene.objects:
             if obj.type == 'EMPTY' and obj.name.startswith('Barrier'):
@@ -45,7 +71,11 @@ def export(scene, folder):
 
 
 if __name__ == '__main__':
-    folder = Path(bpy.path.abspath('//')).parent / 'Content/Voxels'
-    if bpy.context.scene.name == 'Village':
-        folder /= 'Village'
-    export(bpy.context.scene, folder)
+    art = Path(bpy.path.abspath('//'))
+    scene = bpy.context.scene
+    if scene.name == 'Wolves':
+        art = art.parent
+    folder = art.parent / 'Content/Voxels'
+    if scene.name in ('Wolves','Village'):
+        folder /= scene.name
+    export(scene, folder)

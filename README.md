@@ -2,9 +2,9 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots. Equipment changes attack damage, recovery and movement speed.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots you own. Equipment changes attack damage, recovery and movement speed.
 
-Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. New gear comes in four tiers, eight items each: common, rare, epic and legendary. The Equipment tab colors item names by tier: parchment, blue, violet and orange.
+Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. They all arrive as loot.
 
 | Class | Default weapon | Alternate weapon |
 | --- | --- | --- |
@@ -14,11 +14,87 @@ Each armor slot has its starter pieces plus 32 more, and each weapon kind has it
 | Assassin | Dirk | Yew bow |
 | Archer | Yew bow | Dirk |
 
-The weapon arrows step through every staff, sword, scepter, dirk or bow your class can use, starting with the default kind. Changing class keeps your equipped weapon when the new class can use its kind. Otherwise the game selects the default shown above. The same rule applies to older saves.
+Warriors can also wield the seven legendary swords below. Changing class keeps your equipped weapon when the new class can use it. Otherwise you switch to your best owned weapon for that class. If you own none, you receive a Common copy of the class default shown above.
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-The prototype uses one auto-targeted dummy. The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
+A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. Everything else comes from loot. Guild management, quests, jobs and recruitment are future work.
+
+## Legendary swords
+
+Legendary swords are rare loot. Each Elite kill has a 3% chance to drop one of the seven, raised by Luck like other drops. Any class can carry one, but only warriors can equip it. Each one swings like the longsword, with the same reach, motions and Strength scaling. Every sword has its own stats, glowing runes, a light that follows the blade and a matching hit flash.
+
+| Sword | Power | Haste | Speed |
+| --- | --- | --- | --- |
+| Voidblade | +16 | −6% | −2% |
+| Fate of the Wanderer | +12 | 0% | +4% |
+| Tear of the Divine Dragon | +20 | −12% | −4% |
+| Revenge of the Phoenix | +15 | −3% | 0% |
+| Sword of Forgotten Dreams | +11 | +6% | +1% |
+| Twilight Blade | +14 | −2% | +2% |
+| Aurora Radiance | +13 | +3% | 0% |
+
+For comparison, the longsword gives +9 power, −9% haste and −3% speed. Legendary swords ride bare on your back.
+
+## Stats and levels
+
+Heirs start at level 1 with 5 stat points and gain 5 more each level, up to level 100. Spend them on the **Stats** tab of the creator. Each stat caps at 100, and the minus button refunds a point at any time. At level 100 you have 500 points, so no heir can max every stat.
+
+| Stat | Each point gives |
+| --- | --- |
+| Vitality | +5 max HP, on top of 100 base HP |
+| Intelligence | +5% spell damage (Ember bolt and Sunstrike) |
+| Agility | +1% movement speed and +3% bow damage |
+| Strength | +5% melee damage (longsword and dirk) |
+| Luck | +5% loot and loot rarity |
+| Charm | +5% negotiation strength |
+
+Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Goblin and wolf kills award XP and save your progress immediately. Negotiation arrives with a later system.
+
+## Guild hall combat
+
+Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Approach your target and press **Space** or click. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
+
+Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. At zero HP, you return to your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
+
+Each spawn rolls a random level in the range below. Each level above the minimum adds 20% of the starting values, rounded to the nearest integer.
+
+| Goblin | Levels | HP | Damage per hit | XP per kill |
+| --- | --- | --- | --- | --- |
+| Thorn and Bog | 1–5 | 30–54 | 5–9 | 30–54 |
+| Knuckle (Elite) | 4–7 | 100–160 | 12–19 | 150–240 |
+
+## Loot and inventory
+
+Every defeated goblin or wolf leaves a glowing loot bag. The glow takes the color of the rarest gear inside. Walk up and press **E** to open it. The gold goes straight to your purse. Click **Take** on single items, or press **E** again to take everything. Bags vanish after 2 minutes.
+
+| Enemy | Always | Gear chance | Potion chance |
+| --- | --- | --- | --- |
+| Thorn and Bog | 1–4 gold + level, 1–2 goblin teeth | 8% | 10% |
+| Knuckle (Elite) | 8–16 gold + 2 × level, iron band | 50% | 35% |
+| Timber wolf | 1–4 gold + level, wolf pelt | 8% | 10% |
+| Brindle (Elite alpha) | 8–16 gold + 2 × level, alpha pelt | 50% | 35% |
+
+Elites also have a 3% chance to drop a legendary sword. Legendary swords are always Epic.
+
+Each Luck point raises gold and every drop chance by 5% of its base value. Chances stop at 100%. Luck also makes Uncommon, Rare and Epic gear more likely. Elites roll better rarities.
+
+Gear drops are random pieces from any slot, including weapons for other classes. A piece's tier is the lowest rarity it drops at, so an Epic-tier cloak only ever drops as Epic, while a Common-tier one can drop at any rarity. Rarity adds random stat affixes that count while the item is worn. They stack with spent points and can exceed the 100-point cap.
+
+| Rarity | Color | Affixes | Points per affix |
+| --- | --- | --- | --- |
+| Common | Parchment | 0 | — |
+| Uncommon | Green | 1 | 1–3 |
+| Rare | Blue | 2 | 2–4 |
+| Epic | Purple | 3 | 3–6 |
+
+Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. The right column lists your pack, with **Equip**, **Drink** and **Drop** buttons. Dropping puts the item in a loot bag at your feet. Worn items can't be dropped. The **Equipment** tab of the creator cycles through owned gear only.
+
+You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
+
+Minor health potions restore 30% of max HP and Greater ones restore 60%. Press **Q** to drink the smallest potion that heals you fully, or your largest if none does. Potions share a 5-second cooldown. You keep your inventory and gold when defeated.
+
+Saves made before the inventory existed keep their look. Each piece the heir was wearing becomes a Common item.
 
 ## Briarwell
 
@@ -30,7 +106,18 @@ The lanes lead to farmland, wooded hills and 120 level building plots. Step betw
 
 All five buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
 
-Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation. Combat practice stays inside the guild hall.
+Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation.
+
+## Wolf pack
+
+Leave the hall and walk north around either side of the building. Two wolves (levels 1 and 3) and an Elite alpha (level 4) wait on the hillside behind it. Click or press **Space** to attack the nearest visible wolf within weapon range. Each wolf fights back only after you hit it. Step out of reach during the wind-up to dodge a bite. Breaking line of sight or moving more than 15 m from a wolf's spawn sends it home at full health.
+
+| Wolf | Level range | Starting HP | Bite damage | XP per kill |
+| --- | --- | --- | --- | --- |
+| Timber | 1–5 | 50 | 7 | 30 |
+| Brindle (Elite alpha) | 4–7 | 120 | 13 | 150 |
+
+The table shows values at the lowest level for each rank. Each additional level adds 20% of the starting value to HP, damage and XP. Round the final result to the nearest integer. Defeated wolves return after 30 seconds with a random level in their range. If you fall, you wake up in the guild hall at full HP with your level and XP intact.
 
 ## Play on Apple Silicon
 
@@ -51,16 +138,38 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
-| Click or Space | Basic attack against the dummy when in range |
-| E | Use a door, talk, advance dialogue or say goodbye |
-| Escape | Leave a conversation early |
+| Click or Space | Attack the nearest goblin or dummy in the hall or the nearest visible wolf outside |
+| E | Open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
+| I | Open or close the inventory |
+| Q | Drink a health potion |
+| Escape | Close the inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
 Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away.
 
-Enter the hall to save your current name and appearance locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Movement and target health reset each visit.
+Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
+
+## Goblin showcase
+
+[Thorn and Bog](Art/Goblins/Melee.gif) are the standard melee goblins. Thorn carries a spiked branch and Bog carries a stone club. **Knuckle** is the **Elite** goblin and carries a heavy iron-banded club. Shard and Kettle remain in the showcase for reference.
+
+[Watch the lineup](Art/Goblins/Review.mp4) or run `Tools/mac.sh play -GoblinShowcase` for the interactive Unreal preview. The showcase loops through idle, walk, attack, hit and death in sync. It skips character creation and leaves your saved heir alone.
+
+| Key | Action |
+| --- | --- |
+| 1–5 | Focus on Knuckle, Shard, Bog, Kettle or Thorn |
+| 0 | Return to the lineup |
+| Left / Right | Move to the previous or next motion |
+| R | Toggle repeating just the current motion |
+| Space | Pause or resume |
+
+[Goblins.blend](Art/Goblins/Goblins.blend) contains a collection for each goblin. Select a mesh to edit its geometry or pose. The timeline markers start at frames 1, 62, 93, 130 and 149. Walk cycles play in place.
+
+Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Goblins/create.py` to rebuild the Blender scene and Unreal meshes and motion samples from those files. This replaces manual edits to the generated scene. The review video is a separate render.
 
 ## Art
+
+See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
 Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The four smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
@@ -68,7 +177,11 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
 
+See [Legendary swords](Art/Legendary/README.md) for the sword models and their converter.
+
 See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
+
+The loot bag mesh comes from [bag.py](Art/bag.py). Run `python3 Art/bag.py` to rewrite `Content/Voxels/Bag.vxm`. It needs no Blender.
 
 Save edits and export with `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/export.py`. Use flat faces with a uniform Pigment color per face. Apply mesh changes in Edit Mode. The game sets part transforms from their pivots. Barrier empties supply axis-aligned collision boxes. The exporter swaps X and Y and stores each triangle as three float32 positions followed by four linear color bytes. Units are centimeters.
 
@@ -78,7 +191,7 @@ To render the three-view sheet from the saved model, run `blender -b Art/Cyradil
 
 ### Gear
 
-Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list is also its mesh number, so add new items at the end only.
+Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list sets its mesh number, so add new items at the end only. New weapons start at `Weapon12`, after the starters and the legendary swords. Each block of eight lines is one tier, from Common to Epic.
 
 To rebuild a single slot, export its meshes and render its contact sheet, run:
 
@@ -93,13 +206,26 @@ The sheet is saved as `Art/gear/head.png`, one tier per row. Add `--focus 12` to
 ```sh
 Tools/mac.sh editor
 Tools/mac.sh play -CyradilSmoke -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilWolves -unattended
 Tools/mac.sh package
 python3 Tests/art.py
+python3 Tests/goblins.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/goblin_combat.cpp -o /tmp/cyradil-goblins
+/tmp/cyradil-goblins
+Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
+Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
+Tools/mac.sh play -CyradilLoot -CyradilSmoke -unattended
 python3 Tests/village.py
+python3 Tests/wolves.py
+python3 Art/Legendary/convert.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves
+/tmp/cyradil-wolves
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training
 /tmp/cyradil-training
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/stride.cpp -o /tmp/cyradil-stride
 /tmp/cyradil-stride
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/loot.cpp -o /tmp/cyradil-loot
+/tmp/cyradil-loot
 ```
 
 Packaging produces a local development build under Builds. Distribution signing and notarization are separate.

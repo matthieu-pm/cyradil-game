@@ -6,12 +6,43 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SaveGame.h"
 #include "Training.h"
+#include "GoblinCombat.h"
+#include "GoblinModel.h"
+#include "Loot.h"
 #include "Cyradil.generated.h"
 
+class AWildWolf;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
+class USphereComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+
+/** A carried item. Gear is one per entry; materials and potions stack. */
+USTRUCT()
+struct FHeirItem
+{
+    GENERATED_BODY()
+
+    UPROPERTY() int32 Kind = Loot::Gear;
+    /** Slot for gear, Loot::EMaterial or Loot::EPotion otherwise. */
+    UPROPERTY() int32 Type = 0;
+    UPROPERTY() int32 Base = 0;
+    UPROPERTY() int32 Rarity = Loot::Common;
+    /** Bonus points per Training::EStat while worn. */
+    UPROPERTY() TArray<int32> Bonus;
+    UPROPERTY() int32 Count = 1;
+    UPROPERTY() bool bWorn = false;
+
+    Loot::FItem Rule() const;
+    static FHeirItem From(const Loot::FItem& Item);
+    /** Display name without the stack count, such as "Rare Longsword". */
+    FString Name() const;
+    /** Affixes for gear ("+3 Strength  +1 Luck"), the heal for potions. */
+    FString Details() const;
+};
+
+FLinearColor RarityColor(int32 Rarity);
 
 UCLASS()
 class UHeirSave : public USaveGame
@@ -32,13 +63,51 @@ public:
     UPROPERTY() int32 Gloves = 0;
     UPROPERTY() int32 Boots = 0;
     UPROPERTY() int32 Held = 4;
+    UPROPERTY() int32 Level = 1;
+    /** Progress toward the next level. */
+    UPROPERTY() int32 Xp = 0;
+    /** Points in each Training::EStat, in enum order. */
+    UPROPERTY() TArray<int32> Stats;
+    /** 0 for saves made before the inventory, which get their worn gear as items. */
+    UPROPERTY() int32 Version = 0;
+    UPROPERTY() int32 Gold = 0;
+    /** Everything carried, worn items included. Hood to Held mirror the worn bases. */
+    UPROPERTY() TArray<FHeirItem> Items;
+
+    /** Spent stat points only. */
+    Training::FStats Attributes() const
+    {
+        Training::FStats Result;
+        for (int32 I = 0; I < FMath::Min<int32>(Stats.Num(),Training::StatCount); ++I) Result.Value[I] = Stats[I];
+        return Result;
+    }
+
+    /** Spent points plus the affixes on worn gear. These may exceed the stat cap. */
+    Training::FStats Effective() const;
 
     Training::FLoadout Gear() const
     {
-        return {Job,Hood,Cloak,Coat,Gloves,Boots,Held};
+        return {Job,Hood,Cloak,Coat,Gloves,Boots,Held,Effective()};
     }
 
     void Validate();
+    /** Replaces the inventory with the new-heir kit: the class's default weapon and plain torso, hands and feet. */
+    void StartKit();
+    /** Fills required slots, drops weapons the class can't use and mirrors worn bases into Hood to Held. */
+    void Refit();
+    int32 Worn(int32 Slot) const;
+    void Wear(int32 Index);
+    void TakeOff(int32 Slot);
+    /** Wears an owned Common copy of Base, granting one if needed. The empty Head or Cloak base takes it off. */
+    void Outfit(int32 Slot, int32 Base);
+    void Add(const FHeirItem& Item);
+    /** Removes an unworn item or stack and returns it. */
+    FHeirItem Remove(int32 Index);
+    int32 Count(int32 Kind, int32 Type) const;
+    /** Total weight in tenths of a kilogram, gold excluded. */
+    int32 Carried() const;
+    int32 Capacity() const { return Loot::Capacity(Effective().Value[Training::Strength]); }
+    bool Burdened() const { return Carried() > Capacity(); }
 };
 
 UCLASS()
@@ -87,6 +156,8 @@ private:
     FTransform StowedPose;
     int32 WeaponId = 0;
     int32 WeaponKind = 0;
+    /** Height of a legendary sword's tip above the grip, from its mesh. */
+    double TipHeight = 0;
     float DrawAmount = 0;
     float DrawRemaining = 0;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Strings;
@@ -119,6 +190,68 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     TSharedPtr<SWidget> Overlay;
+    struct FHallGoblin
+    {
+        FGoblinModel Model;
+        USphereComponent* Body = nullptr;
+        Goblin::FFighter Fighter;
+        FString Name;
+        FVector Home;
+        float Phase = 0;
+
+        FHallGoblin(Goblin::EKind Kind, const TCHAR* Label, FVector Position);
+        void Reset(bool Reroll);
+        FVector Position() const { return Model.Pivot->GetComponentLocation(); }
+        FString Status() const;
+    };
+    TArray<FHallGoblin> Goblins;
+    struct FLootBag
+    {
+        FVector Position = FVector::ZeroVector;
+        TArray<FHeirItem> Items;
+        int32 Gold = 0;
+        float Age = 0;
+        UProceduralMeshComponent* Mesh = nullptr;
+        UPointLightComponent* Glow = nullptr;
+    };
+    TArray<FLootBag> Bags;
+    UPROPERTY() TObjectPtr<USceneComponent> Stage;
+    int32 OpenBag = INDEX_NONE;
+    bool bInventory = false;
+    float PotionTime = 0;
+    bool Busy() const { return Speaker != INDEX_NONE || bInventory || OpenBag != INDEX_NONE; }
+    void DropLoot(Loot::ESource Source, int32 Level, FVector Where);
+    int32 PlaceBag(FVector Where);
+    void RemoveBag(int32 Id);
+    void LightBag(FLootBag& Bag);
+    int32 NearbyBag() const;
+    void OpenLoot(int32 Id);
+    void TakeLoot(int32 Item);
+    void DropItem(int32 Index);
+    void EquipItem(int32 Index);
+    void Unequip(int32 Part);
+    void Drink(int32 Potion);
+    void QuickDrink();
+    void ToggleInventory();
+    void ClosePanels();
+    void Back();
+    void Changed();
+    bool Save();
+    void TickBags(float Delta);
+    void ShowPanel(TSharedRef<SWidget> Panel);
+    TSharedRef<SWidget> Inventory();
+    TSharedRef<SWidget> LootWindow();
+    int32 AttackId = INDEX_NONE;
+    float NoticeTime = 0;
+    FString Notice;
+    void BuildGoblins(USceneComponent* Root);
+    void ResetGoblins();
+    void Revive();
+    void TickGoblins(float Delta);
+    void HitGoblin(int32 Id, const Training::FSkill& Skill);
+    int32 ClosestTarget() const;
+    bool ClearStrike(const FVector& Position) const;
+    void SmokeCombat(float Delta);
     Training::FTarget Target;
     FVector Origin;
     bool bReleased = false;
@@ -127,7 +260,11 @@ private:
     float SmokeTime = 0;
     int32 SmokeStep = 0;
     void Smoke(float Delta);
-    bool bGear = false;
+    void SmokeWolves(float Delta);
+    void SmokeLoot(float Delta);
+    enum ETab { CharacterTab, EquipmentTab, StatsTab };
+    ETab Tab = CharacterTab;
+    int32 Health = Training::BaseHealth;
     bool bHasSave = false;
     void Forward(float Value);
     void Right(float Value);
@@ -159,6 +296,15 @@ private:
     int32 Line = 0;
     bool bReturning[3] = {};
     float WorkTime[3] = {};
+    UPROPERTY() TArray<TObjectPtr<AWildWolf>> Pack;
+    UPROPERTY() TObjectPtr<AWildWolf> WolfTarget;
+    FString CombatNote;
+    float NoteTime = 0;
+    void BuildPack();
+    void ClearCombat();
+    AWildWolf* NearestWolf() const;
+    void ResolveWolfAttack(const Training::FSkill& Skill);
+    void TickPack(float Delta);
     void BuildVillage();
     void TickVillage(float Delta);
     int32 NearbyDoor() const;

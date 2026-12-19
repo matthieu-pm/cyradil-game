@@ -93,6 +93,7 @@ void ACyradilController::BuildVillage()
     for (int32 I=0; I<8; ++I)
         Canopies.Add(Part(TEXT("Canopy")+FString::FromInt(I)));
     Voxel::Barriers(Root,TEXT("Village/collision.txt"));
+    BuildPack();
     for (FVector Position : {FVector(-405,-1260,211),FVector(-31710,2693,129),FVector(-31725,5968,129)})
     {
         auto* Light = NewObject<UPointLightComponent>(Town);
@@ -161,12 +162,7 @@ void ACyradilController::Travel(int32 Destination)
     Hero->SetActorLocationAndRotation(Door+FVector(-Step,0,103),FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
     Hero->bOutside = Outside;
     RoomIndex = Destination;
-    Target = {};
-    Bolt->SetVisibility(false);
-    Arrow->SetVisibility(false);
-    Effect->SetVisibility(false);
-    Dummy->SetRelativeRotation(FRotator::ZeroRotator);
-    Dummy->SetRelativeScale3D(FVector::OneVector);
+    ClearCombat();
     Hero->Dress(*Look);
     SetOverlay(Hud());
 }
@@ -178,6 +174,18 @@ void ACyradilController::Use()
     {
         if (++Line == 3) LeaveConversation();
         else SetOverlay(Hud());
+        return;
+    }
+    if (bInventory) return;
+    if (OpenBag != INDEX_NONE)
+    {
+        TakeLoot(INDEX_NONE);
+        return;
+    }
+    const int32 Bag = NearbyBag();
+    if (Bag != INDEX_NONE)
+    {
+        OpenLoot(Bag);
         return;
     }
     const int32 Door = NearbyDoor();
@@ -228,6 +236,7 @@ int32 ACyradilController::CurrentPlot() const
 
 FString ACyradilController::Prompt() const
 {
+    if (NearbyBag() != INDEX_NONE) return TEXT("E   Open loot bag");
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
         return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");
@@ -235,8 +244,11 @@ FString ACyradilController::Prompt() const
     if (Person != INDEX_NONE) return FString(TEXT("E   Talk to "))+Residents[Person].Name;
     if (RoomIndex == INDEX_NONE)
     {
+        if (WolfTarget) return {};
         const int32 Id = CurrentPlot();
-        if (Id == INDEX_NONE) return TEXT("E   Talk or enter a building nearby");
+        if (Id == INDEX_NONE)
+            return FVector::Dist2D(Hero->GetActorLocation(),Square+Doors[0].Outside)<2200 ?
+                TEXT("Wolf pack   ·   Behind the guild hall to the north") : TEXT("E   Talk or enter a building nearby");
         const auto Size = Plots[Id].GetSize();
         return FString::Printf(TEXT("Building plot %03d    ·    %.0f × %.0f m"),Id+1,Size.Y/100,Size.X/100);
     }
