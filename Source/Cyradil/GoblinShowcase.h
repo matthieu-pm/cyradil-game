@@ -16,6 +16,8 @@ class AGoblinShowcase : public APlayerController
 public:
     void BeginPlay() override;
     void PlayerTick(float Delta) override;
+    float LineupWidth() const;
+    bool bSkeletons = false;
     int32 Focus = 0;
     int32 Clip = 0;
     bool bFrozen = false;

@@ -29,7 +29,8 @@ ACyradilGameMode::ACyradilGameMode()
         PlayerControllerClass = AMedievalMap::StaticClass();
         HUDClass = AMedievalHUD::StaticClass();
     }
-    else if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase")))
+    else if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase"))
+          || FParse::Param(FCommandLine::Get(), TEXT("SkeletonShowcase")))
     {
         PlayerControllerClass = AGoblinShowcase::StaticClass();
         HUDClass = AGoblinHUD::StaticClass();

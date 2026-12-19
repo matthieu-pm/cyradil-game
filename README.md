@@ -177,6 +177,27 @@ Follow the prompt to a workstation and press **E** to use it. Press again to rev
 
 [world.py](Art/Medieval/world.py) controls outdoor placement and collision. [rooms.py](Art/Medieval/rooms.py) defines the rooms, furniture and door positions used to generate `rooms.txt`. The game reads each model name, north and east position in centimetres, yaw in degrees and glow flag from `map.txt`. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Medieval/create.py -- --preview` to regenerate the layout, Blender file, game assets and previews. This replaces manual edits.
 
+## Skeleton showcase
+
+[Watch the review](Art/Skeletons/Review.mp4), [open the offline 3D lineup](Art/Skeletons/Skeletons.html) in a WebGL 2 browser or run `Tools/mac.sh play -SkeletonShowcase` in Unreal. The five candidates carry broken swords. The showcase leaves normal encounters and saved characters untouched.
+
+| Key | Skeleton | Weapon and attack |
+| --- | --- | --- |
+| 1 | Rattle | A chipped shortsword and a quick chop |
+| 2 | Skitter | A curved sabre and a low lunging cut |
+| 3 | Bastion | A heavy greatsword and an overhead cleave |
+| 4 | Veil | A cup-hilt rapier and a fencing thrust |
+| 5 | Regent | A gilded blade and a sweeping backhand |
+
+In Unreal, press **0** for the lineup, **Left / Right** to change motion, **R** to repeat the current motion and **Space** to pause. In the browser, drag to orbit, click a skeleton to focus, scroll to zoom and scrub the timeline to compare poses. Press **Escape** to return to the lineup.
+
+[Skeletons.blend](Art/Skeletons/Skeletons.blend) contains a collection per skeleton. Idle, walk, attack, hit and death start at frames 1, 62, 93, 130 and 149 at 30 fps. Walk cycles play in place. Edit the individual [model scripts](Art/Skeletons) to keep changes across rebuilds. The following commands replace the generated Blender scene, viewer and Unreal assets and check all five clips per model.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/Skeletons/create.py
+python3 Tests/skeletons.py
+```
+
 ## Goblin showcase
 
 [Thorn and Bog](Art/Goblins/Melee.gif) are the standard melee goblins. Thorn carries a spiked branch and Bog carries a stone club. **Knuckle** is the **Elite** goblin and carries a heavy iron-banded club. Shard and Kettle remain in the showcase for reference.
