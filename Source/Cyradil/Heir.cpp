@@ -86,9 +86,7 @@ FTransform AtGrip(int32 Kind, FVector Position, FRotator Rotation)
 
 FTransform CarryPose(const UHeirSave& Look)
 {
-    const float CloakDepth = Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
-    const float Clearance = Look.IsElf() && Look.OriginalPiece(Loot::Torso) && Look.Cloak != Training::NoCape ? 8.f : 0.f;
-    const float Back = Look.HasBodyVariants() ? (Look.Body ? 46.f : CloakDepth+Clearance) : 32.f;
+    const float Back = Look.HasBodyVariants() ? (Look.Body ? 46.f : 17.f) : 32.f;
     const int32 Kind = Training::Form(Look.Held);
     switch (Kind)
     {
@@ -117,18 +115,16 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     Model->GetChildrenComponents(true, Old);
     for (int32 I = Old.Num()-1; I >= 0; --I) Old[I]->DestroyComponent();
 
-    auto Joint = [this](USceneComponent* Parent) {
+    auto Joint = [this](USceneComponent* Parent, FVector Offset = FVector::ZeroVector) {
         auto* Part = NewObject<USceneComponent>(this);
         Part->SetupAttachment(Parent);
+        Part->SetRelativeLocation(Offset);
         Part->RegisterComponent();
         return Part;
     };
-    Hips = Joint(Model);
-    Hips->SetRelativeLocation(FVector(0,0,Pelvis));
-    Torso = Joint(Hips);
-    Torso->SetRelativeLocation(FVector(0,0,-Pelvis));
-    Head = Joint(Torso);
-    Head->SetRelativeLocation(FVector(0,0,Neck));
+    Hips = Joint(Model,FVector(0,0,Pelvis));
+    Torso = Joint(Hips,FVector(0,0,-Pelvis));
+    Head = Joint(Torso,FVector(0,0,Neck));
 
     check(Look.HasOutfit());
     const FString ModelName = Look.OutfitModel();
@@ -141,70 +137,19 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     OutfitMesh->SetSkinnedAssetAndUpdate(Skin);
     OutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     OutfitMesh->RegisterComponent();
-    CapeTrain = Joint(Torso);
-    CapeTrain->SetRelativeLocation(FVector(14,0,113));
+    CapeTrain = Joint(Torso,FVector(14,0,113));
 
-    const bool OriginalCoat = Look.OriginalPiece(Loot::Torso);
-    const bool OriginalHands = Look.OriginalPiece(Loot::Hands);
-    const bool OriginalBoots = Look.OriginalPiece(Loot::Feet);
-    const bool OriginalCape = Look.OriginalPiece(Loot::Cloak);
-    bOutfitPortrait = bEmberRig && OriginalCoat && OriginalHands && OriginalBoots && OriginalCape && Look.Hood == Training::NoHead;
-    auto Show = [this,&ModelName](const TCHAR* PartName, bool Visible) {
-        const int32 Slot = OutfitMesh->GetMaterialIndex(FName(*(ModelName+PartName)));
-        check(Slot != INDEX_NONE);
-        OutfitMesh->ShowMaterialSection(Slot,Slot,Visible,0);
-    };
-    Show(TEXT("Coat"),OriginalCoat);
-    Show(TEXT("Gloves"),OriginalHands);
-    Show(TEXT("Boots"),OriginalBoots);
-    if (Look.HasOriginalCape()) Show(TEXT("Cape"),OriginalCape);
-    if (Look.Hood != Training::NoHead)
-    {
-        const bool LongHair = Look.HasBodyVariants() && Look.Body;
-        const FVector Offset = LongHair ? FVector(-4,0,9-Neck) : FVector(0,0,3-Neck);
-        auto* Hat = Voxel::Add(Head,TEXT("Hood")+FString::FromInt(Look.Hood),Offset);
-        Hat->SetRelativeScale3D(Look.HasBodyVariants() ? FVector(1.17,1.21,1) : FVector(1.05,1.05,1));
-    }
-    if (!OriginalCape && Look.Cloak != Training::NoCape)
-    {
-        const FString Cape = FString::FromInt(Look.Cloak);
-        auto* Mantle = Voxel::Add(Torso,TEXT("Cape")+Cape);
-        auto* Train = Voxel::Add(CapeTrain,TEXT("Train")+Cape);
-        if (Look.IsElf() && OriginalCoat)
-        {
-            Mantle->SetRelativeScale3D(FVector(1.17,1,1));
-            Mantle->SetRelativeLocation(FVector(1,0,0));
-            CapeTrain->SetRelativeLocation(FVector(18,0,113));
-            Train->SetRelativeRotation(FRotator(9,0,0));
-        }
-    }
-    if (!OriginalCoat)
-    {
-        const FString Fit = FString::FromInt(Look.HasBodyVariants() ? Look.Body : int32(Look.IsEmber()));
-        Voxel::Add(Torso,TEXT("Tunic")+FString::FromInt(Look.Coat)+Fit);
-        if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt")+Fit);
-    }
-
-    auto Part = [&Joint](bool Hidden, USceneComponent* Parent, const FString& Name, FVector Offset) -> USceneComponent* {
-        if (!Hidden) return Voxel::Add(Parent,Name,Offset);
-        auto* Node = Joint(Parent);
-        Node->SetRelativeLocation(Offset);
-        return Node;
-    };
-    const FString Boots = FString::FromInt(Look.Boots);
-    const FString Coat = FString::FromInt(Look.Coat);
-    constexpr int32 Shoulder = 17;
     for (int32 S : {-1,1})
     {
-        Panels.Add(Part(OriginalCoat,Hips,TEXT("Panel")+Coat+FString::FromInt(Panels.Num()),FVector(-10,0,104-Pelvis)));
-        Legs.Add(Part(OriginalCoat,Hips,TEXT("Thigh"),FVector(0,S*11,0)));
+        Panels.Add(Joint(Hips,FVector(-10,0,104-Pelvis)));
+        Legs.Add(Joint(Hips,FVector(0,S*11,0)));
         if (S < 0) Legs.Last()->SetRelativeScale3D(FVector(1,-1,1));
-        Shins.Add(Part(OriginalBoots,Legs.Last(),TEXT("Boot")+Boots,FVector(0,0,-Thigh)));
-        Feet.Add(Part(OriginalBoots,Shins.Last(),TEXT("Foot")+Boots,FVector(0,0,-Shin)));
-        auto* Arm = Part(OriginalCoat,Torso,TEXT("Sleeve")+Coat,FVector(0,S*Shoulder,140));
+        Shins.Add(Joint(Legs.Last(),FVector(0,0,-Thigh)));
+        Feet.Add(Joint(Shins.Last(),FVector(0,0,-Shin)));
+        auto* Arm = Joint(Torso,FVector(0,S*17,140));
         if (S < 0) Arm->SetRelativeScale3D(FVector(1,-1,1));
         Arms.Add(Arm);
-        Forearms.Add(Part(OriginalHands,Arm,TEXT("Glove")+FString::FromInt(Look.Gloves),FVector(-2,5,-29)));
+        Forearms.Add(Joint(Arm,FVector(-2,5,-29)));
     }
     if (Chore != INDEX_NONE || !ToolMesh.IsEmpty())
     {
@@ -608,7 +553,6 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
 
     if (OutfitMesh && bCreating && Weapon && !Drawing && DrawAmount == 0)
     {
-        // Keep the fitting pose still so mixed sleeves and boots line up while browsing.
         Pose.Shift = FVector::ZeroVector;
         for (auto& Q : Pose.Rotation) Q = FQuat::Identity;
         Pose.Rotation[int32(EHeirPart::Head)] = FRotator(-4,0,0).Quaternion();
@@ -674,8 +618,8 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
             PoseWeapon(Ready,AttackPhase);
         }
     }
-    if (OutfitMesh) PoseOutfit(bOutfitPortrait && bCreating && Weapon && !Drawing && DrawAmount == 0);
-    const float Yaw = bCreating ? PreviewYaw + (bOutfitPortrait ? 30 : 0) : 180;
+    if (OutfitMesh) PoseOutfit(bEmberRig && bCreating && Weapon && !Drawing && DrawAmount == 0);
+    const float Yaw = bCreating ? PreviewYaw + (bEmberRig ? 30 : 0) : 180;
     Model->SetRelativeRotation(FRotator(0,Yaw,0));
     Model->SetRelativeLocation(FVector(0,0,-100));
 }
