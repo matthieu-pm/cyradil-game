@@ -9,13 +9,17 @@
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 
+const TArray<FString> UHeirSave::HairStyles = {
+    TEXT("Tousled"), TEXT("Long"), TEXT("Braid"), TEXT("Topknot"), TEXT("Windswept"), TEXT("Feathered")
+};
+
 void UHeirSave::Validate()
 {
     HeirName = HeirName.TrimStartAndEnd().Left(24);
     Body = FMath::Clamp(Body,0,1);
     Race = FMath::Clamp(Race,0,4);
     Job = FMath::Clamp(Job,0,4);
-    Hair = FMath::Clamp(Hair,0,3);
+    Hair = FMath::Clamp(Hair,0,HairStyles.Num()-1);
     Color = FMath::Clamp(Color,0,5);
     Hood = FMath::Clamp(Hood,0,Training::HeadCount-1);
     Cloak = FMath::Clamp(Cloak,0,Training::CapeCount-1);
@@ -109,7 +113,9 @@ void AHeir::Dress(const UHeirSave& Look)
     Model->SetRelativeScale3D(Look.Race == 2 ? FVector(1.09,1.14,1) : FVector::OneVector);
     Voxel::Add(Torso,TEXT("Face"),{},Flesh);
     Voxel::Add(Torso,TEXT("Eyes"));
-    Voxel::Add(Torso,TEXT("Hair")+FString::FromInt(Look.Hair),{},Dye);
+    FString HairMesh = TEXT("Hair")+FString::FromInt(Look.Hair);
+    if (Look.Hood != Training::NoHead && Look.Hair >= 4) HairMesh += TEXT("Tucked");
+    Voxel::Add(Torso,HairMesh,{},Dye);
     if (Look.Race == 1 || Look.Race == 4) Voxel::Add(Torso,TEXT("Ears"),{},Flesh);
     if (Look.Race == 2 && Look.Body == 0) Voxel::Add(Torso,TEXT("Beard"),{},Dye);
     if (Look.Race == 3) Voxel::Add(Torso,TEXT("Horns"));

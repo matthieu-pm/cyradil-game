@@ -90,6 +90,8 @@ for style in range(4):
         loft([(165,5,6,0,16),(172,11,10,0,19),(180,6,7,0,20)],['dfc4a1',white])
     part('Hair'+str(style),show=style==0,tint=hair)
 
+exec((here / 'hair.py').read_text(), dict(globals()))
+
 for gear in range(3):
     if gear != 1:
         base,mid,edge = (pine,sage,fern) if gear==0 else (ink,'462e4b','834357')

@@ -4,8 +4,9 @@ import math
 
 folder = Path(__file__).resolve().parents[1] / 'Content/Voxels'
 required = {'Arrow', 'Bag', 'Bowstring', 'Spell', 'Thigh', 'Hall', 'Scabbard1', 'Scabbard3', 'Dummy', 'Spark', 'Horns', 'Ears', 'Beard', 'Face', 'Eyes'}
-for part, count in [('Belt',2), ('Hood',36), ('Cape',36), ('Train',36), ('Boot',35), ('Foot',35), ('Glove',35), ('Sleeve',35), ('Weapon',172), ('Hair',4)]:
+for part, count in [('Belt',2), ('Hood',36), ('Cape',36), ('Train',36), ('Boot',35), ('Foot',35), ('Glove',35), ('Sleeve',35), ('Weapon',172), ('Hair',6)]:
     required.update(part+str(i) for i in range(count) if not (part in ('Hood','Cape','Train') and i == 3))
+required.update({'Hair4Tucked', 'Hair5Tucked'})
 required.update(f'Weapon{i}Glow' for i in range(5,12))
 
 required.update(f'{part}{coat}{i}' for part in ('Tunic','Panel') for coat in range(35) for i in range(2))
