@@ -1,5 +1,3 @@
-import base64
-import json
 import struct
 import sys
 from pathlib import Path
@@ -11,6 +9,7 @@ sys.path.insert(0,str(here))
 from motion import pose
 sys.path.insert(0,str(here.parent))
 from export import export
+from bestiary import geometry, packed, viewer
 
 exec((here.parent/'blocks.py').read_text())
 exec((here.parent/'forms.py').read_text())
@@ -71,21 +70,6 @@ def model_for(name, species, rank):
         obj.data.transform(Matrix.Translation(-Vector(model.pivots[key])))
         obj.rotation_mode = 'QUATERNION'
     return model
-
-
-def packed(data):
-    return base64.b64encode(data).decode('ascii')
-
-
-def geometry(obj):
-    data = obj.data
-    colors = data.color_attributes['Pigment'].data
-    buf = bytearray()
-    for tri in data.loop_triangles:
-        color = colors[tri.loops[0]].color_srgb
-        xyz = [round(c*100) for i in tri.vertices for c in data.vertices[i].co]
-        buf.extend(struct.pack('<9h3B', *xyz, *(round(c*255) for c in color[:3])))
-    return packed(buf)
 
 
 def bake(name, species, rank, offset):
@@ -153,6 +137,4 @@ scene.frame_set(1)
 studio()
 export(scene,here.parents[1]/"Content/Voxels/Wolves")
 bpy.ops.wm.save_as_mainfile(filepath=str(here/'Wolves.blend'),compress=True)
-data = json.dumps(wolves,separators=(',',':'))
-template = (here/'viewer.html').read_text()
-(here/'Wolves.html').write_text(template.replace('/*MODELS*/[]',data))
+viewer(here, wolves)
