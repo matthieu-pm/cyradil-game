@@ -36,7 +36,8 @@ int main()
     Training::FTarget Target;
     auto Skill = Training::Skills[Training::Longsword];
     Target.Reset = 1;
-    assert(!Target.Attack(Skill,100));
+    assert(Target.Attack(Skill,100) && !Target.HasTarget);
+    assert(!Target.Advance(Skill.Recovery) && Target.Flash==0);
     assert(Target.Attack(Skill,100,false));
     assert(!Target.Advance(.1f) && Target.Advance(.3f));
     assert(!Target.Advance(.1f) && !Target.Attack(Skill,100,false));

@@ -267,17 +267,21 @@ void ACyradilController::Smoke(float Delta)
         Key(EKeys::E,IE_Released);
         check(RoomIndex == INDEX_NONE && Family.Num()==3);
         check(Hero->GetActorLocation().Z>90 && Hero->IsWeaponStowed());
-        Attack();
-        check(Target.Impact==0);
+        Key(EKeys::SpaceBar,IE_Pressed);
+        Key(EKeys::SpaceBar,IE_Released);
         FScreenshotRequest::RequestScreenshot(TEXT("Briarwell.png"),true,false);
         Key(EKeys::Down,IE_Pressed);
         break;
     case 17:
+        check(!Hero->IsWeaponStowed() && !Target.HasTarget && Target.Health==100);
         Key(EKeys::Down,IE_Released);
         Hero->Distance = 1500;
         break;
     case 18:
         check(Hero->GetActorLocation().X < Square.X+1000);
+        check(Hero->IsWeaponStowed());
+        Key(EKeys::R,IE_Pressed);
+        Key(EKeys::R,IE_Released);
         FScreenshotRequest::RequestScreenshot(TEXT("VillageWide.png"),true,false);
         break;
     case 19:
@@ -285,6 +289,7 @@ void ACyradilController::Smoke(float Delta)
         Hero->Distance = 1060;
         break;
     case 20:
+        check(!Hero->IsWeaponStowed() && Target.Recovery==0);
         FScreenshotRequest::RequestScreenshot(TEXT("Well.png"),true,false);
         break;
     case 21:
@@ -305,9 +310,15 @@ void ACyradilController::Smoke(float Delta)
     }
     case 22: case 24: case 26: case 28:
         check(RoomIndex == (SmokeStep-21)/2 && NearbyDoor()==RoomIndex && Hero->GetActorLocation().Z>90);
+        check(!Hero->IsWeaponStowed());
+        Attack();
+        check(Target.Impact>0 && !Target.HasTarget);
         FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Interior%d.png"),RoomIndex),true,false);
         break;
     case 29:
+        check(Target.Health==100 && !Target.Flash && !Hero->IsWeaponStowed());
+        Key(EKeys::R,IE_Pressed);
+        Key(EKeys::R,IE_Released);
         Use();
         check(RoomIndex==INDEX_NONE);
         break;
@@ -556,8 +567,14 @@ void ACyradilController::SmokeCombat(float Delta)
         break;
     case 1:
         FScreenshotRequest::RequestScreenshot(TEXT("CombatHall.png"),true,false);
+        Hero->SetActorLocation(FVector(-660,430,103));
+        Target.Reset = .1f;
+        Attack();
+        check(Target.Impact>0 && !Target.HasTarget && Hero->GetActorForwardVector().X<-.99);
         break;
     case 2:
+        check(Target.Health==100 && !Target.Flash && !Hero->IsWeaponStowed());
+        check(!Thorn.Fighter.Engaged && !Bog.Fighter.Engaged && !Elite.Fighter.Engaged);
         Thorn.Fighter = Goblin::FFighter(Goblin::EKind::Thorn,1);
         Hero->SetActorLocation(Thorn.Home+FVector(-145,95,103));
         check(Health==110 && !Thorn.Fighter.Engaged && ClosestTarget()==0);

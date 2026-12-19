@@ -127,7 +127,12 @@ class AHeir : public ACharacter
 public:
     AHeir();
     void Dress(const UHeirSave& Look);
+    void InitAttackEffects(USceneComponent* Root);
+    void ToggleWeapon();
     void DrawWeapon(int32 Variant);
+    void StartAttack(const Training::FSkill& Skill);
+    void AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill,
+                       FVector AimPoint = FVector::ZeroVector);
     FVector WeaponPoint() const;
     FVector Sole(int32 Leg) const
     {
@@ -174,6 +179,13 @@ private:
     double TipHeight = 0;
     float DrawAmount = 0;
     float DrawRemaining = 0;
+    bool bKeepDrawn = false;
+    bool bSunstrike = false;
+    FVector Origin;
+    bool bReleased = false;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Strings;
     int32 AttackVariant = 0;
     FVector Hand(int32 Side) const;
@@ -211,9 +223,6 @@ private:
     UPROPERTY() TObjectPtr<UHeirSave> Look;
     UPROPERTY() TObjectPtr<AHeir> Hero;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Dummy;
-    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     TSharedPtr<SWidget> Overlay;
     struct FHallGoblin
     {
@@ -282,8 +291,6 @@ private:
     bool ClearStrike(const FVector& Position) const;
     void SmokeCombat(float Delta);
     Training::FTarget Target;
-    FVector Origin;
-    bool bReleased = false;
     FString Error;
     FString Slot = TEXT("GuildHeir");
     float SmokeTime = 0;
@@ -345,6 +352,7 @@ private:
     FString Prompt() const;
     FString Dialogue() const;
     FString SpeakerName() const;
+    void ToggleWeapon();
     void Attack();
     void EnterHall();
     void Edit();

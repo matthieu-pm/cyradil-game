@@ -25,8 +25,7 @@ def same_pose(a, b):
     return True
 
 
-check_mesh(folder / 'Studio.vxm')
-for name in names:
+def check_model(folder, name):
     root = folder / name
     raw = (root / 'motion.bin').read_bytes()
     magic, count, *lengths = struct.unpack_from('<4s6I', raw)
@@ -46,3 +45,9 @@ for name in names:
         assert same_pose(frames[0], frames[-1]) == (clip != 'Death'), (name, clip)
         offset += (length+1)*count
     print(f'{name} passed with {count} parts and {len(clips)} motions')
+
+
+if __name__ == '__main__':
+    check_mesh(folder / 'Studio.vxm')
+    for name in names:
+        check_model(folder, name)
