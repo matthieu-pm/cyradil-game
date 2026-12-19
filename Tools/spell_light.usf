@@ -1,21 +1,34 @@
-// Camera-facing glows and motes share the additive pass.
-float2 p = ShapeUV.xy;
-float radius = dot(p,p);
-float halo = saturate(1-radius);
-float3 light = pow(max(Tint.rgb,.001), 1.4);
-float falloff = .58 * halo * halo * halo * halo;
-if (Style.x > 1.5)
+// Additive light under the cartoon shapes: star flashes, soft halos, glowing strokes and glints.
+float2 p = ShapeUV;
+float r = length(p);
+float3 col = Body;
+float a = 0;
+if (Kind < 1.5) // Flash: a star burst on the first frames. Extra.x = ray pairs (0 = a round glow), Extra.y = core size.
 {
-    float head = saturate(.5+.5*p.x);
-    falloff = head * head * saturate(1-abs(p.y));
-    falloff *= falloff;
+    float rays = Extra.x, coreSize = Extra.y > 0 ? Extra.y : .35;
+    float size = lerp(.6, 1, sqrt(Age));
+    float fade = (1 - Age) * (1 - Age);
+    float core = exp(-pow(r / (coreSize * size), 2) * 2) * (1 - smoothstep(.7, 1, r));
+    float ray = pow(abs(cos(atan2(p.y, p.x) * rays + Turn)), 40) * (1 - smoothstep(0, size, r)) * step(.5, rays);
+    col = lerp(Body, Core, core * .6);
+    a = (core + ray) * fade;
 }
-else if (Style.x > .5)
+else if (Kind < 2.5) // Halo: a soft round glow.
+{
+    float halo = saturate(1 - r * r);
+    a = .6 * halo * halo * halo;
+}
+else if (Kind < 3.5) // Glow stroke: soft light along a path. p.y = -1..1 across.
+{
+    float across = saturate(1 - p.y * p.y);
+    a = .55 * across * across;
+}
+else // Glint: a four-pointed sparkle.
 {
     float diamond = abs(p.x) + abs(p.y);
-    float spark = 1-smoothstep(.13,.21,diamond);
-    float rays = exp2(-38 * min(abs(p.x),abs(p.y))) * halo;
-    light = light * (falloff*1.25 + rays*2.6) + (Tint.rgb+.52)*spark*5;
-    falloff = halo;
+    float spark = 1 - smoothstep(.13, .21, diamond);
+    float rays = exp2(-38 * min(abs(p.x), abs(p.y))) * saturate(1 - r);
+    col = Body * (rays * 2.4) + Core * spark * 3;
+    a = saturate(rays + spark) * (1 - Age * Age);
 }
-return float4(light, saturate(falloff * Style.y * Phase.y * SoftDepth));
+return float4(col, saturate(a * Fade * SoftDepth));

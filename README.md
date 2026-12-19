@@ -38,11 +38,22 @@ Each ability has its own icon, windup and impact. The [casting comparison](Art/S
 
 Each resource starts at 100. Regeneration begins one second after casting at 8 mana or 11 stamina per second. Each ability has its own cooldown even if moved to another slot. A cast needs a target in reach unless it affects only the caster. Damage scales with the equipped basic attack. The book displays damage, reach, status effects, costs and cooldowns. [See the five classes in combat](Art/Spells/Combat.jpg).
 
-The game blends the weapon clips with the torso, hand and aim poses in [SpellMotion.h](Source/Cyradil/SpellMotion.h). The same spell always starts from the same clip. The effects in [SpellEffects.cpp](Source/Cyradil/SpellEffects.cpp) follow the cast and recovery timers. [Compare the previous and current effects](Art/Spells/ShaderComparison.jpg).
+The game blends the weapon clips with the torso, hand and aim poses in [SpellMotion.h](Source/Cyradil/SpellMotion.h). The same spell always starts from the same clip. The effects in [SpellEffects.cpp](Source/Cyradil/SpellEffects.cpp) follow the cast and recovery timers.
 
-The [spell surface shader](Tools/spell.usf) animates the facets and edges as a cast lands. A [second shader](Tools/spell_light.usf) adds soft light, sparks and trails. Both fade at intersections with the scene. The Mac build runs [the material generator](Tools/spell.py) when either shader changes or a material is missing.
+Spell effects use the cartoon style of SquigglyFish's CC0 "Godot 4 Earth, Water & Wind Spells VFX + SFX Sampler": flat light, mid and dark tones with a dark outline. Each spell keeps its own theme and colour. Every frame, [the effect canvas](Source/Cyradil/SpellFx.h) rebuilds one mesh with three materials:
+- The [cartoon shader](Tools/spell.usf) draws splashes, swirls, funnels, wisps, leaves, dust, foam, cracks, ripples, puddles, flames and magic circles.
+- The [light shader](Tools/spell_light.usf) adds flashes, halos, glowing strokes and glints.
+- The [solid shader](Tools/spell_solid.usf) draws faceted rock, ice and crystal that crumbles away with glowing seams.
 
-The spell gallery test saves two views per ability in `Saved/Screenshots/MacEditor`. Files starting with `Vfx1_` show windup and `Vfx2_` show impact, numbered in class and spellbook order from 00 to 99.
+The shared shader helpers are in [spell_common.usf](Tools/spell_common.usf). The Mac build runs [the material generator](Tools/spell.py) when a shader changes or a material is missing. The building blocks shared by all classes, such as flashes, splashes, funnels, crowns, bolts and particle sprays, are in [SpellKit.h](Source/Cyradil/SpellKit.h). Each class draws its 20 spells in its own file in [Source/Cyradil/Spells](Source/Cyradil/Spells), such as [MageVisuals.inl](Source/Cyradil/Spells/MageVisuals.inl). An effect plays for 1.25 seconds after release, whatever the attack recovery.
+
+The six sampler effects also exist as standalone actors in [PackFx.h](Source/Cyradil/PackFx.h): Boulder, Stone Spikes, Water Impact, Tidal Nova, Tornado and Wind Aura. Spawn one with `ACyradilPackFx::Play(World, EPackFx::TidalNova, Location)`. You can pass a direction, a scale and a colour. One-shot effects free themselves when they end. Boulder and Wind Aura follow the actor and loop until `Stop()`. [See all six effects](Art/Spells/PackFx.jpg).
+
+The spell gallery test saves two views per ability in `Saved/Screenshots/MacEditor`:
+- Files starting with `Vfx1_` show the windup.
+- Files starting with `Vfx2_` show the impact 0.2 seconds after release.
+
+Files are numbered in class and spellbook order from 00 to 99. Add `-SpellClass=N` (0–4) to capture one class only. `-CyradilPackFx` plays the six standalone effects and saves three views of each as `Pack<effect>_<1-3>.png`.
 
 ## Legendary swords
 
@@ -464,6 +475,7 @@ Tools/mac.sh play -CyradilSmoke -unattended
 Tools/mac.sh play -CyradilSmoke -CyradilWolves -unattended
 Tools/mac.sh play -CyradilSmoke -CyradilSpells -unattended
 Tools/mac.sh play -CyradilSmoke -CyradilSpells -CyradilSpellGallery -unattended -benchmark -fps=30
+Tools/mac.sh play -CyradilSmoke -CyradilSpells -CyradilPackFx -unattended -benchmark -fps=30
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/spells.cpp -o /tmp/cyradil-spells
 /tmp/cyradil-spells
 Tools/mac.sh package
