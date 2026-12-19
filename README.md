@@ -2,7 +2,7 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots. Equipment changes attack damage, recovery and movement speed.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots you own. Equipment changes attack damage, recovery and movement speed.
 
 | Class | Default weapon | Alternate weapon |
 | --- | --- | --- |
@@ -12,11 +12,11 @@ The first scene lets you create an heir and practice attacks inside the abandone
 | Assassin | Dirk | Yew bow |
 | Archer | Yew bow | Dirk |
 
-Changing class keeps your equipped weapon when the new class can use it. Otherwise the game selects the default shown above. The same rule applies to older saves.
+Changing class keeps your equipped weapon when the new class can use it. Otherwise you switch to your best owned weapon for that class. If you own none, you receive a Common copy of the class default shown above.
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
+A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. Everything else comes from loot. Guild management, quests, jobs and recruitment are future work.
 
 ## Stats and levels
 
@@ -31,7 +31,7 @@ Heirs start at level 1 with 5 stat points and gain 5 more each level, up to leve
 | Luck | +5% loot and loot rarity |
 | Charm | +5% negotiation strength |
 
-Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Goblin and wolf kills award XP and save your progress immediately. Loot and negotiation arrive with later systems.
+Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Goblin and wolf kills award XP and save your progress immediately. Negotiation arrives with a later system.
 
 ## Guild hall combat
 
@@ -45,6 +45,36 @@ Each spawn rolls a random level in the range below. Each level above the minimum
 | --- | --- | --- | --- | --- |
 | Thorn and Bog | 1–5 | 30–54 | 5–9 | 30–54 |
 | Knuckle (Elite) | 4–7 | 100–160 | 12–19 | 150–240 |
+
+## Loot and inventory
+
+Every defeated goblin or wolf leaves a glowing loot bag. The glow takes the color of the rarest gear inside. Walk up and press **E** to open it. The gold goes straight to your purse. Click **Take** on single items, or press **E** again to take everything. Bags vanish after 2 minutes.
+
+| Enemy | Always | Gear chance | Potion chance |
+| --- | --- | --- | --- |
+| Thorn and Bog | 1–4 gold + level, 1–2 goblin teeth | 8% | 10% |
+| Knuckle (Elite) | 8–16 gold + 2 × level, iron band | 50% | 35% |
+| Timber wolf | 1–4 gold + level, wolf pelt | 8% | 10% |
+| Brindle (Elite alpha) | 8–16 gold + 2 × level, alpha pelt | 50% | 35% |
+
+Each Luck point raises gold and every drop chance by 5% of its base value. Chances stop at 100%. Luck also makes Uncommon, Rare and Epic gear more likely. Elites roll better rarities.
+
+Gear drops are random pieces from any slot, including weapons for other classes. Rarity adds random stat affixes that count while the item is worn. They stack with spent points and can exceed the 100-point cap.
+
+| Rarity | Color | Affixes | Points per affix |
+| --- | --- | --- | --- |
+| Common | Parchment | 0 | — |
+| Uncommon | Green | 1 | 1–3 |
+| Rare | Blue | 2 | 2–4 |
+| Epic | Purple | 3 | 3–6 |
+
+Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. The right column lists your pack, with **Equip**, **Drink** and **Drop** buttons. Dropping puts the item in a loot bag at your feet. Worn items can't be dropped. The **Equipment** tab of the creator cycles through owned gear only.
+
+You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
+
+Minor health potions restore 30% of max HP and Greater ones restore 60%. Press **Q** to drink the smallest potion that heals you fully, or your largest if none does. Potions share a 5-second cooldown. You keep your inventory and gold when defeated.
+
+Saves made before the inventory existed keep their look. Each piece the heir was wearing becomes a Common item.
 
 ## Briarwell
 
@@ -89,8 +119,10 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
 | Click or Space | Attack the nearest goblin or dummy in the hall or the nearest visible wolf outside |
-| E | Use a door, talk, advance dialogue or say goodbye |
-| Escape | Leave a conversation early |
+| E | Open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
+| I | Open or close the inventory |
+| Q | Drink a health potion |
+| Escape | Close the inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
 Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away.
@@ -127,6 +159,8 @@ The river uses [a custom Unreal material](Tools/river.usf) for animated currents
 
 See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
 
+The loot bag mesh comes from [bag.py](Art/bag.py). Run `python3 Art/bag.py` to rewrite `Content/Voxels/Bag.vxm`. It needs no Blender.
+
 Save edits and export with `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/export.py`. Use flat faces with a uniform Pigment color per face. Apply mesh changes in Edit Mode. The game sets part transforms from their pivots. Barrier empties supply axis-aligned collision boxes. The exporter swaps X and Y and stores each triangle as three float32 positions followed by four linear color bytes. Units are centimeters.
 
 Running `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- --preview` **replaces the Blender file** from the original generation scripts, exports the geometry, and renders the [room](Art/Hall.png) and [character](Art/Hero.png).
@@ -146,6 +180,7 @@ xcrun clang++ -std=c++20 -I Source/Cyradil Tests/goblin_combat.cpp -o /tmp/cyrad
 /tmp/cyradil-goblins
 Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
 Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
+Tools/mac.sh play -CyradilLoot -CyradilSmoke -unattended
 python3 Tests/village.py
 python3 Tests/wolves.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves
@@ -154,6 +189,8 @@ xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-tr
 /tmp/cyradil-training
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/stride.cpp -o /tmp/cyradil-stride
 /tmp/cyradil-stride
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/loot.cpp -o /tmp/cyradil-loot
+/tmp/cyradil-loot
 ```
 
 Packaging produces a local development build under Builds. Distribution signing and notarization are separate.

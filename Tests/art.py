@@ -3,7 +3,7 @@ import struct
 import math
 
 folder = Path(__file__).resolve().parents[1] / 'Content/Voxels'
-required = {'Arrow', 'Bowstring', 'Spell', 'Thigh', 'Hall', 'Scabbard1', 'Scabbard3', 'Dummy', 'Spark', 'Horns', 'Ears', 'Beard', 'Face', 'Eyes'}
+required = {'Arrow', 'Bag', 'Bowstring', 'Spell', 'Thigh', 'Hall', 'Scabbard1', 'Scabbard3', 'Dummy', 'Spark', 'Horns', 'Ears', 'Beard', 'Face', 'Eyes'}
 for part, count in [('Belt',2), ('Hood',3), ('Cape',3), ('Train',3), ('Boot',3), ('Foot',3), ('Glove',3), ('Sleeve',3), ('Weapon',5), ('Hair',4)]:
     required.update(part+str(i) for i in range(count))
 

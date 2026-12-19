@@ -175,6 +175,18 @@ void ACyradilController::Use()
         else SetOverlay(Hud());
         return;
     }
+    if (bInventory) return;
+    if (OpenBag != INDEX_NONE)
+    {
+        TakeLoot(INDEX_NONE);
+        return;
+    }
+    const int32 Bag = NearbyBag();
+    if (Bag != INDEX_NONE)
+    {
+        OpenLoot(Bag);
+        return;
+    }
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
     {
@@ -223,6 +235,7 @@ int32 ACyradilController::CurrentPlot() const
 
 FString ACyradilController::Prompt() const
 {
+    if (NearbyBag() != INDEX_NONE) return TEXT("E   Open loot bag");
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
         return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");
