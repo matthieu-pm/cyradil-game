@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharCourtWizard.Arm0
+CharCourtWizard.Arm1
+CharCourtWizard.Body
+CharCourtWizard.Cape
+CharCourtWizard.Foot0
+CharCourtWizard.Foot1
+CharCourtWizard.Hand0
+CharCourtWizard.Hand1
+CharCourtWizard.Head
+CharCourtWizard.Held
+CharCourtWizard.Leg0
+CharCourtWizard.Leg1
+CharCourtWizard.Panel0
+CharCourtWizard.Panel1
+CharCourtWizard.Shin0
+CharCourtWizard.Shin1

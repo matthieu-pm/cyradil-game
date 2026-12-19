@@ -435,6 +435,19 @@ void ACyradilController::Smoke(float Delta)
         check(RoomIndex==0 && !Hero->bOutside && Hero->IsWeaponStowed());
         check(Hero->GetActorLocation().Z>90 && Hero->GetActorLocation().X<600);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL VILLAGE PASS"));
+        check(!NearMissionBoard());
+        Hero->SetActorLocation(FVector(395,-400,103));
+        break;
+    case 73:
+        check(Prompt()==TEXT("E   Inspect mission board"));
+        Key(EKeys::E,IE_Pressed);
+        break;
+    case 74:
+        Key(EKeys::E,IE_Released);
+        check(NoticeTime>0 && Notice==TEXT("No missions available") && !Busy());
+        FScreenshotRequest::RequestScreenshot(TEXT("MissionBoard.png"),true,false);
+        break;
+    case 75:
         UGameplayStatics::DeleteGameInSlot(Slot,0);
         UE_LOG(LogTemp, Display, TEXT("CYRADIL SMOKE PASS"));
         FPlatformMisc::RequestExit(false);

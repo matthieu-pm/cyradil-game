@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+NpcSiegeEngineer.Arm0
+NpcSiegeEngineer.Arm1
+NpcSiegeEngineer.Body
+NpcSiegeEngineer.Cape
+NpcSiegeEngineer.Foot0
+NpcSiegeEngineer.Foot1
+NpcSiegeEngineer.Hand0
+NpcSiegeEngineer.Hand1
+NpcSiegeEngineer.Head
+NpcSiegeEngineer.Held
+NpcSiegeEngineer.Leg0
+NpcSiegeEngineer.Leg1
+NpcSiegeEngineer.Panel0
+NpcSiegeEngineer.Panel1
+NpcSiegeEngineer.Shin0
+NpcSiegeEngineer.Shin1

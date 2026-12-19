@@ -1,6 +1,7 @@
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "GoblinShowcase.h"
+#include "KingdomGallery.h"
 #include "Dungeon.h"
 #include "Mine.h"
 #include "MedievalMap.h"
@@ -39,6 +40,11 @@ ACyradilGameMode::ACyradilGameMode()
     {
         PlayerControllerClass = AMedievalMap::StaticClass();
         HUDClass = AMedievalHUD::StaticClass();
+    }
+    else if (FParse::Param(FCommandLine::Get(), TEXT("KingdomGallery")))
+    {
+        PlayerControllerClass = AKingdomGallery::StaticClass();
+        HUDClass = AKingdomHUD::StaticClass();
     }
     else if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase"))
           || FParse::Param(FCommandLine::Get(), TEXT("SkeletonShowcase")))
