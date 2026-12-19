@@ -171,18 +171,16 @@ struct FLoadout
     }
 };
 
-struct FTarget
+struct FAttack
 {
-    int Health = 100;
     float Recovery = 0;
     float Impact = 0;
-    float Reset = 0;
     float Flash = 0;
     bool InReach = true;
 
     bool Attack(const FSkill& Skill, double Distance)
     {
-        if (Recovery > 0 || Reset > 0) return false;
+        if (Recovery > 0) return false;
         InReach = Distance <= Skill.Reach;
         if (!InReach) return false;
         Impact = Skill.Delay;
@@ -200,15 +198,32 @@ struct FTarget
         return 1.f+std::min(1.f,(Elapsed-Contact)/(Finish-Contact));
     }
 
-    void Tick(const FSkill& Skill, float Delta)
+    bool Advance(float Delta)
     {
         Recovery = std::max(0.f, Recovery-Delta);
         Flash = std::max(0.f, Flash-Delta);
+        if (Impact <= 0 || (Impact -= Delta) > 0) return false;
+        Flash = .22f;
+        return true;
+    }
+};
+
+struct FTarget : FAttack
+{
+    int Health = 100;
+    float Reset = 0;
+
+    bool Attack(const FSkill& Skill, double Distance)
+    {
+        return Reset <= 0 && FAttack::Attack(Skill,Distance);
+    }
+
+    void Tick(const FSkill& Skill, float Delta)
+    {
         if (Reset > 0 && (Reset -= Delta) <= 0) Health = 100;
-        if (Impact > 0 && (Impact -= Delta) <= 0)
+        if (Advance(Delta))
         {
             Health = std::max(0, Health-Skill.Damage);
-            Flash = .22f;
             if (Health == 0) Reset = 1.8f;
         }
     }

@@ -1,4 +1,5 @@
 #include "Cyradil.h"
+#include "WildWolf.h"
 #include "ProceduralMeshComponent.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -294,6 +295,35 @@ TSharedRef<SWidget> ACyradilController::Hud()
         ];
     }
 
+    if (RoomIndex == INDEX_NONE)
+    {
+        Info->AddSlot().AutoHeight().Padding(0,6,0,0)
+        [
+            SNew(SVerticalBox)
+            .Visibility_Lambda([this] { return WolfTarget ? EVisibility::Visible : EVisibility::Collapsed; })
+            + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,6)
+            [
+                SNew(STextBlock).ColorAndOpacity(Brass).Font(FCoreStyle::GetDefaultFontStyle("Bold",12))
+                .Text_Lambda([this] {
+                    if (!WolfTarget) return FText::GetEmpty();
+                    const auto* Name = WolfTarget->Rank==Wolves::ERank::Elite ? TEXT("Alpha wolf   ·   Elite") : TEXT("Wolf");
+                    return FText::FromString(FString::Printf(TEXT("%s   ·   Level %d"),Name,WolfTarget->Combat.Stats.Level));
+                })
+            ]
+            + SVerticalBox::Slot().AutoHeight()
+            [
+                Meter(Blood,[this] {
+                    return WolfTarget ? float(WolfTarget->Combat.Health)/WolfTarget->Combat.Stats.Health : 0.f;
+                },[this] {
+                    if (!WolfTarget) return FString();
+                    const auto& Combat = WolfTarget->Combat;
+                    return FString::Printf(TEXT("%d / %d HP    ·    %s"),Combat.Health,Combat.Stats.Health,
+                        !Combat.Health ? TEXT("Defeated") : Combat.Bite>0 ? TEXT("Biting") :
+                        Combat.Engaged ? TEXT("In combat") : TEXT("Passive"));
+                })
+            ]
+        ];
+    }
     auto Action = SNew(SVerticalBox);
     if (Speaker != INDEX_NONE)
     {
@@ -315,13 +345,18 @@ TSharedRef<SWidget> ACyradilController::Hud()
                 FString Status = TEXT("Ready");
                 if (Target.Reset>0) Status = TEXT("Resetting");
                 else if (Target.Recovery>0) Status = FString::Printf(TEXT("%.1f s"),Target.Recovery);
+                else if (WolfTarget)
+                {
+                    if (FVector::Dist2D(Hero->GetActorLocation(),WolfTarget->GetActorLocation())>Skill.Reach)
+                        Status = TEXT("Move closer to the wolf");
+                }
                 else if (FVector::Dist2D(Hero->GetActorLocation(),Dummy->GetComponentLocation()) > Skill.Reach)
                     Status = TEXT("Move closer to the dummy");
                 return FText::FromString(AttackName(Skill)+TEXT("    ·    ")+Status);
             })
         ];
         Action->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,6,0,0)
-            [ Caption(RoomIndex==0 ?
+            [ Caption(RoomIndex<=0 ?
                 TEXT("Arrow keys  Move      Shift  Run      Scroll  Zoom      Click / Space  Attack      C  Character & gear") :
                 TEXT("Arrow keys  Move      Shift  Run      Scroll  Zoom      C  Character & gear"),10,Parchment) ];
     }
@@ -331,7 +366,13 @@ TSharedRef<SWidget> ACyradilController::Hud()
             Panel(SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[Caption(Look->HeirName,16,Parchment)]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)
-                [Caption(Races[Look->Race]+TEXT("   /   ")+Classes[Look->Job]+FString::Printf(TEXT("   ·   Level %d"),Look->Level),11,Brass)]
+                [
+                    SNew(STextBlock).ColorAndOpacity(Brass).Font(FCoreStyle::GetDefaultFontStyle("Bold",11))
+                    .Text_Lambda([this] {
+                        return FText::FromString(Races[Look->Race]+TEXT("   /   ")+Classes[Look->Job]+
+                            FString::Printf(TEXT("   ·   Level %d"),Look->Level));
+                    })
+                ]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
                 [
                     Meter(Blood,[this] { return float(Health)/Look->Attributes().MaxHealth(); },
@@ -341,6 +382,13 @@ TSharedRef<SWidget> ACyradilController::Hud()
                 [
                     Meter(Brass,[this] { return Look->Level >= Training::MaxLevel ? 1.f : float(Look->Xp)/Training::XpToNext(Look->Level); },
                         [this] { return XpLabel(*Look); })
+                ]
+                + SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(STextBlock).ColorAndOpacity(Brass).Font(FCoreStyle::GetDefaultFontStyle("Bold",12))
+                    .Margin(FMargin(0,6,0,0))
+                    .Visibility_Lambda([this] { return NoteTime>0 ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .Text_Lambda([this] { return FText::FromString(CombatNote); })
                 ])
         ]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(25)

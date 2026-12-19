@@ -1,0 +1,23 @@
+30 97 21 37 25 53
+Timber.body
+Timber.earL
+Timber.earR
+Timber.foreLLower
+Timber.foreLPaw
+Timber.foreLUpper
+Timber.foreRLower
+Timber.foreRPaw
+Timber.foreRUpper
+Timber.head
+Timber.hindLHock
+Timber.hindLLower
+Timber.hindLPaw
+Timber.hindLUpper
+Timber.hindRHock
+Timber.hindRLower
+Timber.hindRPaw
+Timber.hindRUpper
+Timber.jaw
+Timber.neck
+Timber.tail
+Timber.tip

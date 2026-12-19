@@ -16,7 +16,7 @@ Changing class keeps your equipped weapon when the new class can use it. Otherwi
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-The prototype uses one auto-targeted dummy. The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
+Practice on the auto-targeted dummy in the hall or fight the wolf pack outside. The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
 
 ## Stats and levels
 
@@ -31,7 +31,7 @@ Heirs start at level 1 with 5 stat points and gain 5 more each level, up to leve
 | Luck | +5% loot and loot rarity |
 | Charm | +5% negotiation strength |
 
-Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Nothing grants XP or damages the heir yet, and loot and negotiation arrive with later systems.
+Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Wolf kills grant XP and save your progress immediately. Loot and negotiation arrive with later systems.
 
 ## Briarwell
 
@@ -43,7 +43,18 @@ The lanes lead to farmland, wooded hills and 120 level building plots. Step betw
 
 All five buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
 
-Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation. Combat practice stays inside the guild hall.
+Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation.
+
+## Wolf pack
+
+Leave the hall and walk north around either side of the building. Two wolves (levels 1 and 3) and an Elite alpha (level 4) wait on the hillside behind it. Click or press **Space** to attack the nearest visible wolf within weapon range. Each wolf fights back only after you hit it. Step out of reach during the wind-up to dodge a bite. Breaking line of sight or moving more than 15 m from a wolf's spawn sends it home at full health.
+
+| Wolf | Level range | Starting HP | Bite damage | XP per kill |
+| --- | --- | --- | --- | --- |
+| Timber | 1–5 | 50 | 7 | 30 |
+| Brindle (Elite alpha) | 4–7 | 120 | 13 | 150 |
+
+The table shows values at the lowest level for each rank. Each additional level adds 20% of the starting value to HP, damage and XP. Round the final result to the nearest integer. Defeated wolves return after 30 seconds with a random level in their range. If you fall, you wake up in the guild hall at full HP with your level and XP intact.
 
 ## Play on Apple Silicon
 
@@ -64,7 +75,7 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
-| Click or Space | Basic attack against the dummy when in range |
+| Click or Space | Attack the dummy in the hall or the nearest visible wolf outside |
 | E | Use a door, talk, advance dialogue or say goodbye |
 | Escape | Leave a conversation early |
 | C | Return to the creator and reset the room |
@@ -74,6 +85,8 @@ Your weapon rides on your back while idle, walking or sprinting. The dirk hangs 
 Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Movement, your health and the target's health reset each visit.
 
 ## Art
+
+See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
 Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The four smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
@@ -94,9 +107,13 @@ To render the three-view sheet from the saved model, run `blender -b Art/Cyradil
 ```sh
 Tools/mac.sh editor
 Tools/mac.sh play -CyradilSmoke -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilWolves -unattended
 Tools/mac.sh package
 python3 Tests/art.py
 python3 Tests/village.py
+python3 Tests/wolves.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves
+/tmp/cyradil-wolves
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training
 /tmp/cyradil-training
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/stride.cpp -o /tmp/cyradil-stride
