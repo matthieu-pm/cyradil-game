@@ -10,6 +10,7 @@
 #include "GoblinModel.h"
 #include "Cyradil.generated.h"
 
+class AWildWolf;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class USphereComponent;
@@ -152,7 +153,7 @@ private:
     float NoticeTime = 0;
     FString Notice;
     void BuildGoblins(USceneComponent* Root);
-    void ResetFight();
+    void ResetGoblins();
     void Revive();
     void TickGoblins(float Delta);
     void HitGoblin(int32 Id, const Training::FSkill& Skill);
@@ -167,6 +168,7 @@ private:
     float SmokeTime = 0;
     int32 SmokeStep = 0;
     void Smoke(float Delta);
+    void SmokeWolves(float Delta);
     enum ETab { CharacterTab, EquipmentTab, StatsTab };
     ETab Tab = CharacterTab;
     int32 Health = Training::BaseHealth;
@@ -201,6 +203,15 @@ private:
     int32 Line = 0;
     bool bReturning[3] = {};
     float WorkTime[3] = {};
+    UPROPERTY() TArray<TObjectPtr<AWildWolf>> Pack;
+    UPROPERTY() TObjectPtr<AWildWolf> WolfTarget;
+    FString CombatNote;
+    float NoteTime = 0;
+    void BuildPack();
+    void ClearCombat();
+    AWildWolf* NearestWolf() const;
+    void ResolveWolfAttack(const Training::FSkill& Skill);
+    void TickPack(float Delta);
     void BuildVillage();
     void TickVillage(float Delta);
     int32 NearbyDoor() const;

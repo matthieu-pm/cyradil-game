@@ -1,6 +1,7 @@
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "GoblinShowcase.h"
+#include "WildWolf.h"
 #include "Components/InputComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -115,16 +116,22 @@ int32 ACyradilController::ClosestTarget() const
 
 void ACyradilController::Attack()
 {
-    if (!Hero || Hero->bCreating || RoomIndex != 0) return;
+    if (!Hero || Hero->bCreating || RoomIndex > 0 || Speaker != INDEX_NONE || Target.Recovery>0) return;
     const auto Skill = Look->Gear().Skill;
     const FVector Position = Hero->GetActorLocation();
-    const int32 Id = ClosestTarget();
-    const FVector Goal = Id == INDEX_NONE ? Post : Goblins[Id].Position();
-    if (!Target.Attack(Skill,FVector::Dist2D(Position,Goal),Id == INDEX_NONE)) return;
+    if (RoomIndex == INDEX_NONE)
+    {
+        WolfTarget = NearestWolf();
+        if (!WolfTarget) return;
+    }
+    const int32 Id = RoomIndex == 0 ? ClosestTarget() : INDEX_NONE;
+    const bool IsDummy = !WolfTarget && Id == INDEX_NONE;
+    const FVector Aim = WolfTarget ? WolfTarget->GetActorLocation() : IsDummy ? Post : Goblins[Id].Position();
+    if (!Target.Attack(Skill,FVector::Dist2D(Position,Aim),IsDummy)) return;
     AttackId = Id;
     bReleased = false;
     Hero->DrawWeapon(FMath::RandHelper(Training::AttackCount));
-    Hero->SetActorRotation((Goal-Position).GetSafeNormal2D().Rotation());
+    Hero->SetActorRotation((Aim-Position).GetSafeNormal2D().Rotation());
     Effect->SetLightColor(FLinearColor::FromSRGBColor(FColor(Skill.Color>>16,Skill.Color>>8,Skill.Color)));
 }
 
@@ -140,21 +147,32 @@ void ACyradilController::PlayerTick(float Delta)
     Move->bOrientRotationToMovement = !Hero->bCreating && Target.Impact <= 0;
     const auto Skill = Look->Gear().Skill;
     NoticeTime = FMath::Max(0.f,NoticeTime-Delta);
-    if (AttackId == INDEX_NONE) Target.Tick(Skill,Delta);
+    NoteTime = FMath::Max(0.f,NoteTime-Delta);
+    if (RoomIndex == INDEX_NONE)
+    {
+        if (Target.Advance(Delta)) ResolveWolfAttack(Skill);
+        if (Target.Impact<=0 && Target.Flash<=0) WolfTarget = NearestWolf();
+    }
+    else if (AttackId == INDEX_NONE) Target.Tick(Skill,Delta);
     else if (Target.Advance(Delta)) HitGoblin(AttackId,Skill);
     TickGoblins(Delta);
+    TickPack(Delta);
     const bool bCasting = Target.Impact > 0;
     const float Phase = Target.MotionPhase(Skill,Look->Held);
     Hero->Animate(Delta,Phase);
     if (Hero->bCreating) return;
     if (RoomIndex == INDEX_NONE) TickVillage(Delta);
-    if (RoomIndex != 0) return;
+    if (RoomIndex > 0) return;
+    const bool bHit = Target.Flash > 0;
+    if (RoomIndex == 0)
+    {
+        const bool DummyHit = bHit && AttackId == INDEX_NONE;
+        Dummy->SetRelativeRotation(FRotator(DummyHit ? -9*Target.Flash/.22f : 0,0,0));
+        Dummy->SetRelativeScale3D(FVector(1,1,Target.Reset>0 ? .32 : 1));
+    }
     const FVector Bullseye = AttackId == INDEX_NONE ? Post+FVector(-40,0,117) :
         Goblins[AttackId].Position()+FVector(0,0,76);
-    const bool bHit = Target.Flash > 0;
-    const bool DummyHit = bHit && AttackId == INDEX_NONE;
-    Dummy->SetRelativeRotation(FRotator(DummyHit ? -9*Target.Flash/.22f : 0,0,0));
-    Dummy->SetRelativeScale3D(FVector(1,1,Target.Reset>0 ? .32 : 1));
+    const FVector AimPoint = WolfTarget ? WolfTarget->GetActorLocation() : Bullseye;
     const bool Bow = Look->Held == Training::Bow;
     const bool Magic = Look->Held == Training::Staff || Look->Held == Training::Scepter;
     const bool Flying = Phase >= 1.f;
@@ -173,23 +191,75 @@ void ACyradilController::PlayerTick(float Delta)
         FVector Point = Tip;
         if (Bow)
         {
-            const FRotator Aim = (Bullseye-Origin).Rotation();
-            Point = FMath::Lerp(Origin,Bullseye-Aim.Vector()*69,Travel);
+            const FRotator Aim = (AimPoint-Origin).Rotation();
+            Point = FMath::Lerp(Origin,AimPoint-Aim.Vector()*69,Travel);
             Arrow->SetWorldLocationAndRotation(Point,Aim);
         }
         else if (Magic)
         {
             if (Flying)
             {
-                const FVector Start = Look->Job == 2 ? Bullseye+FVector(0,0,350) : Origin;
-                Point = FMath::Lerp(Start,Bullseye,Travel);
+                const FVector Start = Look->Job == 2 ? AimPoint+FVector(0,0,350) : Origin;
+                Point = FMath::Lerp(Start,AimPoint,Travel);
             }
             Bolt->SetWorldLocationAndRotation(Point,FRotator(0,Phase*280,0));
             Bolt->SetWorldScale3D(FVector(FMath::Min(1.f,Phase)*1.3f));
         }
         Effect->SetWorldLocation(Point);
     }
-    else if (bHit) Effect->SetWorldLocation(Bullseye+FVector(-50,0,0));
+    else if (bHit) Effect->SetWorldLocation(AimPoint+FVector(-50,0,0));
+}
+
+void ACyradilController::ClearCombat()
+{
+    WolfTarget = nullptr;
+    NoteTime = 0;
+    for (auto& Wolf : Pack) Wolf->Disengage();
+    Target = {};
+    ResetGoblins();
+    Dummy->SetRelativeRotation(FRotator::ZeroRotator);
+    Dummy->SetRelativeScale3D(FVector::OneVector);
+    Bolt->SetVisibility(false);
+    Arrow->SetVisibility(false);
+    Effect->SetVisibility(false);
+}
+
+void ACyradilController::ResolveWolfAttack(const Training::FSkill& Skill)
+{
+    if (!WolfTarget || !WolfTarget->Combat.Health || !WolfTarget->CanSee(Hero) ||
+        FVector::Dist2D(Hero->GetActorLocation(),WolfTarget->GetActorLocation())>Skill.Reach)
+    {
+        Target.Flash = 0;
+        return;
+    }
+    const int32 Xp = WolfTarget->Strike(Skill.Damage);
+    if (!Xp) return;
+    const int32 Previous = Look->Level;
+    Training::GainXp(Look->Level,Look->Xp,Xp);
+    CombatNote = Previous == Training::MaxLevel ? TEXT("Max level") : FString::Printf(TEXT("+%d XP"),Xp);
+    if (Look->Level>Previous)
+        CombatNote += FString::Printf(TEXT("    ·    Level %d"),Look->Level);
+    if (!UGameplayStatics::SaveGameToSlot(Look,Slot,0))
+        CombatNote += TEXT("    ·    Could not save progress");
+    NoteTime = 3;
+}
+
+void ACyradilController::TickPack(float Delta)
+{
+    for (auto& Wolf : Pack)
+    {
+        const int32 Damage = Wolf->Update(Delta,RoomIndex==INDEX_NONE ? Hero.Get() : nullptr);
+        if (Damage<=0) continue;
+        Health = FMath::Max(0, Health-Damage);
+        if (Health == 0)
+        {
+            Travel(0);
+            Health = Look->Attributes().MaxHealth();
+            CombatNote = TEXT("Defeated    ·    HP restored");
+            NoteTime = 4;
+            return;
+        }
+    }
 }
 
 void ACyradilController::Revive()
@@ -198,7 +268,7 @@ void ACyradilController::Revive()
     Hero->ConsumeMovementInputVector();
     Hero->SetActorLocationAndRotation(Spawn,FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
     Health = Look->Attributes().MaxHealth();
-    ResetFight();
+    ClearCombat();
     Notice = TEXT("Defeated    ·    Health restored    ·    XP kept");
     NoticeTime = 4;
 }
@@ -214,12 +284,7 @@ void ACyradilController::Edit()
     RoomIndex = 0;
     Speaker = INDEX_NONE;
     Hero->Dress(*Look);
-    ResetFight();
-    Dummy->SetRelativeRotation(FRotator::ZeroRotator);
-    Dummy->SetRelativeScale3D(FVector::OneVector);
-    Bolt->SetVisibility(false);
-    Arrow->SetVisibility(false);
-    Effect->SetVisibility(false);
+    ClearCombat();
     bShowMouseCursor = true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
     SetOverlay(Creator());
@@ -242,7 +307,7 @@ void ACyradilController::EnterHall()
     bHasSave = true;
     Health = Look->Attributes().MaxHealth();
     Hero->bCreating = false;
-    ResetFight();
+    ClearCombat();
     Hero->SetActorRotation(FRotator(0,180,0));
     bShowMouseCursor = false;
     SetOverlay(Hud());

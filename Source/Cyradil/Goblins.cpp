@@ -57,9 +57,8 @@ void ACyradilController::BuildGoblins(USceneComponent* Root)
     Goblins.RemoveAll([](const FHallGoblin& Enemy) { return !Enemy.Body; });
 }
 
-void ACyradilController::ResetFight()
+void ACyradilController::ResetGoblins()
 {
-    Target = {};
     AttackId = INDEX_NONE;
     NoticeTime = 0;
     for (auto& Enemy : Goblins)
@@ -81,8 +80,11 @@ void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
 {
     auto& Enemy = Goblins[Id];
     const bool Melee = Look->Held == Training::Longsword || Look->Held == Training::Dirk;
-    if (!ClearStrike(Enemy.Position()) || (Melee && FVector::Dist2D(Hero->GetActorLocation(),Enemy.Position()) > Skill.Reach)) return;
-    Target.Flash = .22f;
+    if (!ClearStrike(Enemy.Position()) || (Melee && FVector::Dist2D(Hero->GetActorLocation(),Enemy.Position()) > Skill.Reach))
+    {
+        Target.Flash = 0;
+        return;
+    }
     const int32 Reward = Enemy.Fighter.Hit(Skill.Damage);
     if (!Reward) return;
     Enemy.Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);

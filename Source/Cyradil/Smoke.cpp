@@ -2,6 +2,7 @@
 
 #if !UE_BUILD_SHIPPING
 #include "Kismet/GameplayStatics.h"
+#include "WildWolf.h"
 #include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -12,6 +13,11 @@ void ACyradilController::Smoke(float Delta)
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilCombat")))
     {
         SmokeCombat(Delta);
+        return;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilWolves")))
+    {
+        SmokeWolves(Delta);
         return;
     }
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilAttacks")))
@@ -376,6 +382,95 @@ void ACyradilController::Smoke(float Delta)
         UE_LOG(LogTemp,Display,TEXT("CYRADIL VILLAGE PASS"));
         UGameplayStatics::DeleteGameInSlot(Slot,0);
         UE_LOG(LogTemp, Display, TEXT("CYRADIL SMOKE PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
+    }
+}
+
+void ACyradilController::SmokeWolves(float Delta)
+{
+    SmokeTime += Delta;
+    if (SmokeTime < (SmokeStep==0 ? 3.f : 1.f)) return;
+    SmokeTime = 0;
+    switch (SmokeStep++)
+    {
+    case 0:
+        Look = NewObject<UHeirSave>(this);
+        Look->Validate();
+        Hero->Dress(*Look);
+        EnterHall();
+        Travel(INDEX_NONE);
+        check(Pack.Num()==3);
+        Hero->SetActorLocation(Pack[0]->GetActorLocation()+FVector(0,-480,100));
+        Hero->Distance = 690;
+        break;
+    case 1:
+        check(WolfTarget==Pack[0] && Health==100 && !WolfTarget->Combat.Engaged);
+        check(WolfTarget->Combat.Health==50 && Look->Gear().Skill.Damage==32);
+        FScreenshotRequest::RequestScreenshot(TEXT("Timber.png"),true,false);
+        Attack();
+        check(Target.Impact>0);
+        break;
+    case 2:
+        check(Pack[0]->Combat.Health==18 && Pack[0]->Combat.Engaged);
+        check(!Pack[1]->Combat.Engaged && !Pack[2]->Combat.Engaged);
+        FScreenshotRequest::RequestScreenshot(TEXT("WolfChase.png"),true,false);
+        break;
+    case 4:
+        check(Health==93 && Look->Xp==0);
+        Attack();
+        break;
+    case 5:
+        check(!Pack[0]->Combat.Health && Look->Xp==30);
+        FScreenshotRequest::RequestScreenshot(TEXT("WolfKill.png"),true,false);
+        break;
+    case 6:
+        Hero->SetActorLocation(Pack[2]->GetActorLocation()+FVector(0,350,100));
+        break;
+    case 7:
+        check(WolfTarget==Pack[2] && WolfTarget->Combat.Health==120 && Health==93);
+        FScreenshotRequest::RequestScreenshot(TEXT("Brindle.png"),true,false);
+        Attack();
+        break;
+    case 9:
+        check(Health==80 && WolfTarget==Pack[2]);
+        Attack();
+        break;
+    case 10: case 11:
+        Attack();
+        break;
+    case 12:
+    {
+        check(!Pack[2]->Combat.Health && Look->Level==2 && Look->Xp==80);
+        const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Saved && Saved->Level==2 && Saved->Xp==80);
+        FScreenshotRequest::RequestScreenshot(TEXT("WolfLevel.png"),true,false);
+        break;
+    }
+    case 13:
+        Health = 1;
+        Hero->SetActorLocation(Pack[1]->GetActorLocation()+FVector(0,220,100));
+        break;
+    case 14:
+        check(WolfTarget==Pack[1]);
+        Attack();
+        break;
+    case 17:
+        check(RoomIndex==0 && !Hero->bOutside && Health==100 && Look->Level==2 && Look->Xp==80);
+        check(!WolfTarget && !Pack[1]->Combat.Engaged && Pack[1]->Combat.Health==70);
+        FScreenshotRequest::RequestScreenshot(TEXT("WolfDefeat.png"),true,false);
+        break;
+    case 30:
+        check(!Pack[0]->Combat.Health && !Pack[2]->Combat.Health);
+        break;
+    case 36:
+        check(Pack[0]->Combat.Health>0 && !Pack[2]->Combat.Health);
+        break;
+    case 43:
+        check(Pack[2]->Combat.Health>=120 && Pack[2]->Combat.Stats.Level<=7);
+        check(!Pack[2]->IsHidden() && Pack[2]->GetActorEnableCollision());
+        UGameplayStatics::DeleteGameInSlot(Slot,0);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL WOLVES PASS"));
         FPlatformMisc::RequestExit(false);
         break;
     }
