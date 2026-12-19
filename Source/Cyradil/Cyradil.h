@@ -50,6 +50,8 @@ class UHeirSave : public USaveGame
     GENERATED_BODY()
 
 public:
+    static const TArray<FString> HairStyles;
+
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Body = 0;
     UPROPERTY() int32 Race = 1;
@@ -125,7 +127,12 @@ class AHeir : public ACharacter
 public:
     AHeir();
     void Dress(const UHeirSave& Look);
+    void InitAttackEffects(USceneComponent* Root);
+    void ToggleWeapon();
     void DrawWeapon(int32 Variant);
+    void StartAttack(const Training::FSkill& Skill);
+    void AnimateAttack(float Delta, const Training::FAttack& Attack, const Training::FSkill& Skill,
+                       FVector AimPoint = FVector::ZeroVector);
     FVector WeaponPoint() const;
     FVector Sole(int32 Leg) const
     {
@@ -133,18 +140,30 @@ public:
     }
     void Animate(float Delta, float AttackPhase);
     bool IsWeaponStowed() const;
+    /** Plays a short hit reaction over the current motion. */
+    void Flinch();
+    /** Collapses until Rise. */
+    void Fall();
+    void Rise();
+    bool HasFallen() const { return FallTime >= 0; }
+    /** Nods once while listening. */
+    void Nod();
     void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
     bool bCreating = true;
     bool bOutside = false;
     bool bTalking = false;
     int32 Chore = INDEX_NONE;
-    float Effort = 0;
+    /** Clip a villager works through while standing still, or NAME_None. */
+    FName Work;
     float Distance = 1060;
     float PreviewYaw = 18;
 
 private:
     UPROPERTY() TObjectPtr<USceneComponent> Model;
+    UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;
+    UPROPERTY() TObjectPtr<USceneComponent> Head;
+    UPROPERTY() TObjectPtr<USceneComponent> Tool;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Arms;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Forearms;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Shins;
@@ -160,14 +179,32 @@ private:
     double TipHeight = 0;
     float DrawAmount = 0;
     float DrawRemaining = 0;
+    bool bKeepDrawn = false;
+    bool bSunstrike = false;
+    FVector Origin;
+    bool bReleased = false;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Strings;
     int32 AttackVariant = 0;
     FVector Hand(int32 Side) const;
+    FTransform TorsoInModel() const;
     void Reach(int32 Side, const FVector& Goal, float Weight);
-    void PoseWeapon(FRotator Rotation, float AttackPhase);
-    float Phase = 0;
+    void PoseWeapon(const FTransform& Ready, float AttackPhase);
+    float Clock = 0;
+    float Stride = 0;
+    float Gait = 0;
     float Motion = 0;
     float Sprint = 0;
+    float TalkWeight = 0;
+    float WorkWeight = 0;
+    float WorkClock = 0;
+    FName LastWork;
+    float FlinchTime = -1;
+    FName FlinchClip;
+    float FallTime = -1;
+    float NodTime = -1;
     float CurrentDistance = 1060;
 };
 
@@ -186,9 +223,6 @@ private:
     UPROPERTY() TObjectPtr<UHeirSave> Look;
     UPROPERTY() TObjectPtr<AHeir> Hero;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Dummy;
-    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     TSharedPtr<SWidget> Overlay;
     struct FHallGoblin
     {
@@ -247,14 +281,16 @@ private:
     void BuildGoblins(USceneComponent* Root);
     void ResetGoblins();
     void Revive();
+    /** Plays the heir's fall, then revives them in the hall. */
+    void Collapse();
+    /** Seconds left in the heir's fall before they wake in the hall. */
+    float Dying = 0;
     void TickGoblins(float Delta);
     void HitGoblin(int32 Id, const Training::FSkill& Skill);
     int32 ClosestTarget() const;
     bool ClearStrike(const FVector& Position) const;
     void SmokeCombat(float Delta);
     Training::FTarget Target;
-    FVector Origin;
-    bool bReleased = false;
     FString Error;
     FString Slot = TEXT("GuildHeir");
     float SmokeTime = 0;
@@ -316,6 +352,7 @@ private:
     FString Prompt() const;
     FString Dialogue() const;
     FString SpeakerName() const;
+    void ToggleWeapon();
     void Attack();
     void EnterHall();
     void Edit();

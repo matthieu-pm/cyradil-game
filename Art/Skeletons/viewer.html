@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skeletons · Cyradil Bestiary</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#272d28;--line:#c8c2b5;--paper:#f6f3eb;--accent:#884528}
+body{margin:0;min-height:100svh;background:var(--paper);color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,select{cursor:pointer;background:none;border:0;color:inherit;font:inherit;border-radius:6px;padding:10px 15px}
+button:hover,select:hover{background:#2423180d}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header,footer,.row,nav{display:flex;align-items:center}
+header,footer{margin:0 4vw;justify-content:space-between;gap:14px}
+header{height:92px;border-bottom:1px solid var(--line)}
+.brand{gap:15px}
+h1{font:normal 30px Georgia,serif;letter-spacing:-.7px;margin:3px 0 0}
+small{font-size:10px;font-weight:650;letter-spacing:2.2px;text-transform:uppercase;color:var(--accent)}
+#views{border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;padding:0 10px}
+#camera{padding:9px 5px}
+#cards{margin:auto;position:relative;width:min(96vw,1800px);display:flex;flex-wrap:wrap;justify-content:center;align-content:center;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;top:0;left:0;pointer-events:none;z-index:-1}
+.card{width:20%;height:clamp(260px,min(100svh - 246px,36vw),610px);display:flex;align-items:flex-end;justify-content:center;gap:11px;touch-action:pan-y;cursor:grab;user-select:none;transition:background .16s}
+.card:hover{background:#55412608}
+@media(min-width:961px){
+#cards:not(.solo) canvas{mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent);mask-size:20% 100%}
+}
+.card:active{cursor:grabbing}
+.card span{font:clamp(21px,2.1vw,32px)/1 Georgia,serif;letter-spacing:-.6px}
+.card small{display:block;letter-spacing:1.6px;margin-top:9px;color:#805736}
+.card em{font:12px ui-monospace,monospace;color:#946e52;letter-spacing:1px;display:block;margin:0 0 8px}
+.solo .card em{display:none}
+#cards.solo .card{width:100%;height:clamp(280px,calc(100svh - 294px),980px)}
+.solo .card span{font-size:32px}
+.solo .card{touch-action:none}
+#switch{gap:5px;flex-wrap:wrap;justify-content:center}
+#switch button{padding:6px 11px;font-size:13px}
+#hint{font-size:13px;color:#756e64}
+aside{min-height:52px;display:flex;align-items:center;justify-content:center}
+footer{padding:20px 0 24px;border-top:1px solid var(--line);flex-wrap:wrap}
+nav{gap:3px}
+#play{width:40px;height:40px;border-radius:50%;background:var(--ink);color:white;display:grid;place-items:center;padding:0}
+#transport{gap:15px;flex:1;max-width:570px}
+input{flex:1;min-width:70px;accent-color:var(--ink);cursor:pointer;height:5px}
+#counter{font:12px ui-monospace,monospace;width:70px;text-align:right}
+#rate{font-weight:550;padding:8px 3px}
+[hidden]{display:none!important}
+@media(max-width:960px){
+footer{background:var(--paper);position:sticky;bottom:0;justify-content:center;gap:12px;padding:13px 0}
+nav{justify-content:center;width:100%}
+#cards .card{width:33.333%;height:clamp(220px,calc((100svh - 254px)/2),390px)}
+#cards.solo .card{width:100%;height:calc(100svh - 302px)}
+.card span{font-size:20px}
+header{height:76px}
+}
+@media(max-width:540px){
+header{gap:6px}
+.brand{gap:8px}
+h1{font-size:22px}
+.brand svg{display:none}
+header{margin:0 2vw}
+#camera{max-width:106px}
+small{font-size:9px;letter-spacing:1px}
+button,#camera{font-size:13px;padding:9px 10px}
+#views{padding:0 4px}
+#reset{display:none}
+#cards .card{width:50%;padding:6px 0;gap:6px;height:clamp(228px,calc((100svh - 250px)/3),340px)}
+#switch{gap:0}
+#switch button{padding:6px}
+.card small{font-size:10px}
+}
+</style>
+<header>
+<div class="row brand">
+<svg width="44" height="48" viewBox="0 0 44 48" fill="currentColor" aria-hidden="true">
+<path fill-rule="evenodd" d="M4 28 2 15 9 5 22 2 35 5 42 15 40 28 34 31 33 41 28 44 28 36 25 36 25 45 19 45 19 36 16 36 16 44 11 41 10 31ZM8 16 9 23 14 26 19 23 19 20ZM36 16 25 20 25 23 30 26 35 23ZM22 25 18 32 26 32Z"/>
+</svg>
+<div><small>Cyradil &nbsp; / &nbsp; Bestiary</small><h1>Skeletons</h1></div>
+</div>
+<div class="row">
+<button id="back" hidden>← Lineup</button>
+<div id="views"><select aria-label="Camera angle" id="camera">
+<option>Three-quarter</option><option>Profile</option><option>Front</option><option>Game angle</option><option>Rear</option><option disabled>Custom</option>
+</select></div>
+<button id="reset" title="Reset view" aria-label="Reset view"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v5h5M3 8a7 7 0 1 1 0 5"/></svg></button>
+</div></header>
+<main id="cards"><canvas></canvas></main>
+<aside><div id="hint">Drag to rotate &nbsp; · &nbsp; Select a skeleton to inspect</div><div class="row" id="switch" hidden></div></aside>
+<footer>
+<nav aria-label="Animation"></nav>
+<div class="row" id="transport">
+<button id="play" aria-label="Pause"></button>
+<input id="time" type="range" min="0" max="60" step=".01" value="0" aria-label="Animation frame">
+<output id="counter"></output>
+<select aria-label="Speed" id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</div></footer>
+<script>
+const models=/*MODELS*/[]
+/*RENDERER*/
+const cards=$('#cards'), bar=$('#switch'), time=$('#time'), camera=$('#camera')
+let active=-1,clip=0,frame=0,playing=true,azimuth=-.26,altitude=.18,zoom=1,dirty=true
+function button(parent,text,fn){
+  const b=document.createElement('button')
+  b.textContent=text
+  b.onclick=fn
+  parent.append(b)
+  return b
+}
+function select(index){
+  active=index
+  $('#back').hidden=bar.hidden=active<0
+  $('#hint').hidden=active>=0
+  cards.classList.toggle('solo',active>=0)
+  models.forEach((w,i)=>{
+    w.card.hidden=active>=0&&i!==active
+    w.tab.setAttribute('aria-pressed',active===i)
+  })
+  zoom=1
+  dirty=true
+}
+models.forEach((w,i)=>{
+  w.draw=w.meshes.map(unpack)
+  w.frames=w.motions.map(s=>new Float32Array(decode(s)))
+  w.matrices=w.draw.map(()=>new Float32Array(12))
+  w.tab=button(bar,w.name,()=>select(i))
+  const card=w.card=button(cards,'',e=>{if(!moved||!e.detail)select(active<0?i:-1)})
+  card.className='card'
+  card.innerHTML='<span><em>0'+(i+1)+'</em>'+w.name+'<small>'+w.weapon+'</small></span>'
+})
+const clips=['Idle','Walk','Attack','Hit','Death'].map((name,i)=>button($('nav'),name,()=>{
+  clips.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  clip=i
+  frame=0
+  time.max=models[0].frames[i].length/(12*models[0].draw.length)-1
+  play(true)
+}))
+function play(on){
+  playing=on
+  dirty=true
+  $('#play').setAttribute('aria-label',on?'Pause':'Play')
+  $('#play').innerHTML='<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="'+(on?'M3 2h3v12H3zm7 0h3v12h-3z':'M4 1l11 7-11 7z')+'"/></svg>'
+}
+$('#play').onclick=()=>play(!playing)
+time.oninput=()=>{frame=+time.value;play(false)}
+$('#back').onclick=()=>select(-1)
+camera.onchange=()=>{
+  ;[azimuth,altitude]=[[-.26,.18],[Math.PI/2,.12],[0,.16],[-.65,.86],[2.65,.32]][camera.selectedIndex]
+  dirty=true
+}
+$('#reset').onclick=()=>{camera.selectedIndex=0;camera.onchange();zoom=1}
+let drag,moved=false
+cards.onpointerdown=e=>{
+  moved=false
+  drag=[e.clientX,e.clientY,azimuth,altitude]
+  e.target.closest('button')?.setPointerCapture(e.pointerId)
+}
+cards.onpointermove=e=>{
+  if(!drag)return
+  const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+  if(Math.abs(dx)+Math.abs(dy)<4&&!moved)return
+  dirty=moved=true
+  azimuth=drag[2]-dx*.009
+  altitude=Math.min(1.46,Math.max(.03,drag[3]+dy*.007))
+  camera.selectedIndex=5
+}
+cards.onpointerup=cards.onpointercancel=()=>drag=null
+cards.addEventListener('wheel',e=>{
+  if(active<0)return
+  e.preventDefault()
+  zoom=Math.max(.65,Math.min(2.1,zoom*Math.exp(-e.deltaY*.002)))
+  dirty=true
+},{passive:false})
+document.onkeydown=e=>{
+  if(e.key==='Escape'||e.key==='0')select(-1)
+  if(e.target.matches('select,input'))return
+  if(e.key===' '&&!e.target.matches('button')){e.preventDefault();play(!playing)}
+  if(+e.key>=1&&+e.key<=models.length)select(+e.key-1)
+  if(e.key==='ArrowRight')select((active+1)%models.length)
+  if(e.key==='ArrowLeft')select(active<=0?models.length-1:active-1)
+}
+function render(w,x,y,width,height){
+  const frames=w.frames[clip],a=Math.floor(frame),mix=frame-a
+  const b=Math.min(a+1,+time.max),stride=w.draw.length*12
+  w.matrices.forEach((m,i)=>{
+    for(let k=0;k<12;k++){
+      const index=i*12+k
+      m[k]=frames[a*stride+index]*(1-mix)+frames[b*stride+index]*mix
+    }
+  })
+  function draw(){
+    w.draw.forEach((fn,i)=>{
+      gl.uniformMatrix3x4fv(u.transform,false,w.matrices[i])
+      fn()
+    })
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+  gl.bindTexture(gl.TEXTURE_2D,null)
+  gl.viewport(0,0,768,768)
+  gl.clear(gl.DEPTH_BUFFER_BIT)
+  gl.uniform1i(u.shadow,1)
+  draw()
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  gl.bindTexture(gl.TEXTURE_2D,shadowMap)
+  const side=Math.abs(Math.sin(azimuth))
+  const span=clip===4?250+80*side:clip===2?320+35*side:188+78*side
+  const tall=clip===2?342:clip===4?336:254
+  const scale=zoom*Math.min(width/span,height/tall)
+  const offset=clip===4?0:10*Math.cos(azimuth)
+  gl.enable(gl.SCISSOR_TEST)
+  gl.scissor(x,y,width,height)
+  gl.viewport(x-scale*offset,y-scale*(clip===2?23:0),width,height)
+  gl.uniform2f(u.scale,2*scale/width,2*scale/height)
+  gl.uniform1i(u.shadow,0)
+  gl.uniform1i(u.ground,1)
+  floor()
+  gl.uniform1i(u.ground,0)
+  draw()
+  gl.disable(gl.SCISSOR_TEST)
+}
+let last=performance.now()
+function tick(now){
+  if(playing){
+    frame=(frame+Math.min(100,now-last)*.03*$('#rate').value)%(+time.max+(clip===4?21:0))
+    dirty=true
+  }
+  last=now
+  if(dirty){
+    dirty=false
+    const elapsed=frame
+    frame=Math.min(+time.max,frame)
+    time.value=frame
+    $('#counter').value=Math.floor(frame)+' / '+time.max
+    const rect=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio,2)
+    const width=Math.round(rect.width*ratio),height=Math.round(rect.height*ratio)
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    const c=Math.cos(azimuth),s=Math.sin(azimuth),h=Math.cos(altitude),v=Math.sin(altitude)
+    gl.uniform3f(u.right,c,s,0)
+    gl.uniform3f(u.up,-s*v,c*v,h)
+    gl.uniform3f(u.eye,s*h,-c*h,v)
+    for(const w of models){
+      if(w.card.hidden)continue
+      const r=w.card.getBoundingClientRect()
+      const label=active<0?94:72
+      render(w,(r.left-rect.left)*ratio,(rect.bottom-r.bottom+label)*ratio,r.width*ratio,(r.height-label)*ratio)
+    }
+    frame=elapsed
+  }
+  requestAnimationFrame(tick)
+}
+new ResizeObserver(()=>dirty=true).observe(cards)
+clips[0].click()
+requestAnimationFrame(tick)
+</script>
+</html>

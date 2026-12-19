@@ -16,7 +16,7 @@ Each armor slot has its starter pieces plus 32 more, and each weapon kind has it
 
 Warriors can also wield the seven legendary swords below. Changing class keeps your equipped weapon when the new class can use it. Otherwise you switch to your best owned weapon for that class. If you own none, you receive a Common copy of the class default shown above.
 
-Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
+Each basic attack randomly picks one of five motions for the equipped weapon: library sword cuts for the longsword, thrusts, hooks and slashes for the dirk, and throws, chops, thrusts and sweeps for the staff and scepter. The bow keeps its five hand-made draws. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
 A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. Everything else comes from loot. Guild management, quests, jobs and recruitment are future work.
 
@@ -53,9 +53,9 @@ Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP
 
 ## Guild hall combat
 
-Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Approach your target and press **Space** or click. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
+Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
 
-Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. At zero HP, you return to your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
+Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. Each hit makes you flinch. At zero HP, you collapse for two seconds, then wake at your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
 
 Each spawn rolls a random level in the range below. Each level above the minimum adds 20% of the starting values, rounded to the nearest integer.
 
@@ -106,7 +106,7 @@ The lanes lead to farmland, wooded hills and 120 level building plots. Step betw
 
 All five buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
 
-Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation.
+Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation. They gesture as they talk, and you fold your arms and nod at each new line.
 
 ## Wolf pack
 
@@ -117,7 +117,7 @@ Leave the hall and walk north around either side of the building. Two wolves (le
 | Timber | 1–5 | 50 | 7 | 30 |
 | Brindle (Elite alpha) | 4–7 | 120 | 13 | 150 |
 
-The table shows values at the lowest level for each rank. Each additional level adds 20% of the starting value to HP, damage and XP. Round the final result to the nearest integer. Defeated wolves return after 30 seconds with a random level in their range. If you fall, you wake up in the guild hall at full HP with your level and XP intact.
+The table shows values at the lowest level for each rank. Each additional level adds 20% of the starting value to HP, damage and XP. Round the final result to the nearest integer. Defeated wolves return after 30 seconds with a random level in their range. If you fall, you collapse for two seconds and wake up in the guild hall at full HP with your level and XP intact.
 
 ## Play on Apple Silicon
 
@@ -138,16 +138,74 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
-| Click or Space | Attack the nearest goblin or dummy in the hall or the nearest visible wolf outside |
+| Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
+| R | Draw or stow your weapon without attacking |
 | E | Open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
 | Escape | Close the inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
-Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away.
+Press **R** to keep your weapon drawn while exploring and fighting. Press **R** again to put it away. Attacking with a stowed weapon draws it automatically for 1.6 seconds after your last attack. Attacks without a target use the same recovery time and deal no damage.
 
 Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
+
+## Dungeon preview
+
+Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/README.md) with a fresh heir. Use WASD or the arrows to move, Shift to run, the wheel to zoom, E to interact and R to return to the bridge. The preview leaves your save untouched.
+
+[Bridge](Art/Dungeon/Causeway.png) · [Level overview](Art/Dungeon/Overview.png) · [Blender scene](Art/Dungeon/Dungeon.blend)
+
+## Medieval map
+
+Run `Tools/mac.sh play -MedievalMap` to explore a separate 64 × 56 m map. You start at the market crossroads facing the gatehouse. Walk straight through the arch to the keep, or turn right and cross the bridge to the windmill and fields. The map uses a temporary heir and leaves your save and Briarwell alone.
+
+Walk up to a door and press **E** to enter. The six village buildings, keep, round tower and square tower face south. The gatehouse door is on the courtyard side of the eastern pier. Both bastion doors face into the courtyard. Press **E** by the ground-floor door to leave.
+
+The keep has four 26 × 18 m interiors behind its original façade. Enter the great hall through its double doors. Walk north up the stairs on the right to reach the armoury, royal chambers and high council chamber. Take the stairs on the left to descend. The change happens automatically halfway along each flight. Each floor has its own activity.
+
+Follow the prompt to a workstation and press **E** to use it. Press again to reverse the change or collect the result. Try serving the tavern feast, milling flour or stoking the forge. Any bed lets you rest until dusk or dawn. Changes last for this visit to the map. Flight takes you outside and switching back returns you to the heir in the room.
+
+| Key | Action |
+| --- | --- |
+| WASD or arrows | Walk or fly relative to the camera |
+| Left Shift | Move faster |
+| F | Switch between walking and free flight. Returning to walking takes you back to the heir |
+| M | Enter flight with the entire map in view |
+| E | Enter or leave a room, use furniture, or climb in flight |
+| Click or Space | Attack straight ahead on foot, indoors or outside |
+| R | Draw or stow your weapon on foot |
+| Q / T | Orbit outdoors on foot. Q descends in flight |
+| Mouse | Hold the right button to look around on foot. In flight, move the mouse to steer |
+| Scroll | Zoom on foot or move along the viewing direction in flight |
+| N / H | Switch between day and night or hide and show controls |
+
+[Day](Art/Medieval/Day.png) · [Night](Art/Medieval/Night.png) · [25 models](Art/Medieval/Models.png) · [20 terrain tiles](Art/Medieval/Tiles.png) · [15 rooms](Art/Medieval/Interiors.png) · [Four keep floors](Art/Medieval/Keep.png)
+
+[Medieval.blend](Art/Medieval/Medieval.blend) contains the assembled town, 45 outdoor assets, 15 rooms and their activity meshes. The interiors sit south of town. Toggle the Activities collection to preview changes. Roads and waterways use 25 cm cells. The 8 m terrain tiles snap together at ground level. The timber framing, masonry, props and foliage use centimetre dimensions to match Briarwell and the heir. Repeated objects share mesh data. Edit in Blender's Edit Mode, save, then run `blender -b Art/Medieval/Medieval.blend --python-exit-code 1 -P Art/export.py` to update the meshes and collision boxes in `Content/Voxels/Medieval`.
+
+[world.py](Art/Medieval/world.py) controls outdoor placement and collision. [rooms.py](Art/Medieval/rooms.py) defines the rooms, furniture and door positions used to generate `rooms.txt`. The game reads each model name, north and east position in centimetres, yaw in degrees and glow flag from `map.txt`. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Medieval/create.py -- --preview` to regenerate the layout, Blender file, game assets and previews. This replaces manual edits.
+
+## Skeleton showcase
+
+[Watch the review](Art/Skeletons/Review.mp4), [open the offline 3D lineup](Art/Skeletons/Skeletons.html) in a WebGL 2 browser or run `Tools/mac.sh play -SkeletonShowcase` in Unreal. The five candidates carry broken swords. The showcase leaves normal encounters and saved characters untouched.
+
+| Key | Skeleton | Weapon and attack |
+| --- | --- | --- |
+| 1 | Rattle | A chipped shortsword and a quick chop |
+| 2 | Skitter | A curved sabre and a low lunging cut |
+| 3 | Bastion | A heavy greatsword and an overhead cleave |
+| 4 | Veil | A cup-hilt rapier and a fencing thrust |
+| 5 | Regent | A gilded blade and a sweeping backhand |
+
+In Unreal, press **0** for the lineup, **Left / Right** to change motion, **R** to repeat the current motion and **Space** to pause. In the browser, drag to orbit, click a skeleton to focus, scroll to zoom and scrub the timeline to compare poses. Press **Escape** to return to the lineup.
+
+[Skeletons.blend](Art/Skeletons/Skeletons.blend) contains a collection per skeleton. Idle, walk, attack, hit and death start at frames 1, 62, 93, 130 and 149 at 30 fps. Walk cycles play in place. Edit the individual [model scripts](Art/Skeletons) to keep changes across rebuilds. The following commands replace the generated Blender scene, viewer and Unreal assets and check all five clips per model.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/Skeletons/create.py
+python3 Tests/skeletons.py
+```
 
 ## Goblin showcase
 
@@ -179,9 +237,24 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
 
+### Character motion
+
+The heir and villagers move with clips from Quaternius' [Universal Animation Library](https://quaternius.com/animviewer.html) 1 and 2 (CC0), stored in [Art/Heir/Library](Art/Heir/Library). Walk, jog and sprint blend by speed and share one phase so the boots stay planted. Villagers draw water, water the beds, sow, harvest, hammer and kneel at the forge.
+
+[motion.py](Art/Heir/motion.py) retargets the library skeleton onto the voxel parts and writes `Content/Voxels/Heir/motion.bin`. The `CLIPS` and `ATTACKS` tables at the top choose the source clips and attack contact times. Rebuild and preview with:
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/Heir/motion.py
+blender -b --factory-startup --python-exit-code 1 -P Art/Heir/preview.py -- /tmp/heir Walk Sword0
+```
+
+The preview writes one eight-frame sheet per clip. Leave out clip names to render all of them. The libraries have no wolf or bow motion, so wolves and bow draws keep their own animation.
+
 See [Legendary swords](Art/Legendary/README.md) for the sword models and their converter.
 
 See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
+
+[Windswept and Feathered](Art/Hair.png) are the last two hair styles in the character creator. Set headgear to Bare to see the full cuts. [hair.py](Art/hair.py) builds each cut and its tucked version for headgear.
 
 The loot bag mesh comes from [bag.py](Art/bag.py). Run `python3 Art/bag.py` to rewrite `Content/Voxels/Bag.vxm`. It needs no Blender.
 
@@ -216,6 +289,8 @@ xcrun clang++ -std=c++20 -I Source/Cyradil Tests/goblin_combat.cpp -o /tmp/cyrad
 /tmp/cyradil-goblins
 Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
 Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
+Tools/mac.sh play -MedievalMap -CyradilSmoke -unattended
+python3 Tests/medieval.py
 Tools/mac.sh play -CyradilLoot -CyradilSmoke -unattended
 python3 Tests/village.py
 python3 Tests/wolves.py
@@ -224,8 +299,7 @@ xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolv
 /tmp/cyradil-wolves
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training
 /tmp/cyradil-training
-xcrun clang++ -std=c++20 -I Source/Cyradil Tests/stride.cpp -o /tmp/cyradil-stride
-/tmp/cyradil-stride
+python3 Tests/heir_motion.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/loot.cpp -o /tmp/cyradil-loot
 /tmp/cyradil-loot
 ```

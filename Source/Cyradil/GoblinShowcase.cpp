@@ -12,7 +12,9 @@
 
 namespace
 {
-const TCHAR* const Names[] = {TEXT("Knuckle"), TEXT("Shard"), TEXT("Bog"), TEXT("Kettle"), TEXT("Thorn")};
+const TCHAR* const Goblins[] = {TEXT("Knuckle"), TEXT("Shard"), TEXT("Bog"), TEXT("Kettle"), TEXT("Thorn")};
+const TCHAR* const Skeletons[] = {TEXT("Rattle"), TEXT("Skitter"), TEXT("Bastion"), TEXT("Veil"), TEXT("Regent")};
+static_assert(UE_ARRAY_COUNT(Goblins) == UE_ARRAY_COUNT(Skeletons));
 const TCHAR* const Motions[] = {TEXT("Idle"), TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Death")};
 constexpr float Spacing = 185.f;
 }
@@ -39,16 +41,19 @@ void AGoblinShowcase::BeginPlay()
     Sun(FRotator(-48,32,0), 3.4, FLinearColor(1,.89,.76), true);
     Sun(FRotator(-18,-45,0), 1.2, FLinearColor(.72,.87,1), false);
     Sun(FRotator(-42,160,0), 2, FLinearColor(1,.94,.8), false);
+    bSkeletons = FParse::Param(FCommandLine::Get(), TEXT("SkeletonShowcase"));
+    const auto& Names = bSkeletons ? Skeletons : Goblins;
+    const TCHAR* Group = bSkeletons ? TEXT("Skeletons") : TEXT("Goblins");
     for (const TCHAR* Name : Names)
     {
         auto& Model = Models.AddDefaulted_GetRef();
-        if (!Model.Load(Name, Stage) || (!Lengths.IsEmpty() && Lengths != Model.Lengths))
+        if (!Model.Load(Name, Stage, Group) || (!Lengths.IsEmpty() && Lengths != Model.Lengths))
         {
-            UE_LOG(LogTemp, Error, TEXT("Cannot load goblin %s"), Name);
+            UE_LOG(LogTemp, Error, TEXT("Cannot load %s/%s"), Group, Name);
             return;
         }
         Lengths = Model.Lengths;
-        Model.Pivot->SetRelativeRotation(FRotator(0,14,0));
+        Model.Pivot->SetRelativeRotation(FRotator(0,bSkeletons ? -12 : 14,0));
     }
     StudioCamera = GetWorld()->SpawnActor<ACameraActor>();
     auto* Lens = StudioCamera->GetCameraComponent();
@@ -64,6 +69,11 @@ void AGoblinShowcase::BeginPlay()
     SetInputMode(FInputModeGameOnly());
 }
 
+float AGoblinShowcase::LineupWidth() const
+{
+    return bSkeletons ? 1050.f : 5*Spacing;
+}
+
 void AGoblinShowcase::FrameLineup()
 {
     for (int32 I = 0; I < Models.Num(); ++I)
@@ -73,8 +83,9 @@ void AGoblinShowcase::FrameLineup()
         Pivot->SetRelativeLocation(FVector(0, Focus ? 0 : (I-2)*Spacing, 0));
     }
     const FRotator Angle(-14,0,0);
-    StudioCamera->SetActorLocationAndRotation(FVector(0,0,74)-Angle.Vector()*1850, Angle);
-    StudioCamera->GetCameraComponent()->SetOrthoWidth(Focus ? 550.f : 5*Spacing);
+    StudioCamera->SetActorLocationAndRotation(FVector(0,0,bSkeletons ? 107 : 74)-Angle.Vector()*1850, Angle);
+    const float Width = Focus ? (bSkeletons ? 610.f : 550.f) : LineupWidth();
+    StudioCamera->GetCameraComponent()->SetOrthoWidth(Width);
 }
 
 void AGoblinShowcase::PlayerTick(float Delta)
@@ -116,9 +127,10 @@ void AGoblinShowcase::Smoke()
             InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,
                 FInputDeviceId::CreateFromInternalId(0), Button, Event, FPlatformTime::Cycles64()));
     };
+    const TCHAR* Prefix = bSkeletons ? TEXT("Skeleton") : TEXT("Goblin");
     if (SmokeStep < 5 && Clip == SmokeStep && Time >= Lengths[Clip]*.47f)
     {
-        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Goblin%s.png"), Motions[Clip]), true, false);
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s%s.png"), Prefix, Motions[Clip]), true, false);
         ++SmokeStep;
     }
     else if (SmokeStep == 5 && Clip == 0)
@@ -136,14 +148,14 @@ void AGoblinShowcase::Smoke()
     }
     else if (SmokeStep == 7 && bFrozen)
     {
-        FScreenshotRequest::RequestScreenshot(TEXT("GoblinFocus.png"), true, false);
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%sFocus.png"), Prefix), true, false);
         Key(EKeys::Zero);
         Key(EKeys::Left);
         ++SmokeStep;
     }
     else if (SmokeStep == 8 && Focus == 0 && Clip == 0)
     {
-        UE_LOG(LogTemp, Display, TEXT("CYRADIL GOBLINS PASS"));
+        UE_LOG(LogTemp, Display, TEXT("CYRADIL %s PASS"), bSkeletons ? TEXT("SKELETONS") : TEXT("GOBLINS"));
         FPlatformMisc::RequestExit(false);
     }
 }
@@ -165,8 +177,9 @@ void AGoblinHUD::DrawHUD()
     if (Review->bRepeat) Title += TEXT("  /  Repeat");
     if (Review->bFrozen) Title += TEXT("  /  Paused");
     Label(Title, .5, .08, 2);
+    const auto& Names = Review->bSkeletons ? Skeletons : Goblins;
     for (int32 I = 0; I < UE_ARRAY_COUNT(Names); ++I)
         if (!Review->Focus || Review->Focus == I+1)
-            Label(FString::Printf(TEXT("%d   %s"), I+1, Names[I]), Review->Focus ? .5 : (I+.5)/5, Review->Focus ? .84 : .74, 1.45);
+            Label(FString::Printf(TEXT("%d   %s"), I+1, Names[I]), Review->Focus ? .5 : .5+(I-2)*Spacing/Review->LineupWidth(), Review->Focus ? .84 : .74, 1.45);
     Label(TEXT("1-5   Focus       0   Lineup       Left / Right   Motion       R   Repeat       Space   Pause"), .5, .92, 1.2);
 }

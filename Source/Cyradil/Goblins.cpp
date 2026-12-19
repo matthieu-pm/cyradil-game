@@ -164,7 +164,7 @@ void ACyradilController::TickGoblins(float Delta)
                 }
             }
         }
-        const int32 Damage = State.TickSwing(Delta,InRange);
+        const int32 Damage = State.TickSwing(Delta,InRange && Dying <= 0);
         if (Damage)
         {
             Health = FMath::Max(0,Health-Damage);
@@ -172,9 +172,10 @@ void ACyradilController::TickGoblins(float Delta)
             NoticeTime = 1;
             if (Health == 0)
             {
-                Revive();
+                Collapse();
                 return;
             }
+            Hero->Flinch();
         }
         Enemy.Phase = FMath::Fmod(Enemy.Phase+Delta,2.f);
         if (State.Swing > 0) Model.Pose(EGoblinMotion::Attack,(1.2f-State.Swing)*30);

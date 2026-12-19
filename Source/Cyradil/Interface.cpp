@@ -191,7 +191,7 @@ TSharedRef<SWidget> ACyradilController::Creator()
         Choice(TEXT("Body"),&Look->Body,{TEXT("Male"),TEXT("Female")});
         Choice(TEXT("Race"),&Look->Race,Races);
         Choice(TEXT("Class"),&Look->Job,Classes);
-        Choice(TEXT("Hair style"),&Look->Hair,{TEXT("Tousled"),TEXT("Long"),TEXT("Braid"),TEXT("Topknot")});
+        Choice(TEXT("Hair style"),&Look->Hair,UHeirSave::HairStyles);
         Choice(TEXT("Hair color"),&Look->Color,{TEXT("Chestnut"),TEXT("Raven"),TEXT("Honey"),TEXT("Copper"),TEXT("Silver"),TEXT("Indigo")});
         Choice(TEXT("Skin tone"),&Look->Tone,{TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V")});
     }
@@ -443,6 +443,8 @@ TSharedRef<SWidget> ACyradilController::Hud()
                 const auto Message = Prompt();
                 if (!Message.IsEmpty()) return FText::FromString(Message);
                 const auto Skill = Look->Gear().Skill;
+                if (Target.Impact>0 && !Target.HasTarget)
+                    return FText::FromString(AttackName(Skill)+TEXT("    ·    Attacking"));
                 const int32 Id = WolfTarget || Target.Impact > 0 ? AttackId : ClosestTarget();
                 const bool Post = !WolfTarget && Id == INDEX_NONE;
                 const FString Name = WolfTarget ? TEXT("Wolf") : Post ? TEXT("Training dummy") : Goblins[Id].Name;
@@ -456,9 +458,7 @@ TSharedRef<SWidget> ACyradilController::Hud()
             })
         ];
         Action->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,6,0,0)
-            [ Caption(RoomIndex<=0 ?
-                TEXT("Arrows  Move      Shift  Run      Scroll  Zoom      Click / Space  Attack      I  Inventory      Q  Potion      C  Character") :
-                TEXT("Arrows  Move      Shift  Run      Scroll  Zoom      I  Inventory      Q  Potion      C  Character"),10,Parchment) ];
+            [ Caption(TEXT("Arrows  Move     Shift  Run     Scroll  Zoom     Click / Space  Attack     R  Draw / stow     I  Inventory     Q  Potion     C  Character"),10,Parchment) ];
     }
     return Canvas(SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(25)
