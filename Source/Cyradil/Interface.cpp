@@ -24,7 +24,6 @@ const FLinearColor Field(.05,.074,.092);
 const FLinearColor Blood(.62,.07,.05);
 const FLinearColor Danger(.95,.36,.28);
 const TArray<FString> Classes = {TEXT("Mage"),TEXT("Warrior"),TEXT("Priest"),TEXT("Assassin"),TEXT("Archer")};
-const TArray<FString> Races = {TEXT("Human"),TEXT("Elf"),TEXT("Dwarf"),TEXT("Demonic"),TEXT("Dark elf")};
 
 TSharedRef<SWidget> Caption(const FString& Value, int32 Size, FLinearColor Color)
 {
@@ -182,12 +181,12 @@ TSharedRef<SWidget> ACyradilController::Creator()
         + SHorizontalBox::Slot().FillWidth(.7f)
         [Button(TEXT("Stats"),[this] { Tab=StatsTab; SetOverlay(Creator()); }, Tab==StatsTab)]
     ];
-    auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values) {
-        auto Cycle = [this,Index,Count=Values.Num()](int Direction) {
-            const int32 Next = (*Index+Direction+Count)%Count;
+    auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values, int32 First=0) {
+        auto Cycle = [this,Index,First,Count=Values.Num()](int Direction) {
+            const int32 Next = First+(*Index-First+Direction+Count)%Count;
             if (Index == &Look->Job) Look->ChangeClass(Next);
+            else if (Index == &Look->Appearance) Look->SelectAppearance(Next);
             else *Index = Next;
-            if (Index == &Look->Appearance && Look->IsEmber() && !Look->bTriedEmber) Look->RestoreEmber();
             Hero->Dress(*Look);
             if (Index == &Look->Appearance) SetOverlay(Creator());
         };
@@ -199,7 +198,7 @@ TSharedRef<SWidget> ACyradilController::Creator()
             + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).HAlign(HAlign_Center)
             [
                 SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)).ColorAndOpacity(Parchment)
-                .Text_Lambda([Values,Index]{ return FText::FromString(Values[*Index]); })
+                .Text_Lambda([Values,Index,First]{ return FText::FromString(Values[*Index-First]); })
             ]
             + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("›"),[Cycle]{ Cycle(1); }) ]
         ];
@@ -218,21 +217,12 @@ TSharedRef<SWidget> ACyradilController::Creator()
                 Error = Look->HeirName.Len()>24 ? TEXT("Use up to 24 characters.") : TEXT("");
             })
         ];
-        Choice(TEXT("Appearance"),&Look->Appearance,{TEXT("Custom"),TEXT("Ember")});
+        Choice(TEXT("Appearance"),&Look->Appearance,UHeirSave::Appearances,1);
         Choice(TEXT("Class"),&Look->Job,Classes);
-        if (Look->IsEmber())
-        {
-            Rows->AddSlot().AutoHeight().Padding(0,8)
-            [ Caption(TEXT("Change armor and weapons in Equipment."),10,Muted) ];
-        }
-        else
-        {
+        if (Look->HasBodyVariants())
             Choice(TEXT("Body"),&Look->Body,{TEXT("Male"),TEXT("Female")});
-            Choice(TEXT("Race"),&Look->Race,Races);
-            Choice(TEXT("Hair style"),&Look->Hair,UHeirSave::HairStyles);
-            Choice(TEXT("Hair color"),&Look->Color,{TEXT("Chestnut"),TEXT("Raven"),TEXT("Honey"),TEXT("Copper"),TEXT("Silver"),TEXT("Indigo")});
-            Choice(TEXT("Skin tone"),&Look->Tone,{TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV"),TEXT("V")});
-        }
+        Rows->AddSlot().AutoHeight().Padding(0,8)
+        [ Caption(TEXT("Change armor and weapons in Equipment."),10,Muted) ];
     }
     else if (Tab == EquipmentTab)
     {
@@ -271,12 +261,11 @@ TSharedRef<SWidget> ACyradilController::Creator()
                 + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("›"),[Cycle]{ Cycle(1); }) ]
             ];
         }
-        if (Look->IsEmber())
-            Rows->AddSlot().AutoHeight().Padding(0,4)
-            [ Button(TEXT("Restore Ember outfit"),[this] {
-                Look->RestoreEmber();
-                Hero->Dress(*Look);
-            }) ];
+        Rows->AddSlot().AutoHeight().Padding(0,4)
+        [ Button(TEXT("Restore ")+Look->AppearanceName()+TEXT(" outfit"),[this] {
+            Look->RestoreOutfit();
+            Hero->Dress(*Look);
+        }) ];
         Rows->AddSlot().AutoHeight().Padding(0,5)
             [ Caption(TEXT("Click a name to browse. Enter the hall to keep your gear."),10,Muted) ];
         Rows->AddSlot().AutoHeight().Padding(0,5)
@@ -514,7 +503,7 @@ TSharedRef<SWidget> ACyradilController::Hud()
                 [
                     SNew(STextBlock).ColorAndOpacity(Brass).Font(FCoreStyle::GetDefaultFontStyle("Bold",11))
                     .Text_Lambda([this] {
-                        return FText::FromString((Look->IsEmber() ? FString(TEXT("Ember")) : Races[Look->Race])+TEXT("   /   ")+Classes[Look->Job]+
+                        return FText::FromString(Look->AppearanceName()+TEXT("   /   ")+Classes[Look->Job]+
                             FString::Printf(TEXT("   ·   Level %d"),Look->Level));
                     })
                 ]

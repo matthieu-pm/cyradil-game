@@ -152,7 +152,9 @@ void AKingdomGallery::BeginPlay()
     GalleryCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
     Visitor = GetWorld()->SpawnActor<AHeir>(FVector(-320,0,103),FRotator::ZeroRotator);
     Possess(Visitor);
-    Visitor->Dress(*NewObject<UHeirSave>(this));
+    auto* Kit = NewObject<UHeirSave>(this);
+    Kit->StartKit();
+    Visitor->Dress(*Kit);
     Visitor->bCreating = false;
     Visitor->Distance = 1450;
     Visitor->GetCharacterMovement()->bOrientRotationToMovement = true;

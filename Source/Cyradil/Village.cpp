@@ -113,14 +113,11 @@ void ACyradilController::BuildVillage()
         Local->Chore = I;
         Local->bCreating = false;
         UHeirSave* Clothes = NewObject<UHeirSave>(Local);
-        Clothes->Race = I == 2 ? 2 : 0;
+        Clothes->Appearance = I == 1 ? 4 : 3;
         Clothes->Body = I == 2 ? 0 : 1;
-        Clothes->Color = I == 0 ? 3 : I == 1 ? 1 : 4;
-        Clothes->Hair = I == 0 ? 2 : I == 1 ? 3 : 0;
         Clothes->Hood = Training::NoHead;
         Clothes->Cloak = Training::NoCape;
         Clothes->Coat = I;
-        Clothes->Tone = I == 2 ? 1 : 2;
         Local->Dress(*Clothes);
         auto* Move = Local->GetCharacterMovement();
         Move->bRunPhysicsWithNoController = true;
