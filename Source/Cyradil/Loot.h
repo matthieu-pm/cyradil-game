@@ -21,19 +21,67 @@ inline constexpr const char* RarityNames[RarityCount] = {"Common","Uncommon","Ra
 inline constexpr const char* MaterialNames[MaterialCount] = {"Goblin tooth","Iron band","Wolf pelt","Alpha pelt"};
 inline constexpr const char* PotionNames[PotionCount] = {"Minor health potion","Greater health potion"};
 
-/** Wearable bases per slot. Head and Cloak also have an empty option at index Bases[Slot]. */
-inline constexpr std::array<int,SlotCount> Bases{3,3,3,3,3,Training::WeaponCount};
-/** Bases a regular gear drop picks from. Legendary swords drop separately. */
-constexpr int Pool(int Slot) { return Slot == Weapon ? Training::FirstLegendary : Bases[Slot]; }
-constexpr int PoolSize() { return Pool(Head)+Pool(Cloak)+Pool(Torso)+Pool(Hands)+Pool(Feet)+Pool(Weapon); }
-constexpr int LegendaryCount = Training::WeaponCount-Training::FirstLegendary;
+/** Wearable bases per slot, matching the Training catalogs. */
+inline constexpr std::array<int,SlotCount> Bases{Training::HeadCount,Training::CapeCount,Training::TorsoCount,
+    Training::HandsCount,Training::FeetCount,Training::WeaponCount};
 constexpr bool Optional(int Slot) { return Slot == Head || Slot == Cloak; }
-constexpr int Nothing(int Slot) { return Optional(Slot) ? Bases[Slot] : -1; }
+/** The catalog entry for wearing nothing in Head and Cloak, -1 elsewhere. */
+constexpr int Nothing(int Slot) { return Slot == Head ? Training::NoHead : Slot == Cloak ? Training::NoCape : -1; }
+constexpr int LegendaryCount = Training::LegendaryCount;
+static_assert(int(Training::Common) == Common && int(Training::Epic) == Epic);
 
-/** Weights are in tenths of a kilogram. */
-inline constexpr std::array<std::array<int,Training::WeaponCount>,SlotCount> GearWeight{{
-    {5,8,3}, {20,25,15}, {60,30,180}, {10,3,30}, {20,10,40}, {30,50,25,10,20, 60,40,80,60,40,50,50}
-}};
+/** The lowest rarity a base comes in. Starters are Common and the legendary swords Epic. */
+constexpr int Tier(int Slot, int Base)
+{
+    if (Slot < 0 || Slot >= SlotCount || Base < 0 || Base >= Bases[Slot]) return Common;
+    switch (Slot)
+    {
+    case Head: return Training::Head[Base].Tier;
+    case Cloak: return Training::Cape[Base].Tier;
+    case Torso: return Training::Torso[Base].Tier;
+    case Hands: return Training::Hands[Base].Tier;
+    case Feet: return Training::Feet[Base].Tier;
+    default: return Training::Weapon[Base].Tier;
+    }
+}
+
+/** Whether a regular gear drop of Rarity can be this base. Legendary swords drop separately. */
+constexpr bool Droppable(int Slot, int Base, int Rarity)
+{
+    return Base != Nothing(Slot) && !(Slot == Weapon && Training::IsLegendary(Base)) && Tier(Slot,Base) <= Rarity;
+}
+
+constexpr int PoolSize(int Rarity)
+{
+    int Size = 0;
+    for (int Slot = 0; Slot < SlotCount; ++Slot)
+        for (int Base = 0; Base < Bases[Slot]; ++Base) Size += Droppable(Slot,Base,Rarity);
+    return Size;
+}
+
+/** Weights are in tenths of a kilogram. Starters and legendary swords are weighed by hand. */
+inline constexpr std::array<std::array<int,3>,Weapon> StarterWeight{{{5,8,3},{20,25,15},{60,30,180},{10,3,30},{20,10,40}}};
+inline constexpr std::array<int,Training::FirstLegendary+Training::LegendaryCount> FirstWeaponWeight{
+    30,50,25,10,20, 60,40,80,60,40,50,50};
+/** Typical weight of the rest of the catalog, by armor slot and by weapon form. */
+inline constexpr std::array<int,Weapon> ArmorWeight{8,20,70,12,22};
+inline constexpr std::array<int,5> FormWeight{30,50,25,10,20};
+
+/** Lighter for quick gear, heavier for slow gear. */
+constexpr int GearWeight(int Slot, int Base)
+{
+    if (Base == Nothing(Slot)) return 0;
+    if (Slot == Weapon)
+    {
+        if (Base < int(FirstWeaponWeight.size())) return FirstWeaponWeight[Base];
+        return std::max(1,FormWeight[Training::Weapon[Base].Kind]*(100-4*Training::Weapon[Base].Speed)/100);
+    }
+    if (Base < 3) return StarterWeight[Slot][Base];
+    const int Speed = Slot == Head ? Training::Head[Base].Speed : Slot == Cloak ? Training::Cape[Base].Speed :
+        Slot == Torso ? Training::Torso[Base].Speed : Slot == Hands ? Training::Hands[Base].Speed : Training::Feet[Base].Speed;
+    return std::max(1,ArmorWeight[Slot]*(100-4*Speed)/100);
+}
+
 inline constexpr std::array<int,MaterialCount> MaterialWeight{1,15,20,30};
 inline constexpr std::array<int,PotionCount> PotionWeight{3,5};
 /** Health restored, in percent of max HP. */
@@ -60,12 +108,13 @@ struct FItem
     std::array<int,Training::StatCount> Bonus{};
     int Count = 1;
 
+    /** Raises Rarity to the base's tier. */
     static constexpr FItem Make(int Slot, int Base, int Rarity = Common)
     {
         FItem Item;
         Item.Type = Slot;
         Item.Base = Base;
-        Item.Rarity = Rarity;
+        Item.Rarity = std::max(Rarity,Tier(Slot,Base));
         return Item;
     }
 
@@ -85,7 +134,7 @@ struct FItem
 
     constexpr int Weight() const
     {
-        const int Each = Kind == Gear ? GearWeight[Type][Base] : Kind == Material ? MaterialWeight[Type] : PotionWeight[Type];
+        const int Each = Kind == Gear ? GearWeight(Type,Base) : Kind == Material ? MaterialWeight[Type] : PotionWeight[Type];
         return Each*Count;
     }
 
@@ -94,8 +143,8 @@ struct FItem
         if (Count < 1) return false;
         if (Kind == Material) return Type >= 0 && Type < MaterialCount;
         if (Kind == Potion) return Type >= 0 && Type < PotionCount;
-        if (Kind != Gear || Type < 0 || Type >= SlotCount || Base < 0 || Base >= Bases[Type]) return false;
-        if (Count != 1 || Rarity < Common || Rarity >= RarityCount) return false;
+        if (Kind != Gear || Type < 0 || Type >= SlotCount || Base < 0 || Base >= Bases[Type] || Base == Nothing(Type)) return false;
+        if (Count != 1 || Rarity < Tier(Type,Base) || Rarity >= RarityCount) return false;
         int Lines = 0;
         for (int Points : Bonus)
         {
@@ -182,13 +231,21 @@ inline void RollAffixes(FRandom& Random, FItem& Item)
         Item.Bonus[Order[Line]] = Random.Range(AffixPoints[Item.Rarity][0],AffixPoints[Item.Rarity][1]);
 }
 
-/** A random non-legendary wearable from any slot, with Rarity distinct stat affixes. */
+/** A random non-legendary wearable of tier Rarity or below, from any slot, with Rarity distinct stat affixes. */
 inline FItem RollGear(FRandom& Random, int Rarity)
 {
-    int Pick = Random.Range(0,PoolSize()-1);
-    int Slot = 0;
-    while (Pick >= Pool(Slot)) Pick -= Pool(Slot++);
-    FItem Item = FItem::Make(Slot,Pick,Rarity);
+    int Pick = Random.Range(0,PoolSize(Rarity)-1);
+    int Slot = 0, Base = 0;
+    for (;; ++Base)
+    {
+        if (Base == Bases[Slot])
+        {
+            ++Slot;
+            Base = 0;
+        }
+        if (Droppable(Slot,Base,Rarity) && Pick-- == 0) break;
+    }
+    FItem Item = FItem::Make(Slot,Base,Rarity);
     RollAffixes(Random,Item);
     return Item;
 }

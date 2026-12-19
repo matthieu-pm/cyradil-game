@@ -182,8 +182,9 @@ void ACyradilController::PlayerTick(float Delta)
     const FVector Bullseye = AttackId == INDEX_NONE ? Post+FVector(-40,0,117) :
         Goblins[AttackId].Position()+FVector(0,0,76);
     const FVector AimPoint = WolfTarget ? WolfTarget->GetActorLocation() : Bullseye;
-    const bool Bow = Look->Held == Training::Bow;
-    const bool Magic = Look->Held == Training::Staff || Look->Held == Training::Scepter;
+    const auto Kind = Training::Form(Look->Held);
+    const bool Bow = Kind == Training::Bow;
+    const bool Magic = Kind == Training::Staff || Kind == Training::Scepter;
     const bool Flying = Phase >= 1.f;
     Arrow->SetVisibility(Bow && bCasting && Phase > .28f);
     Bolt->SetVisibility(Magic && bCasting);

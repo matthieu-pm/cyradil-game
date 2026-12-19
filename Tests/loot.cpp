@@ -6,10 +6,12 @@ int main()
 {
     using namespace Loot;
     static_assert(Bases[Weapon] == std::size(Training::Weapon));
-    static_assert(Bases[Head]+1 == std::size(Training::Head) && Bases[Cloak]+1 == std::size(Training::Cape));
+    static_assert(Bases[Head] == std::size(Training::Head) && Bases[Cloak] == std::size(Training::Cape));
     static_assert(Bases[Torso] == std::size(Training::Torso) && Bases[Feet] == std::size(Training::Feet));
     for (int Slot = 0; Slot < SlotCount; ++Slot)
-        for (int Base = 0; Base < Bases[Slot]; ++Base) assert(GearWeight[Slot][Base] > 0);
+        for (int Base = 0; Base < Bases[Slot]; ++Base)
+            assert(Base == Nothing(Slot) ? GearWeight(Slot,Base) == 0 : GearWeight(Slot,Base) > 0 && GearWeight(Slot,Base) < 250);
+    assert(GearWeight(Weapon,Training::FirstLegendary) == 60 && GearWeight(Head,Training::NoHead) == 0);
 
     assert(Capacity(0) == 500 && Capacity(30) == 800);
     assert(FItem::Make(Torso,2).Weight() == 180);
@@ -20,12 +22,17 @@ int main()
 
     auto Bad = FItem::Make(Weapon,1,Uncommon);
     Bad.Bonus[0] = Bad.Bonus[1] = 1;
-    assert(!Bad.Valid() && !FItem::Make(Head,3).Valid() && FItem::Make(Head,2).Valid());
+    assert(!Bad.Valid() && !FItem::Make(Head,Training::NoHead).Valid() && FItem::Make(Head,2).Valid());
+    assert(FItem::Make(Head,4).Rarity == Common && FItem::Make(Head,35).Rarity == Epic && FItem::Make(Head,35,Rare).Rarity == Epic);
+    assert(FItem::Make(Weapon,Training::FirstLegendary).Rarity == Epic && FItem::Make(Weapon,12+16).Rarity == Rare);
+    auto Cheap = FItem::Make(Torso,34);
+    Cheap.Rarity = Rare;
+    assert(Cheap.Valid() == false && FItem::Make(Torso,34).Valid());
 
     assert(Usable(0,Training::Staff) && Usable(0,Training::Scepter) && !Usable(0,Training::Bow));
     assert(Usable(3,Training::Bow) && !Usable(1,Training::Bow));
     assert(Usable(Training::Warrior,Training::FirstLegendary+2) && !Usable(Training::Archer,Training::FirstLegendary));
-    assert(PoolSize() == 20 && FItem::Make(Weapon,Training::WeaponCount-1).Valid() && !FItem::Make(Weapon,Training::WeaponCount).Valid());
+    assert(PoolSize(Common) == 100 && PoolSize(Epic) == 340 && FItem::Make(Weapon,Training::WeaponCount-1).Valid() && !FItem::Make(Weapon,Training::WeaponCount).Valid());
 
     assert(Heal(Minor,100) == 30 && Heal(Greater,150) == 90);
     assert(ChoosePotion(100,100,{3,3}) == -1);
@@ -45,7 +52,7 @@ int main()
         const int Rarity = RollRarity(Random,false,0);
         ++Counts[Rarity];
         const FItem Item = RollGear(Random,Rarity);
-        assert(Item.Valid() && Item.Rarity == Rarity);
+        assert(Item.Valid() && Item.Rarity == Rarity && Tier(Item.Type,Item.Base) <= Rarity);
         int Lines = 0;
         for (int Points : Item.Bonus)
             if (Points)
@@ -61,7 +68,7 @@ int main()
     }
     assert(Counts[Common] > 11400 && Counts[Common] < 12600);
     assert(Counts[Epic] > 250 && Counts[Epic] < 550);
-    assert(Slots[Weapon] > 4500 && Slots[Weapon] < 5500 && Slots[Head] > 2700 && Slots[Head] < 3300);
+    assert(Slots[Weapon] > 8600 && Slots[Weapon] < 9800 && Slots[Head] > 1900 && Slots[Head] < 2450);
 
     int Blessed = 0, Plain = 0;
     for (int I = 0; I < 20000; ++I)

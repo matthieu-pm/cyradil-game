@@ -4,6 +4,8 @@ An angled top-down fantasy RPG about inheriting a guild hall from a grandfather 
 
 The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots you own. Equipment changes attack damage, recovery and movement speed.
 
+Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. They all arrive as loot.
+
 | Class | Default weapon | Alternate weapon |
 | --- | --- | --- |
 | Mage | Ash staff | Sun scepter |
@@ -77,7 +79,7 @@ Elites also have a 3% chance to drop a legendary sword. Legendary swords are alw
 
 Each Luck point raises gold and every drop chance by 5% of its base value. Chances stop at 100%. Luck also makes Uncommon, Rare and Epic gear more likely. Elites roll better rarities.
 
-Gear drops are random pieces from any slot, including weapons for other classes. Rarity adds random stat affixes that count while the item is worn. They stack with spent points and can exceed the 100-point cap.
+Gear drops are random pieces from any slot, including weapons for other classes. A piece's tier is the lowest rarity it drops at, so an Epic-tier cloak only ever drops as Epic, while a Common-tier one can drop at any rarity. Rarity adds random stat affixes that count while the item is worn. They stack with spent points and can exceed the 100-point cap.
 
 | Rarity | Color | Affixes | Points per affix |
 | --- | --- | --- | --- |
@@ -186,6 +188,18 @@ Save edits and export with `blender -b Art/Cyradil.blend --python-exit-code 1 -P
 Running `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- --preview` **replaces the Blender file** from the original generation scripts, exports the geometry, and renders the [room](Art/Hall.png) and [character](Art/Hero.png).
 
 To render the three-view sheet from the saved model, run `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/turnaround.py`.
+
+### Gear
+
+Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list sets its mesh number, so add new items at the end only. New weapons start at `Weapon12`, after the starters and the legendary swords. Each block of eight lines is one tier, from Common to Epic.
+
+To rebuild a single slot, export its meshes and render its contact sheet, run:
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/gear/sheet.py -- head
+```
+
+The sheet is saved as `Art/gear/head.png`, one tier per row. Add `--focus 12` to render item 12 from three angles into `/tmp/cyradil-gear` without exporting. For torso pieces, add `--body 1` to preview the female body.
 
 ## Development
 

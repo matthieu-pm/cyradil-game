@@ -155,6 +155,7 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> CapeTrain;
     FTransform StowedPose;
     int32 WeaponId = 0;
+    int32 WeaponKind = 0;
     /** Height of a legendary sword's tip above the grip, from its mesh. */
     double TipHeight = 0;
     float DrawAmount = 0;

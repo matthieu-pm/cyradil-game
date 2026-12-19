@@ -17,11 +17,11 @@ void UHeirSave::Validate()
     Job = FMath::Clamp(Job,0,4);
     Hair = FMath::Clamp(Hair,0,3);
     Color = FMath::Clamp(Color,0,5);
-    Hood = FMath::Clamp(Hood,0,3);
-    Cloak = FMath::Clamp(Cloak,0,3);
-    Coat = FMath::Clamp(Coat,0,2);
-    Gloves = FMath::Clamp(Gloves,0,2);
-    Boots = FMath::Clamp(Boots,0,2);
+    Hood = FMath::Clamp(Hood,0,Training::HeadCount-1);
+    Cloak = FMath::Clamp(Cloak,0,Training::CapeCount-1);
+    Coat = FMath::Clamp(Coat,0,Training::TorsoCount-1);
+    Gloves = FMath::Clamp(Gloves,0,Training::HandsCount-1);
+    Boots = FMath::Clamp(Boots,0,Training::FeetCount-1);
     Tone = FMath::Clamp(Tone,0,4);
     if (Version < 1)
     {
@@ -59,21 +59,22 @@ AHeir::AHeir()
 
 namespace
 {
-FTransform AtGrip(int32 Id, FVector Position, FRotator Rotation)
+FTransform AtGrip(int32 Kind, FVector Position, FRotator Rotation)
 {
-    const FVector Pivot(Id == 4 ? -6 : -5,0,0);
+    const FVector Pivot(Kind == Training::Bow ? -6 : -5,0,0);
     return FTransform(Rotation,Position - Rotation.RotateVector(Pivot));
 }
 
 FTransform CarryPose(const UHeirSave& Look)
 {
-    const float Back = Look.Cloak == 0 ? 34.f : Look.Cloak == 3 ? 17.f : 26.f;
-    switch (Training::Form(Look.Held))
+    const float Back = Look.Cloak == 0 ? 34.f : Look.Cloak == Training::NoCape ? 17.f : 26.f;
+    const int32 Kind = Training::Form(Look.Held);
+    switch (Kind)
     {
-    case 1: return AtGrip(1,FVector(Back,29,155),FRotator(0,0,-144));
-    case 3: return AtGrip(3,FVector(-4,21,119),FRotator(28,0,173));
-    case 4: return AtGrip(4,FVector(Back+1,0,119),FRotator(0,0,43));
-    default: return AtGrip(Look.Held,FVector(Back,-5,98),FRotator(0,0,24));
+    case Training::Longsword: return AtGrip(Kind,FVector(Back,29,155),FRotator(0,0,-144));
+    case Training::Dirk: return AtGrip(Kind,FVector(-4,21,119),FRotator(28,0,173));
+    case Training::Bow: return AtGrip(Kind,FVector(Back+1,0,119),FRotator(0,0,43));
+    default: return AtGrip(Kind,FVector(Back,-5,98),FRotator(0,0,24));
     }
 }
 }
@@ -113,9 +114,10 @@ void AHeir::Dress(const UHeirSave& Look)
     if (Look.Race == 2 && Look.Body == 0) Voxel::Add(Torso,TEXT("Beard"),{},Dye);
     if (Look.Race == 3) Voxel::Add(Torso,TEXT("Horns"));
     Voxel::Add(Torso,TEXT("Tunic")+Coat+Shape);
-    Voxel::Add(Torso,TEXT("Belt")+Shape);
-    if (Look.Hood < 3) Voxel::Add(Torso,TEXT("Hood")+FString::FromInt(Look.Hood));
-    if (Look.Cloak < 3)
+    // Newer torso pieces model their own waist, so the starter belt and straps would hide their shape.
+    if (Look.Coat < Training::StarterTorsos) Voxel::Add(Torso,TEXT("Belt")+Shape);
+    if (Look.Hood != Training::NoHead) Voxel::Add(Torso,TEXT("Hood")+FString::FromInt(Look.Hood));
+    if (Look.Cloak != Training::NoCape)
     {
         const FString Cape = FString::FromInt(Look.Cloak);
         Voxel::Add(Torso,TEXT("Cape")+Cape);
@@ -140,6 +142,7 @@ void AHeir::Dress(const UHeirSave& Look)
         return;
     }
     WeaponId = Look.Held;
+    WeaponKind = Training::Form(WeaponId);
     DrawRemaining = DrawAmount = 0;
     StowedPose = CarryPose(Look);
     const FString Id = FString::FromInt(WeaponId);
@@ -161,10 +164,11 @@ void AHeir::Dress(const UHeirSave& Look)
         Light->SetCastShadows(false);
         Light->RegisterComponent();
     }
-    if (WeaponId == Training::Bow)
+    if (WeaponKind == Training::Bow)
         for (int32 I=0; I<2; ++I) Strings.Add(Voxel::Add(Weapon,TEXT("Bowstring")));
     PoseWeapon(FRotator::ZeroRotator,2);
-    if (WeaponId == 1 || WeaponId == 3)
+    // Legendary swords ride bare on the back.
+    if ((WeaponKind == Training::Longsword || WeaponKind == Training::Dirk) && !Training::IsLegendary(WeaponId))
         Voxel::Add(Torso,TEXT("Scabbard")+Id)->SetRelativeTransform(StowedPose);
 }
 
@@ -214,28 +218,27 @@ void AHeir::Reach(int32 Side, const FVector& Goal, float Weight)
 
 FVector AHeir::WeaponPoint() const
 {
-    if (WeaponId == Training::Bow)
+    if (WeaponKind == Training::Bow)
         return Strings[0]->GetComponentTransform().TransformPosition(FVector::UpVector);
-    const double Height = Training::IsLegendary(WeaponId) ? TipHeight : WeaponId == Training::Longsword ? 86 :
-                          WeaponId == Training::Dirk ? 45 : 110;
+    const double Height = Training::IsLegendary(WeaponId) ? TipHeight : WeaponKind == Training::Longsword ? 86 :
+                          WeaponKind == Training::Dirk ? 45 : 110;
     return Weapon->GetComponentTransform().TransformPosition(FVector(-5,0,Height));
 }
 
 void AHeir::PoseWeapon(FRotator Rotation, float AttackPhase)
 {
     const FVector Grip = Hand(1);
-    const int32 Form = Training::Form(WeaponId);
-    const bool Blade = Form == Training::Longsword || Form == Training::Dirk;
+    const bool Blade = WeaponKind == Training::Longsword || WeaponKind == Training::Dirk;
     const FQuat Local = Torso->GetRelativeTransform().GetRotation().Inverse()*Rotation.Quaternion();
-    const auto Ready = AtGrip(WeaponId,Grip,Local.Rotator());
+    const auto Ready = AtGrip(WeaponKind,Grip,Local.Rotator());
     const float T = FMath::SmoothStep(0.f,1.f,DrawAmount);
     FTransform Pose;
     Pose.Blend(StowedPose,Ready,T);
     if (T < 1.f)
     {
         const float Arc = 4*T*(1-T);
-        Pose.AddToTranslation(FVector(0,Form == Training::Dirk ? 8 : 24,Blade ? 24 : 9)*Arc);
-        if (Form == Training::Longsword)
+        Pose.AddToTranslation(FVector(0,WeaponKind == Training::Dirk ? 8 : 24,Blade ? 24 : 9)*Arc);
+        if (WeaponKind == Training::Longsword)
         {
             // Sweep the blade outside the shoulder instead of through the head.
             const FQuat Side = FRotator(0,0,105).Quaternion();
@@ -244,7 +247,7 @@ void AHeir::PoseWeapon(FRotator Rotation, float AttackPhase)
         }
     }
     Weapon->SetRelativeTransform(Pose);
-    if (WeaponId == Training::Bow)
+    if (WeaponKind == Training::Bow)
     {
         const float Pull = DrawAmount*FMath::SmoothStep(.25f,.72f,AttackPhase)*
                            (1-FMath::SmoothStep(1.f,1.12f,AttackPhase));
@@ -267,7 +270,7 @@ void AHeir::Animate(float Delta, float AttackPhase)
     const float Speed = bCreating ? 0.f : GetVelocity().Size2D();
     Motion = FMath::FInterpConstantTo(Motion,FMath::Clamp(Speed/165.f,0.f,1.f),Delta,8.f);
     Sprint = FMath::FInterpConstantTo(Sprint,FMath::SmoothStep(340.f,420.f,Speed),Delta,6.f);
-    const auto Pose = Combat::Sample(Training::Form(WeaponId),AttackVariant,AttackPhase);
+    const auto Pose = Combat::Sample(WeaponKind,AttackVariant,AttackPhase);
     Stride::FCycle Cycle{Phase,Motion,Sprint,Pose.Crouch*DrawAmount*(1-Motion)};
     Phase = Motion == 0 ? 0 : FMath::Fmod(Phase+Delta*Speed/Cycle.Length(),1.f);
     Cycle.Phase = Phase;

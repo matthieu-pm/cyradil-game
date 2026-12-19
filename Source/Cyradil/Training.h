@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
 
 namespace Training
 {
@@ -24,45 +25,88 @@ inline constexpr std::array<FSkill,5> Skills{{
     {"Piercing arrow", 24, 900, .31f, .65f, 0x86efd2}
 }};
 
+enum EWeapon { Staff, Longsword, Scepter, Dirk, Bow, FirstLegendary };
+enum EClass { Mage, Warrior, Priest, Assassin, Archer };
+/** An item's tier is the lowest loot rarity it drops at; values match Loot::ERarity. */
+enum ETier { Common, Uncommon, Rare, Epic };
+
 struct FItem
 {
     const char* Name;
     int Power;
     int Haste;
     int Speed;
-    /** Hit flash and blade glow color for legendary weapons, or 0. */
+    int Tier = Common;
+};
+
+struct FWeapon
+{
+    const char* Name;
+    int Power;
+    int Haste;
+    int Speed;
+    int Tier;
+    /** The starter weapon whose motions, reach and scaling this weapon uses. */
+    EWeapon Kind;
+    /** Hit flash and blade glow color for legendary swords, or 0. */
     unsigned Glow = 0;
 };
 
-inline constexpr FItem Head[] = {{"Forest hood",0,3,2},{"Sage hat",3,0,-1},{"Veil",1,5,0},{"Bare",0,0,0}};
-inline constexpr FItem Cape[] = {{"Quiver cloak",2,0,3},{"Star mantle",4,0,-3},{"Crimson cape",0,4,0},{"None",0,0,0}};
-inline constexpr FItem Torso[] = {{"Hunting leathers",1,0,5},{"Silk robes",2,5,-2},{"Steel plate",6,-3,-7}};
-inline constexpr FItem Hands[] = {{"Bracers",1,3,0},{"Silk wraps",0,8,0},{"Gauntlets",4,-2,-1}};
-inline constexpr FItem Feet[] = {{"Trail boots",0,0,10},{"Soft shoes",0,3,5},{"Sabatons",3,0,-4}};
-inline constexpr FItem Weapon[] = {{"Ash staff",5,0,0},{"Longsword",9,-9,-3},{"Sun scepter",3,5,1},
-                                    {"Dirk",2,10,5},{"Yew bow",4,2,2},
-                                    {"Voidblade",16,-6,-2,0x38f29a},
-                                    {"Fate of the Wanderer",12,0,4,0x4cc8ff},
-                                    {"Tear of the Divine Dragon",20,-12,-4,0x3fe0ff},
-                                    {"Revenge of the Phoenix",15,-3,0,0xff4a2a},
-                                    {"Sword of Forgotten Dreams",11,6,1,0x46f0d8},
-                                    {"Twilight Blade",14,-2,2,0xff2e3c},
-                                    {"Aurora Radiance",13,3,0,0xa77bff}};
+// Item index doubles as the mesh suffix and the saved base, so new entries only ever go at the end.
+inline constexpr FItem Head[] = {{"Forest hood",0,3,2},{"Sage hat",3,0,-1},{"Veil",1,5,0},{"Bare",0,0,0},
+#include "Gear/Head.inl"
+};
+inline constexpr FItem Cape[] = {{"Quiver cloak",2,0,3},{"Star mantle",4,0,-3},{"Crimson cape",0,4,0},{"None",0,0,0},
+#include "Gear/Cloak.inl"
+};
+inline constexpr FItem Torso[] = {{"Hunting leathers",1,0,5},{"Silk robes",2,5,-2},{"Steel plate",6,-3,-7},
+#include "Gear/Torso.inl"
+};
+inline constexpr FItem Hands[] = {{"Bracers",1,3,0},{"Silk wraps",0,8,0},{"Gauntlets",4,-2,-1},
+#include "Gear/Hands.inl"
+};
+inline constexpr FItem Feet[] = {{"Trail boots",0,0,10},{"Soft shoes",0,3,5},{"Sabatons",3,0,-4},
+#include "Gear/Feet.inl"
+};
+// Starter weapons first (their index equals their kind), then the legendary swords, then 32 of each kind.
+inline constexpr FWeapon Weapon[] = {{"Ash staff",5,0,0,Common,Staff},{"Longsword",9,-9,-3,Common,Longsword},
+                                     {"Sun scepter",3,5,1,Common,Scepter},{"Dirk",2,10,5,Common,Dirk},
+                                     {"Yew bow",4,2,2,Common,Bow},
+                                     {"Voidblade",16,-6,-2,Epic,Longsword,0x38f29a},
+                                     {"Fate of the Wanderer",12,0,4,Epic,Longsword,0x4cc8ff},
+                                     {"Tear of the Divine Dragon",20,-12,-4,Epic,Longsword,0x3fe0ff},
+                                     {"Revenge of the Phoenix",15,-3,0,Epic,Longsword,0xff4a2a},
+                                     {"Sword of Forgotten Dreams",11,6,1,Epic,Longsword,0x46f0d8},
+                                     {"Twilight Blade",14,-2,2,Epic,Longsword,0xff2e3c},
+                                     {"Aurora Radiance",13,3,0,Epic,Longsword,0xa77bff},
+#include "Gear/Staff.inl"
+#include "Gear/Longsword.inl"
+#include "Gear/Scepter.inl"
+#include "Gear/Dirk.inl"
+#include "Gear/Bow.inl"
+};
 
-enum EWeapon { Staff, Longsword, Scepter, Dirk, Bow, FirstLegendary };
-enum EClass { Mage, Warrior, Priest, Assassin, Archer };
+inline constexpr int HeadCount = int(std::size(Head));
+inline constexpr int CapeCount = int(std::size(Cape));
+inline constexpr int TorsoCount = int(std::size(Torso));
+inline constexpr int HandsCount = int(std::size(Hands));
+inline constexpr int FeetCount = int(std::size(Feet));
+inline constexpr int WeaponCount = int(std::size(Weapon));
+inline constexpr int LegendaryCount = 7;
+inline constexpr int NoHead = 3;
+inline constexpr int NoCape = 3;
+inline constexpr int StarterTorsos = 3;
 
-constexpr int WeaponCount = int(std::size(Weapon));
-
+/** The seven glowing legendary swords. They drop separately from other gear. */
 constexpr bool IsLegendary(int Held)
 {
-    return Held >= FirstLegendary && Held < WeaponCount;
+    return Held >= FirstLegendary && Held < FirstLegendary+LegendaryCount;
 }
 
-/** The weapon whose motions, reach and scaling a weapon uses. Legendary swords fight as longswords. */
+/** The starter weapon whose motions, reach and scaling a weapon uses. */
 constexpr int Form(int Held)
 {
-    return IsLegendary(Held) ? Longsword : Held;
+    return Held >= 0 && Held < WeaponCount ? Weapon[Held].Kind : Staff;
 }
 
 inline constexpr std::array<std::array<int,2>,5> ClassWeapons{{
@@ -73,11 +117,11 @@ inline constexpr std::array<std::array<int,2>,5> ClassWeapons{{
     {Bow, Dirk}
 }};
 
-/** A class wields its two class weapons. Warriors also wield every legendary sword. */
+/** A class wields every weapon of its two class kinds, so warriors also wield the legendary swords. */
 constexpr bool CanWield(int Job, int Held)
 {
     const auto& Pair = ClassWeapons[Job];
-    return Held == Pair[0] || Held == Pair[1] || (Job == Warrior && IsLegendary(Held));
+    return Held >= 0 && Held < WeaponCount && (Form(Held) == Pair[0] || Form(Held) == Pair[1]);
 }
 
 constexpr int Equip(int Job, int Held)
@@ -102,7 +146,7 @@ constexpr FSkill BasicAttack(int Job, int Held)
     const FSkill& Style = Skills[Form(Id)];
     FSkill Result = Skills[Job];
     Result.Reach = Style.Reach;
-    if (Id != Staff && Id != Scepter)
+    if (Form(Id) != Staff && Form(Id) != Scepter)
     {
         Result.Name = Style.Name;
         Result.Delay = Style.Delay;
@@ -192,12 +236,18 @@ struct FLoadout
         : Skill(BasicAttack(Job,Held))
     {
         int Haste = 0;
-        for (auto Item : {Head[Hood],Cape[Cloak],Torso[Coat],Hands[Gloves],Feet[Boots],Weapon[Equip(Job,Held)]})
+        auto Wear = [&](const auto& Item)
         {
             Skill.Damage += Item.Power;
             Haste += Item.Haste;
             Speed += Item.Speed*.01f;
-        }
+        };
+        Wear(Head[Hood]);
+        Wear(Cape[Cloak]);
+        Wear(Torso[Coat]);
+        Wear(Hands[Gloves]);
+        Wear(Feet[Boots]);
+        Wear(Weapon[Equip(Job,Held)]);
         Skill.Recovery *= 1.f-Haste*.01f;
         Skill.Delay = std::min(Skill.Delay,Skill.Recovery*.58f);
         const int Stat = DamageStat(Equip(Job,Held));
