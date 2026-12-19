@@ -150,6 +150,12 @@ Press **R** to keep your weapon drawn while exploring and fighting. Press **R** 
 
 Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
 
+## Dungeon preview
+
+Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/README.md) with a fresh heir. Use WASD or the arrows to move, Shift to run, the wheel to zoom, E to interact and R to return to the bridge. The preview leaves your save untouched.
+
+[Bridge](Art/Dungeon/Causeway.png) · [Level overview](Art/Dungeon/Overview.png) · [Blender scene](Art/Dungeon/Dungeon.blend)
+
 ## Medieval map
 
 Run `Tools/mac.sh play -MedievalMap` to explore a separate 64 × 56 m map. You start at the market crossroads facing the gatehouse. Walk straight through the arch to the keep, or turn right and cross the bridge to the windmill and fields. The map uses a temporary heir and leaves your save and Briarwell alone.
