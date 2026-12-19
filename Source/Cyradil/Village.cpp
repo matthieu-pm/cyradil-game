@@ -168,11 +168,15 @@ void ACyradilController::Travel(int32 Destination)
 
 void ACyradilController::Use()
 {
-    if (!Hero || Hero->bCreating) return;
+    if (!Hero || Hero->bCreating || Dying > 0) return;
     if (Speaker != INDEX_NONE)
     {
         if (++Line == 3) LeaveConversation();
-        else SetOverlay(Hud());
+        else
+        {
+            Hero->Nod();
+            SetOverlay(Hud());
+        }
         return;
     }
     const int32 Door = NearbyDoor();
@@ -284,7 +288,8 @@ void ACyradilController::TickVillage(float Delta)
         const bool Nearby = FVector::Dist2D(Here,Position)<226;
         constexpr float EndFacing[] = {95,-90,0};
         FRotator Facing(0,bReturning[I] ? EndFacing[I] : Person.Facing,0);
-        Local->Effort = 0;
+        Local->Work = NAME_None;
+        Local->bTalking = Speaker == I;
         if (Nearby)
         {
             Local->GetCharacterMovement()->StopMovementImmediately();
@@ -293,7 +298,10 @@ void ACyradilController::TickVillage(float Delta)
         else if (WorkTime[I]>0)
         {
             WorkTime[I] -= Delta;
-            Local->Effort = .5f+.5f*FMath::Cos(WorkTime[I]*(I==2 ? 5.f : 3.f));
+            // Tess draws at the well and waters the beds, Mira sows and picks, Oren hammers and kneels at the forge.
+            static const FName Chores[3][2] = {{TEXT("Draw"),TEXT("Water")},{TEXT("Plant"),TEXT("Harvest")},
+                                               {TEXT("Hammer"),TEXT("Kneel")}};
+            Local->Work = Chores[I][bReturning[I]];
         }
         else if (FVector::Dist2D(Goal,Position)<16)
         {
