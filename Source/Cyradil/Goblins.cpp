@@ -79,7 +79,8 @@ bool ACyradilController::ClearStrike(const FVector& Position) const
 void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
 {
     auto& Enemy = Goblins[Id];
-    const bool Melee = Look->Held == Training::Longsword || Look->Held == Training::Dirk;
+    const int32 Form = Training::Form(Look->Held);
+    const bool Melee = Form == Training::Longsword || Form == Training::Dirk;
     if (!ClearStrike(Enemy.Position()) || (Melee && FVector::Dist2D(Hero->GetActorLocation(),Enemy.Position()) > Skill.Reach))
     {
         Target.Flash = 0;
@@ -88,6 +89,8 @@ void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
     const int32 Reward = Enemy.Fighter.Hit(Skill.Damage);
     if (!Reward) return;
     Enemy.Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    DropLoot(Enemy.Fighter.Kind == Goblin::EKind::Knuckle ? Loot::ESource::EliteGoblin : Loot::ESource::Goblin,
+        Enemy.Fighter.Attributes.Level,Enemy.Position());
     const int32 Previous = Look->Level;
     Training::GainXp(Look->Level,Look->Xp,Reward);
     Notice = Enemy.Name + TEXT(" defeated");

@@ -117,7 +117,8 @@ void ACyradilController::BuildVillage()
         Clothes->Body = I == 2 ? 0 : 1;
         Clothes->Color = I == 0 ? 3 : I == 1 ? 1 : 4;
         Clothes->Hair = I == 0 ? 2 : I == 1 ? 3 : 0;
-        Clothes->Hood = Clothes->Cloak = 3;
+        Clothes->Hood = Training::NoHead;
+        Clothes->Cloak = Training::NoCape;
         Clothes->Coat = I;
         Clothes->Tone = I == 2 ? 1 : 2;
         Local->Dress(*Clothes);
@@ -179,6 +180,18 @@ void ACyradilController::Use()
         }
         return;
     }
+    if (bInventory) return;
+    if (OpenBag != INDEX_NONE)
+    {
+        TakeLoot(INDEX_NONE);
+        return;
+    }
+    const int32 Bag = NearbyBag();
+    if (Bag != INDEX_NONE)
+    {
+        OpenLoot(Bag);
+        return;
+    }
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
     {
@@ -227,6 +240,7 @@ int32 ACyradilController::CurrentPlot() const
 
 FString ACyradilController::Prompt() const
 {
+    if (NearbyBag() != INDEX_NONE) return TEXT("E   Open loot bag");
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
         return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");

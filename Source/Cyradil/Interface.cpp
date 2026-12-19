@@ -7,6 +7,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
@@ -19,6 +20,7 @@ const FLinearColor Parchment(.98,.89,.73);
 const FLinearColor Muted(.61,.65,.68);
 const FLinearColor Field(.05,.074,.092);
 const FLinearColor Blood(.62,.07,.05);
+const FLinearColor Danger(.95,.36,.28);
 const TArray<FString> Classes = {TEXT("Mage"),TEXT("Warrior"),TEXT("Priest"),TEXT("Assassin"),TEXT("Archer")};
 const TArray<FString> Races = {TEXT("Human"),TEXT("Elf"),TEXT("Dwarf"),TEXT("Demonic"),TEXT("Dark elf")};
 
@@ -86,6 +88,37 @@ TSharedRef<SWidget> Meter(FLinearColor Color, TFunction<float()> Fill, TFunction
         ];
 }
 
+FString WornName(const UHeirSave& Look, int32 Slot)
+{
+    const int32 Index = Look.Worn(Slot);
+    if (Index != INDEX_NONE) return Look.Items[Index].Name();
+    return UTF8_TO_TCHAR((Slot == Loot::Head ? Training::Head : Training::Cape)[Loot::Nothing(Slot)].Name);
+}
+
+FString Kilograms(int32 Tenths)
+{
+    return FString::Printf(TEXT("%d.%d kg"),Tenths/10,Tenths%10);
+}
+
+FString WeightLabel(const UHeirSave& Look)
+{
+    return FString::Printf(TEXT("%s / %s"),*Kilograms(Look.Carried()).LeftChop(3),*Kilograms(Look.Capacity()));
+}
+
+/** Name with stack count, then details and weight, colored by rarity. */
+TSharedRef<SWidget> ItemLabel(const FHeirItem& Item)
+{
+    const FString Title = Item.Count > 1 ? FString::Printf(TEXT("%s  ×%d"),*Item.Name(),Item.Count) : Item.Name();
+    return SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()
+        [ Caption(Title,12,Item.Kind == Loot::Gear ? RarityColor(Item.Rarity) : Parchment) ]
+        + SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)
+        [
+            SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",10)).ColorAndOpacity(Muted).AutoWrapText(true)
+            .Text(FText::FromString(Item.Details()+TEXT("    ·    ")+Kilograms(Item.Rule().Weight())))
+        ];
+}
+
 FString StatEffect(const Training::FStats& Stats, int32 Stat)
 {
     const int32 Points = Stats.Value[Stat];
@@ -120,12 +153,12 @@ TSharedRef<SWidget> ACyradilController::Creator()
     ];
     auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values) {
         auto Cycle = [this,Index,Count=Values.Num()](int Direction) {
-            if (Index == &Look->Held)
-                Look->Held = Training::OtherWeapon(Look->Job,Look->Held);
-            else
-                *Index = (*Index+Direction+Count)%Count;
+            *Index = (*Index+Direction+Count)%Count;
             if (Index == &Look->Job)
-                Look->Held = Training::Equip(Look->Job,Look->Held);
+            {
+                if (bHasSave) Look->Refit();
+                else Look->StartKit();
+            }
             Hero->Dress(*Look);
         };
         Rows->AddSlot().AutoHeight().Padding(0,5)
@@ -164,22 +197,64 @@ TSharedRef<SWidget> ACyradilController::Creator()
     }
     else if (Tab == EquipmentTab)
     {
-        auto Items = [&Choice](const TCHAR* Label, int32* Index, const auto& Options) {
-            TArray<FString> Names;
-            for (const auto& Item : Options) Names.Add(UTF8_TO_TCHAR(Item.Name));
-            Choice(Label,Index,Names);
-        };
-        Items(TEXT("Head"),&Look->Hood,Training::Head);
-        Items(TEXT("Cloak"),&Look->Cloak,Training::Cape);
-        Items(TEXT("Torso"),&Look->Coat,Training::Torso);
-        Items(TEXT("Hands"),&Look->Gloves,Training::Hands);
-        Items(TEXT("Feet"),&Look->Boots,Training::Feet);
-        Items(TEXT("Weapon"),&Look->Held,Training::Weapon);
-        const auto& Pair = Training::ClassWeapons[Look->Job];
-        const FString First = UTF8_TO_TCHAR(Training::Weapon[Pair[0]].Name);
-        const FString Second = UTF8_TO_TCHAR(Training::Weapon[Pair[1]].Name);
+        for (int32 Part = 0; Part < Loot::SlotCount; ++Part)
+        {
+            auto Cycle = [this,Part](int32 Direction) {
+                TArray<int32> Options;
+                if (Loot::Optional(Part)) Options.Add(INDEX_NONE);
+                for (int32 I = 0; I < Look->Items.Num(); ++I)
+                {
+                    const auto& Item = Look->Items[I];
+                    if (Item.Kind == Loot::Gear && Item.Type == Part && (Part != Loot::Weapon || Loot::Usable(Look->Job,Item.Base)))
+                        Options.Add(I);
+                }
+                if (Options.Num() < 2) return;
+                const int32 Current = FMath::Max(0,Options.IndexOfByKey(Look->Worn(Part)));
+                const int32 Next = Options[(Current+Direction+Options.Num())%Options.Num()];
+                if (Next == INDEX_NONE) Look->TakeOff(Part);
+                else Look->Wear(Next);
+                Hero->Dress(*Look);
+            };
+            Rows->AddSlot().AutoHeight().Padding(0,5)
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(.68f).VAlign(VAlign_Center)[Caption(UTF8_TO_TCHAR(Loot::SlotNames[Part]),11,Muted)]
+                + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("‹"),[Cycle]{ Cycle(-1); }) ]
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).HAlign(HAlign_Center)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",12))
+                    .ColorAndOpacity_Lambda([this,Part] {
+                        const int32 Index = Look->Worn(Part);
+                        return FSlateColor(Index == INDEX_NONE ? Muted : RarityColor(Look->Items[Index].Rarity));
+                    })
+                    .Text_Lambda([this,Part] { return FText::FromString(WornName(*Look,Part)); })
+                ]
+                + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("›"),[Cycle]{ Cycle(1); }) ]
+            ];
+        }
         Rows->AddSlot().AutoHeight().Padding(0,5)
-            [ Caption(Classes[Look->Job]+TEXT("   ·   ")+First+TEXT(" or ")+Second,11,Brass) ];
+            [ Caption(TEXT("Only gear you own appears here. Defeated enemies drop more."),10,Muted) ];
+        Rows->AddSlot().AutoHeight().Padding(0,5)
+        [
+            SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",11)).AutoWrapText(true)
+            .ColorAndOpacity_Lambda([this] {
+                const unsigned Glow = Training::Weapon[Look->Held].Glow;
+                return FSlateColor(Glow ? FLinearColor::FromSRGBColor(FColor(Glow>>16,Glow>>8,Glow)) : Brass);
+            })
+            .Text_Lambda([this] {
+                if (Training::IsLegendary(Look->Held))
+                {
+                    const auto& Sword = Training::Weapon[Look->Held];
+                    return FText::FromString(FString::Printf(TEXT("Legendary sword\n+%d power   ·   %+d%% haste   ·   %+d%% speed"),
+                        Sword.Power,Sword.Haste,Sword.Speed));
+                }
+                const auto& Pair = Training::ClassWeapons[Look->Job];
+                const FString First = UTF8_TO_TCHAR(Training::Weapon[Pair[0]].Name);
+                const FString Second = UTF8_TO_TCHAR(Training::Weapon[Pair[1]].Name);
+                return FText::FromString(Classes[Look->Job]+TEXT("   ·   ")+First+(Look->Job == Training::Warrior ?
+                    TEXT(", ")+Second+TEXT(" or a looted legendary sword") : TEXT(" or ")+Second));
+            })
+        ];
     }
     else
     {
@@ -204,11 +279,20 @@ TSharedRef<SWidget> ACyradilController::Creator()
                 + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
                 [
                     SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()[Caption(UTF8_TO_TCHAR(Training::StatNames[Stat]),11,Muted)]
+                    + SVerticalBox::Slot().AutoHeight()
+                    [
+                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",11)).ColorAndOpacity(Muted)
+                        .Text_Lambda([this,Stat] {
+                            const int32 Bonus = Look->Effective().Value[Stat]-Look->Stats[Stat];
+                            FString Label = UTF8_TO_TCHAR(Training::StatNames[Stat]);
+                            if (Bonus) Label += FString::Printf(TEXT("   +%d from gear"),Bonus);
+                            return FText::FromString(Label);
+                        })
+                    ]
                     + SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)
                     [
                         SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",10)).ColorAndOpacity(Parchment)
-                        .Text_Lambda([this,Stat] { return FText::FromString(StatEffect(Look->Attributes(),Stat)); })
+                        .Text_Lambda([this,Stat] { return FText::FromString(StatEffect(Look->Effective(),Stat)); })
                     ]
                 ]
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Button(TEXT("–"),[Change]{ Change(-1); }) ]
@@ -373,8 +457,8 @@ TSharedRef<SWidget> ACyradilController::Hud()
         ];
         Action->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,6,0,0)
             [ Caption(RoomIndex<=0 ?
-                TEXT("Arrow keys  Move      Shift  Run      Scroll  Zoom      Click / Space  Attack      C  Character & gear") :
-                TEXT("Arrow keys  Move      Shift  Run      Scroll  Zoom      C  Character & gear"),10,Parchment) ];
+                TEXT("Arrows  Move      Shift  Run      Scroll  Zoom      Click / Space  Attack      I  Inventory      Q  Potion      C  Character") :
+                TEXT("Arrows  Move      Shift  Run      Scroll  Zoom      I  Inventory      Q  Potion      C  Character"),10,Parchment) ];
     }
     return Canvas(SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(25)
@@ -391,13 +475,33 @@ TSharedRef<SWidget> ACyradilController::Hud()
                 ]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
                 [
-                    Meter(Blood,[this] { return float(Health)/Look->Attributes().MaxHealth(); },
-                        [this] { return FString::Printf(TEXT("%d / %d HP"),Health,Look->Attributes().MaxHealth()); })
+                    Meter(Blood,[this] { return float(Health)/Look->Effective().MaxHealth(); },
+                        [this] { return FString::Printf(TEXT("%d / %d HP"),Health,Look->Effective().MaxHealth()); })
                 ]
                 + SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)
                 [
                     Meter(Brass,[this] { return Look->Level >= Training::MaxLevel ? 1.f : float(Look->Xp)/Training::XpToNext(Look->Level); },
                         [this] { return XpLabel(*Look); })
+                ]
+                + SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",10))
+                    .ColorAndOpacity_Lambda([this] { return FSlateColor(Look->Burdened() ? Danger : Muted); })
+                    .Text_Lambda([this] {
+                        FString Label = FString::Printf(TEXT("%d gold    ·    %s"),Look->Gold,*WeightLabel(*Look));
+                        if (Look->Burdened()) Label += TEXT("    ·    Slowed");
+                        return FText::FromString(Label);
+                    })
+                ]
+                + SVerticalBox::Slot().AutoHeight().Padding(0,3,0,0)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",10)).ColorAndOpacity(Muted)
+                    .Text_Lambda([this] {
+                        FString Label = FString::Printf(TEXT("Q   Potions   %d minor   ·   %d greater"),
+                            Look->Count(Loot::Potion,Loot::Minor),Look->Count(Loot::Potion,Loot::Greater));
+                        if (PotionTime > 0) Label += FString::Printf(TEXT("   ·   %.0f s"),FMath::CeilToFloat(PotionTime));
+                        return FText::FromString(Label);
+                    })
                 ]
                 + SVerticalBox::Slot().AutoHeight()
                 [
@@ -413,4 +517,152 @@ TSharedRef<SWidget> ACyradilController::Hud()
         ]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0,24)
         [ Panel(Action) ]);
+}
+
+TSharedRef<SWidget> ACyradilController::Inventory()
+{
+    auto Worn = SNew(SVerticalBox);
+    for (int32 Part = 0; Part < Loot::SlotCount; ++Part)
+    {
+        const int32 Index = Look->Worn(Part);
+        TSharedRef<SWidget> Label = Index == INDEX_NONE ? Caption(WornName(*Look,Part),12,Muted) : ItemLabel(Look->Items[Index]);
+        Worn->AddSlot().AutoHeight().Padding(0,0,0,10)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1)
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight()[Caption(UTF8_TO_TCHAR(Loot::SlotNames[Part]),10,Brass)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)[Label]
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                Loot::Optional(Part) && Index != INDEX_NONE ?
+                    Button(TEXT("Remove"),[this,Part] { Unequip(Part); }) : SNullWidget::NullWidget
+            ]
+        ];
+    }
+    auto Carried = SNew(SScrollBox);
+    bool bEmpty = true;
+    for (int32 Index = 0; Index < Look->Items.Num(); ++Index)
+    {
+        const auto& Item = Look->Items[Index];
+        if (Item.bWorn) continue;
+        bEmpty = false;
+        auto Actions = SNew(SHorizontalBox);
+        if (Item.Kind == Loot::Gear && (Item.Type != Loot::Weapon || Loot::Usable(Look->Job,Item.Base)))
+            Actions->AddSlot().AutoWidth().Padding(0,0,6,0)[Button(TEXT("Equip"),[this,Index] { EquipItem(Index); })];
+        else if (Item.Kind == Loot::Gear)
+            Actions->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,10,0)[Caption(TEXT("Other class"),10,Muted)];
+        else if (Item.Kind == Loot::Potion)
+            Actions->AddSlot().AutoWidth().Padding(0,0,6,0)[Button(TEXT("Drink"),[this,Type=Item.Type] { Drink(Type); })];
+        Actions->AddSlot().AutoWidth()[Button(TEXT("Drop"),[this,Index] { DropItem(Index); })];
+        Carried->AddSlot().Padding(0,0,8,10)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ItemLabel(Item)]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Actions]
+        ];
+    }
+    if (bEmpty)
+        Carried->AddSlot()[Caption(TEXT("Your pack is empty. Defeated goblins and wolves leave loot bags."),11,Muted)];
+
+    TArray<FString> Bonuses;
+    const auto Stats = Look->Effective();
+    for (int32 Stat = 0; Stat < Training::StatCount; ++Stat)
+        if (const int32 Bonus = Stats.Value[Stat]-Look->Stats[Stat])
+            Bonuses.Add(FString::Printf(TEXT("+%d %s"),Bonus,UTF8_TO_TCHAR(Training::StatNames[Stat])));
+
+    auto Body = SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Caption(TEXT("Inventory"),22,Parchment)]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,24,0)
+                [Caption(FString::Printf(TEXT("%d gold"),Look->Gold),13,Brass)]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                Meter(Look->Burdened() ? Danger : Brass,[this] { return float(Look->Carried())/Look->Capacity(); },
+                    [this] { return WeightLabel(*Look)+(Look->Burdened() ? TEXT("    ·    Over-encumbered, 40% slower") : TEXT("")); })
+            ]
+        ]
+        + SVerticalBox::Slot().FillHeight(1).Padding(0,18,0,0)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(.42f).Padding(0,0,28,0)
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)[Caption(TEXT("Worn"),14,Parchment)]
+                + SVerticalBox::Slot().AutoHeight()[Worn]
+            ]
+            + SHorizontalBox::Slot().FillWidth(.58f)
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)[Caption(TEXT("Pack"),14,Parchment)]
+                + SVerticalBox::Slot().FillHeight(1)[Carried]
+            ]
+        ]
+        + SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)
+        [
+            Caption(Bonuses.IsEmpty() ? FString(TEXT("Rarer gear adds bonus stat points while worn.")) :
+                TEXT("Gear bonuses   ")+FString::Join(Bonuses,TEXT("   ")),11,Brass)
+        ]
+        + SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)
+            [Caption(TEXT("I / Esc   Close      Q   Drink a potion"),10,Muted)];
+    return Canvas(SNew(SOverlay)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+        [
+            SNew(SBox).WidthOverride(960).HeightOverride(560)
+            [
+                SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                .BorderBackgroundColor(Ink).Padding(28)[Body]
+            ]
+        ]);
+}
+
+TSharedRef<SWidget> ACyradilController::LootWindow()
+{
+    auto Rows = SNew(SVerticalBox);
+    Rows->AddSlot().AutoHeight()
+    [
+        SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().FillWidth(1)[Caption(TEXT("Loot bag"),18,Parchment)]
+        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+        [
+            SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",10)).ColorAndOpacity(Muted)
+            .Text_Lambda([this] {
+                if (!Bags.IsValidIndex(OpenBag)) return FText::GetEmpty();
+                return FText::FromString(FString::Printf(TEXT("Vanishes in %d s"),
+                    FMath::CeilToInt(Loot::BagSeconds-Bags[OpenBag].Age)));
+            })
+        ]
+    ];
+    if (Bags.IsValidIndex(OpenBag))
+        for (int32 Index = 0; Index < Bags[OpenBag].Items.Num(); ++Index)
+            Rows->AddSlot().AutoHeight().Padding(0,10,0,0)
+            [
+                SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ItemLabel(Bags[OpenBag].Items[Index])]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Button(TEXT("Take"),[this,Index] { TakeLoot(Index); })]
+            ];
+    Rows->AddSlot().AutoHeight().Padding(0,14,0,0)
+    [
+        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",10))
+        .ColorAndOpacity_Lambda([this] { return FSlateColor(Look->Burdened() ? Danger : Muted); })
+        .Text_Lambda([this] { return FText::FromString(TEXT("Carrying   ")+WeightLabel(*Look)); })
+    ];
+    Rows->AddSlot().AutoHeight().Padding(0,12,0,0)
+    [
+        SNew(SBox).HeightOverride(40)[Button(TEXT("E   Take all"),[this] { TakeLoot(INDEX_NONE); },true)]
+    ];
+    Rows->AddSlot().AutoHeight().Padding(0,8,0,0).HAlign(HAlign_Center)[Caption(TEXT("Esc   Close"),10,Muted)];
+    return Canvas(SNew(SOverlay)
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0,0,0,60)
+        [
+            SNew(SBox).WidthOverride(520)
+            [
+                SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                .BorderBackgroundColor(Ink).Padding(24)[Rows]
+            ]
+        ]);
 }
