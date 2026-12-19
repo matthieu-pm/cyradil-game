@@ -4,8 +4,8 @@ from math import hypot, pi
 from random import Random
 
 from Medieval.grid import palette
-from plan import (BED, CELL, CLEARING, EAST, GRADE, HAMLET, HILL_HOMES, NORTH, PLAZA, QUAY, QUAY_ROAD,
-                  ROADS, SOUTH, STAIRS, STREETS, TERRACE_HEIGHT, WATER, WEST, hill, inside, near_water, on_island, on_terrace,
+from plan import (BED, CELL, CLEARING, EAST, GRADE, HILL_HOMES, NORTH, PLAZA, QUAY, QUAY_ROAD,
+                  ROADS, SOUTH, STAIRS, STORE_YARD, STREETS, TERRACE_HEIGHT, WATER, WEST, hill, inside, near_water, on_island, on_terrace,
                   path_distance, path_height, ring, segment_distance, walkway, water)
 from props import TREES
 
@@ -27,19 +27,18 @@ def ground(x, y):
     """The surface height and colour family at a cell centre."""
     if water(x, y):
         return BED, "bed"
-    h = 0 if ring(x, y, 1600) < 1 else hill(x, y)
-    if h > 0 and near_water(x, y):
-        h = 0
+    h = hill(x, y) * max(0, min(1, (ring(x, y, 550) - 1) * 3))
     track = path_distance(x, y)
-    clearing = hypot(x - CLEARING[0], y - CLEARING[1]) < CLEARING[2]
-    if clearing:
-        h = GRADE[-1]
+    distance = hypot(x - CLEARING[0], y - CLEARING[1]) - CLEARING[2]
+    if distance < 1100:
+        h = GRADE[-1] + (h - GRADE[-1]) * max(0, distance) / 1100
     elif track < 460:
         graded = path_height(x, y)
         h = graded if track < 280 else graded + (h - graded) * (track - 280) / 180
     for hx, hy, _ in HILL_HOMES:
-        if abs(x - hx) < 560 and abs(y - hy) < 520:
-            h = path_height(hx, hy)
+        gap = max(abs(x - hx) - 560, abs(y - hy) - 520)
+        if gap < 500:
+            h += (path_height(hx, hy) - h) * (1 - max(0, gap) / 500)
     if inside(STAIRS, x, y):
         step = int((y - STAIRS[1]) // CELL) + 1
         return round(TERRACE_HEIGHT * step / ((STAIRS[3] - STAIRS[1]) / CELL) / 20) * 20, "steps"
@@ -50,9 +49,9 @@ def ground(x, y):
         return h, "plaza"
     if any(inside(s, x, y) for s in STREETS.values()) or inside(QUAY_ROAD, x, y):
         return h, "street"
-    if inside(QUAY, x, y) and ring(x, y) > 1:
+    if (inside(QUAY, x, y) or inside(STORE_YARD, x, y)) and ring(x, y) > 1:
         return h, "quay"
-    if road(x, y) or track < 220 or clearing:
+    if road(x, y) or track < 220 or distance < 0:
         return h, "road"
     if ring(x, y, 250) < 1 and ring(x, y, -250) > 1:
         return h, "rampart"
@@ -69,13 +68,13 @@ COLORS = {
     "bed": ["4b4035", "524536", "463b31"],
     "plaza": palette["paving"],
     "street": ["8f8678", "9a907f", "857c70", "a39885", "7d756b"],
-    "quay": ["928674", "9c8f7b", "877c6d"],
+    "quay": ["745044", "795547", "714941"],
     "road": ["7a5a40", "84634a", "8c6a4c", "765640"],
     "rampart": ["6b5a46", "736049", "5f5040"],
     "terrace": ["a99c86", "b4a485", "9d917c", "aea08a"],
     "steps": ["b4ae98", "a89d89"],
     "yard": ["5e7a3c", "66813f", "557236", "6f8744", "7a5a40"],
-    "bank": ["8a7656", "93805e", "6e7a46", "7d6a50"],
+    "bank": ["789445", "91a75e", "6e8746", "667f43"],
     "forest": ["2d4a32", "33503a", "2a4630", "3a5638", "2f4b2e"],
     "meadow": ["5a7a3b", "62823f", "6b8a43", "547437", "6f8b46"],
 }
@@ -161,7 +160,7 @@ def water_sheet(cells):
     for i0, j0, i1, j1 in runs(cells, lambda i, j: cells[i, j][1] == "bed"):
         x0, y0 = WEST + i0 * CELL, SOUTH + j0 * CELL
         x1, y1 = WEST + (i1 + 1) * CELL, SOUTH + (j1 + 1) * CELL
-        quad(verts, faces, colors, [(x0, y0, WATER), (x1, y0, WATER), (x1, y1, WATER), (x0, y1, WATER)], "a8949f")
+        quad(verts, faces, colors, [(x0, y0, WATER), (x1, y0, WATER), (x1, y1, WATER), (x0, y1, WATER)], "c1d9e3")
     return verts, faces, colors
 
 
@@ -179,14 +178,14 @@ def water_barriers(cells):
 
 
 def forest(cells, taken):
-    """Pines with their position, ground height, yaw and scale."""
+    """Pines and alders with their position, ground height, yaw and scale."""
     rng = Random(4471)
     names = list(TREES)
-    step = 380
+    step = 320
     for i in range(int((EAST - WEST) / step)):
         for j in range(int((NORTH - SOUTH) / step)):
-            x = WEST + (i + 0.5) * step + rng.uniform(-150, 150)
-            y = SOUTH + (j + 0.5) * step + rng.uniform(-150, 150)
+            x = WEST + (i + 0.5) * step + rng.uniform(-115, 115)
+            y = SOUTH + (j + 0.5) * step + rng.uniform(-115, 115)
             ci, cj = int((x - WEST) / CELL), int((y - SOUTH) / CELL)
             if (ci, cj) not in cells:
                 continue
@@ -194,29 +193,43 @@ def forest(cells, taken):
             edge = min(x - WEST, EAST - x, y - SOUTH, NORTH - y)
             if kind in ("bed", "plaza", "street", "quay", "road", "yard", "rampart", "terrace", "steps"):
                 continue
-            if near_water(x, y):
+            if ring(x, y, 580) < 1 or edge < 100:
                 continue
             if path_distance(x, y) < 520 or hypot(x - CLEARING[0], y - CLEARING[1]) < CLEARING[2] + 150:
                 continue
-            if any(min(segment_distance(x, y, a, b) for a, b in zip(p, p[1:])) < w / 2 + 380 for p, w in ROADS):
+            if any(min(segment_distance(x, y, a, b) for a, b in zip(p, p[1:])) < w / 2 + 160 for p, w in ROADS):
                 continue
-            if any(inside(t, x, y, 260) for t in taken) or inside(HAMLET, x, y, -200):
+            if any(inside(t, x, y, 155) for t in taken):
                 continue
             if any(abs(x - hx) < 750 and abs(y - hy) < 700 for hx, hy, _ in HILL_HOMES):
                 continue
-            if kind == "forest":
-                chance = 0.88
+            if (x < -8200 and -1250 < y < 400) or (y < -7600 and abs(x + 800) < 810):
+                continue
+            if (-6200 < x < -4000 and y > 6600) or (x > 5000 and 0 < y < 2950):
+                continue
+            if x < WEST + 1600 or y < SOUTH + 1600:
+                chance = 0.97 if edge < 570 else 0.14
             elif on_island(x, y):
-                chance = 0.45
-            elif edge < 900:
-                chance = 0.75
-            elif edge < 1700:
-                chance = 0.25
+                chance = 0.46
+            elif kind == "forest" or y > 4500:
+                chance = 0.76
             else:
-                chance = 0.03
+                chance = 0.3
             if rng.random() < chance:
-                name = rng.choice(names[1:] if kind == "forest" else names)
-                yield name, round(x), round(y), h, rng.randrange(0, 90), round(rng.uniform(0.85, 1.2), 2)
+                name = rng.choice([*names, names[0]])
+                scale = rng.uniform(0.76, 1.18)
+                if edge < 600 and (y < SOUTH + 600 or x < WEST + 600):
+                    scale *= 0.94
+                if h > 1120 and rng.random() < 0.6:
+                    name = names[-1]
+                if x < -8000 and 2600 < y < 4700:
+                    name = "Alder"
+                if 2400 < x < 4000 and y < -8500:
+                    name = "Pine1"
+                yield name, round(x), round(y), h, rng.randrange(0, 90), round(scale, 2)
+
+    for x, y in [(1780, 1070), (2190, 1140), (2530, 1090), (3530, 1150), (3920, 1160), (4400, 1180)]:
+        yield "Alder", x, y, height(x, y), rng.randrange(90), round(rng.uniform(0.86, 1.18), 2)
 
 
 def dressing(cells, taken, box):

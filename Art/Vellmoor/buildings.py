@@ -94,21 +94,22 @@ def flowerbox(m, x, y, z):
 
 # Fortifications --------------------------------------------------------------------------------
 
-def tower():
-    m = Asset("Tower", 640, 640)
-    for i in range(10):
+def tower(spire):
+    m = Asset("Tower" if spire else "Bastion", 640, 640)
+    courses = 11 if spire else 8
+    for i in range(courses):
         m.ring(0, 0, 60 + i * 115, 300, 70, 116, "rampart", 18, start=(i % 2) * pi / 18)
-    m.box(0, 0, 600, 560, 560, 1200, "base")
-    m.ring(0, 0, 1185, 318, 50, 40, "cap", 18)
-    for i in range(9):
-        a = i * 2 * pi / 9
-        m.box(300 * cos(a), 300 * sin(a), 1240, 36, 70, 70, "rampart", rz=a)
-    for a in (pi * 0.25, pi * 1.25, pi * 0.75):
-        m.box(336 * cos(a), 336 * sin(a), 700, 14, 20, 90, "black", rz=a)
-    m.box(0, -338, 900, 54, 14, 84, "light")
-    m.box(0, -342, 852, 70, 18, 10, "beam")
-    m.cone(0, 0, 1270, 380, 760, "spire", trim="beam")
-    m.block(0, 0, 620, 620, 1300)
+    top = 115 * courses
+    m.box(0, 0, top / 2, 460, 460, top, "rampart")
+    m.ring(0, 0, top, 318, 64, 46, "cap", 18)
+    for i in range(16):
+        a = i * 2 * pi / 16
+        m.box(315 * cos(a), 315 * sin(a), top + 55, 66, 66, 76, "cap", rz=a)
+        if i % 2 == 0:
+            m.box(336 * cos(a), 336 * sin(a), top - 160, 14, 36, 118, "light" if spire else "black", rz=a)
+    if spire:
+        m.cone(0, 0, top + 72, 285, 1040, "spire", trim="beam")
+    m.block(0, 0, 620, 620, top + 90)
     return m
 
 
@@ -130,7 +131,7 @@ def gatehouse():
                 b(x + t * 160, 400, 1035, 70, 60, 70, "rampart")
         b(x, -410, 760, 70, 14, 110, "light")
         b(x, -416, 700, 90, 18, 12, "beam")
-        m.pyramid(x, 0, 1000, 460, 820, 520, "spire")
+        m.cone(x, 0, 1060, 260, 880, "spire", trim="cap")
     for i in range(6):
         b(0, 0, 610 + i * 80, 660, 760, 80, "rampart")
     for i, a in enumerate(range(0, 181, 15)):
@@ -167,7 +168,7 @@ def wall_segment(name, a, c, lanterns=True):
     def put(s, o, z, l, t, h, color):
         m.box(x0 + ux * s + vx * o, y0 + uy * s + vy * o, z, l, t, h, color, rz=ang)
 
-    rows = 9
+    rows = 12
     for j in range(rows):
         shift = 40 if j % 2 else 0
         n = max(1, round(length / 120))
@@ -176,21 +177,23 @@ def wall_segment(name, a, c, lanterns=True):
             if s < length:
                 put(min(s, length - 30), -120, 35 + j * 70, length / n - 2, 28, 68, "rampart")
                 put(min(s, length - 30), 120, 35 + j * 70, length / n - 2, 28, 68, "rampart")
-    put(length / 2, 0, 320, length, 230, 640, "base")
-    put(length / 2, 0, 646, length + 10, 270, 14, "cap")
-    n = max(2, round(length / 130))
+    put(length / 2, 0, 420, length, 230, 840, "base")
+    put(length / 2, 0, 846, length + 10, 300, 24, "cap")
+    n = max(2, round(length / 106))
     for i in range(n):
         s = (i + 0.5) * length / n
-        put(s, -125, 700, 64, 44, 100, "rampart")
+        put(s, -125, 895, 58, 60, 76, "cap")
+        if i % 2 == 0:
+            put(s, -148, 410, 56, 42, 820, "rampart")
         if i % 3 == 1:
             put(s, -150, 500, 12, 16, 80, "black")
-    put(length / 2, 125, 676, length, 30, 46, "rampart")
+    put(length / 2, 125, 876, length, 30, 46, "rampart")
     # Timber hoarding and walkway posts on the town side.
     for i in range(max(2, round(length / 220))):
         s = (i + 0.5) * length / max(2, round(length / 220))
-        put(s, 200, 330, 16, 16, 660, "beam")
-        put(s, 160, 600, 16, 80, 12, "beam")
-    if lanterns and length > 600:
+        put(s, 200, 430, 16, 16, 860, "beam")
+        put(s, 160, 800, 16, 80, 12, "beam")
+    if lanterns and length > 1100:
         s = length / 2
         m.lantern(x0 + ux * s - vx * 180, y0 + uy * s - vy * 180, 520)
         m.light(x0 + ux * s - vx * 220, y0 + uy * s - vy * 220, 520, 700)
@@ -255,15 +258,18 @@ def cathedral():
     masonry(base, nave, body, 0, 160, "lime")
     m.add(base, 0, yc)
     b(0, yc, 820, nave - 10, body - 10, 1320, "chalk")
-    bays = round((body - 300) / 280)
+    bays = 4
     for i in range(bays):
         y = -d / 2 + front + 150 + (i + 0.5) * (body - 300) / bays
         for s in sides:
-            b(s * (nave / 2 + 45), y - 140, 540, 90, 100, 1080, "lime")
-            b(s * (nave / 2 + 70), y - 140, 1110, 60, 80, 100, "cap")
-            m.cone(s * (nave / 2 + 70), y - 140, 1160, 50, 180, "spire")
-            window(m, s * nave / 2, y, 820, 100, 440, True, None, 1 if s > 0 else 3, "cap")
-            b(s * (nave / 2 + 4), y, 820, 8, 76, 400, "stained")
+            b(s * (nave / 2 + 45), y - 210, 540, 90, 100, 1080, "lime")
+            b(s * (nave / 2 + 70), y - 210, 1110, 60, 80, 100, "cap")
+            m.cone(s * (nave / 2 + 70), y - 210, 1160, 50, 180, "spire")
+            for j in range(6):
+                b(s * nave / 2, y, 790 + j * 82, 16, 222 - max(0, j - 3) * 68, 84, "stained")
+            b(s * (nave / 2 + 10), y, 892, 16, 10, 430, "lime")
+            b(s * (nave / 2 + 12), y, 745, 12, 228, 14, "lime")
+            b(s * (nave / 2 + 12), y, 730, 32, 254, 24, "cap")
     gable_part = Asset("NaveRoof")
     gable(gable_part, body, nave, 1480, 760, "roof", "chalk", 46)
     for (cx, cy, cz), size, (rx, ry, rz), tint, lit in gable_part.parts:
@@ -281,11 +287,15 @@ def cathedral():
         t = Asset("CathedralTower")
         masonry(t, 400, front, 0, 2200, "lime")
         m.add(t, s * 430, ty)
-        for z in (1000, 1650):
-            window(m, s * 430, -d / 2, z, 80, 240, True, None, 0, "cap")
+        for z in (1100, 1820):
+            window(m, s * 632, ty, z, 156, 354, True, None, 1 if s > 0 else 3, "cap")
+            window(m, s * 430, -d / 2, z, 140, 340, True, None, 0, "cap")
         for i in range(5):
             b(s * 430 + (i - 2) * 80, -d / 2 - 4, 2240, 50, 30, 80, "lime")
-        m.cone(s * 430, ty, 2240, 270, 1600, "spire", trim="cap")
+        m.cone(s * 430, ty, 2240, 225, 1480, "spire", trim="cap")
+        b(s * 430, ty, 1510, 438, front + 32, 44, "cap")
+        for t in sides:
+            m.cone(s * 430 + t * 170, ty - 260, 2220, 60, 500, "spire")
     b(0, ty, 1150, 470, front - 20, 2300, "chalk")
     b(0, -d / 2 + 6, 1500, 340, 12, 340, "stained")
     for i in range(12):
@@ -434,7 +444,11 @@ def cottage(name, w, d):
 
 def buildings():
     yield from (house(i) for i in range(len(HOUSES)))
-    yield tower()
+    fishing = house(0)
+    fishing.name = "FishingHouse"
+    yield fishing
+    yield tower(True)
+    yield tower(False)
     yield gatehouse()
     yield guild_hall()
     yield cathedral()

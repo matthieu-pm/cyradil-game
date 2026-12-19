@@ -8,11 +8,13 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/PostProcessVolume.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "ProceduralMeshComponent.h"
 #include "Widgets/Layout/SScrollBox.h"
@@ -22,7 +24,7 @@
 
 namespace
 {
-const FString Folder = TEXT("Vellmoor");
+const FString VellmoorFolder = TEXT("Vellmoor");
 constexpr float Feet = 102;
 /** Townsfolk farther than this from the heir stand still and skip animation. */
 constexpr float Awake = 5200;
@@ -321,9 +323,19 @@ void ACyradilController::BeginVellmoor()
     TArray<FString> Files;
     IFileManager::Get().FindFiles(Files,*(FPaths::ProjectContentDir()/TEXT("Voxels/Vellmoor/Ground*.vxm")),true,false);
     for (const auto& File : Files)
-        Voxel::Add(Root,Folder/FPaths::GetBaseFilename(File),FVector::ZeroVector,FColor::White,true);
-    Voxel::Add(Root,Folder/TEXT("Dressing"));
-    Voxel::Add(Root,Folder/TEXT("Water"))->SetCastShadow(false);
+        Voxel::Add(Root,VellmoorFolder/FPaths::GetBaseFilename(File),FVector::ZeroVector,FColor::White,true);
+    Voxel::Add(Root,VellmoorFolder/TEXT("Dressing"));
+    auto* Surface = Voxel::Add(Root,VellmoorFolder/TEXT("Water"));
+    Surface->SetCastShadow(false);
+    auto* River = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Art/M_River.M_River"));
+    if (ensure(River && Surface->GetNumSections()))
+    {
+        FProcMeshSection Section = *Surface->GetProcMeshSection(0);
+        for (auto& Vertex : Section.ProcVertexBuffer)
+            Vertex.UV0 = FVector2D(Vertex.Position.X,Vertex.Position.Y)*.01;
+        Surface->SetProcMeshSection(0,Section);
+        Surface->CreateDynamicMaterialInstance(0,River)->SetScalarParameterValue(TEXT("Dusk"),1.f);
+    }
 
     TArray<FString> Rows;
     FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Voxels/Vellmoor/map.txt")));
@@ -343,8 +355,8 @@ void ACyradilController::BeginVellmoor()
         }
         if (Flags.Contains(TEXT("o"))) City.Occluders.Add(Mesh);
     }
-    Voxel::Barriers(Root,Folder/TEXT("collision.txt"));
-    Voxel::Groves(Root,Crowns,Folder);
+    Voxel::Barriers(Root,VellmoorFolder/TEXT("collision.txt"));
+    Voxel::Groves(Root,Crowns,VellmoorFolder);
     for (auto& Batch : Crowns)
     {
         Batch->SetCullDistances(9000,10000);
@@ -377,11 +389,11 @@ void ACyradilController::BeginVellmoor()
     Sun->SetupAttachment(Root);
     Sun->SetRelativeRotation(FRotator(-24,-27,0));
     Sun->SetIntensity(2.2f);
-    Sun->SetLightColor(FLinearColor(1.f,.56f,.48f));
+    Sun->SetLightColor(FLinearColor(1.f,.36f,.46f));
     Sun->RegisterComponent();
     auto* Haze = NewObject<UExponentialHeightFogComponent>(Root->GetOwner());
     Haze->SetupAttachment(Root);
-    Haze->SetFogInscatteringColor(FLinearColor(.42f,.2f,.24f));
+    Haze->SetFogInscatteringColor(FLinearColor(.55f,.21f,.31f));
     Haze->SetFogDensity(.015f);
     Haze->SetFogHeightFalloff(.0012f);
     Haze->SetStartDistance(2600);
@@ -390,7 +402,11 @@ void ACyradilController::BeginVellmoor()
     {
         Grade->bUnbound = true;
         Grade->Settings.bOverride_AutoExposureBias = true;
-        Grade->Settings.AutoExposureBias = .35f;
+        Grade->Settings.AutoExposureBias = .22f;
+        Grade->Settings.bOverride_ColorOffset = true;
+        Grade->Settings.ColorOffset = FVector4(.018f,.002f,.009f,0.f);
+        Grade->Settings.bOverride_BloomIntensity = true;
+        Grade->Settings.BloomIntensity = 1.15f;
         Grade->Settings.bOverride_WhiteTemp = true;
         Grade->Settings.WhiteTemp = 5600;
     }
@@ -471,7 +487,7 @@ void ACyradilController::BeginVellmoor()
             Clothes->Job = Training::Warrior;
             Clothes->Held = Training::ClassWeapons[Training::Warrior][Style%2];
         }
-        Local->Dress(*Clothes,Who.Tool ? Folder/TEXT("Tool")+Who.Tool : FString());
+        Local->Dress(*Clothes,Who.Tool ? VellmoorFolder/TEXT("Tool")+Who.Tool : FString());
         if (Who.bArmed && Who.Work) Local->ToggleWeapon();
         auto* Move = Local->GetCharacterMovement();
         Move->bRunPhysicsWithNoController = true;
@@ -511,14 +527,16 @@ void ACyradilController::TickVellmoor(float Delta)
     }
     for (auto& Batch : Crowns)
     {
-        const FBox Search(Here-FVector(1500,400,3000),Here+FVector(300,400,3000));
+        const auto Crown = Batch->GetStaticMesh()->GetBoundingBox();
         const auto& Scales = City.Scales.FindChecked(Batch.Get());
-        for (int32 Id : Batch->GetInstancesOverlappingBox(Search,false))
+        for (int32 Id=0; Id<Scales.Num(); ++Id)
         {
             FTransform Pose;
             Batch->GetInstanceTransform(Id,Pose);
             const auto Gap = Here-Pose.GetLocation();
-            const bool Hide = !Indoors && FMath::Abs(Gap.Y)<260 && Gap.X>-180 && Gap.X<950-Gap.Z*.8;
+            const double Width = Crown.GetExtent().Size2D()*Scales[Id]+70;
+            const double Reach = (Crown.Max.Z*Scales[Id]-Gap.Z)*.87+Width;
+            const bool Hide = !Indoors && FMath::Abs(Gap.Y)<Width && Gap.X>-Width && Gap.X<Reach;
             if (Hide == (Pose.GetScale3D().Z<.01)) continue;
             Pose.SetScale3D(FVector(Hide ? .001f : Scales[Id]));
             Batch->UpdateInstanceTransform(Id,Pose,false,true,true);
@@ -713,13 +731,13 @@ void ACyradilController::TravelVellmoor(int32 Door)
     auto& City = *Town;
     const auto& Entry = TownDoors[Door];
     const bool Leaving = City.Room != INDEX_NONE;
-    FVellmoor::FSpot Arrival = City.Spot(Leaving ? FString(TEXT("door."))+Entry.Building : FString(Entry.Room)+TEXT(".in"));
-    if (!Leaving) Arrival.At -= FVector(150,0,0);
+    FVellmoor::FSpot VellmoorArrival = City.Spot(Leaving ? FString(TEXT("door."))+Entry.Building : FString(Entry.Room)+TEXT(".in"));
+    if (!Leaving) VellmoorArrival.At -= FVector(150,0,0);
     if (!Leaving && Entry.Shop != INDEX_NONE) City.Stock[Entry.Shop] = Trade::Stock(Entry.Shop,FMath::Rand32());
     auto* Move = Hero->GetCharacterMovement();
     Move->StopMovementImmediately();
     Hero->ConsumeMovementInputVector();
-    Hero->SetActorLocationAndRotation(Arrival.At+FVector(0,0,Feet+2),FRotator(0,Arrival.Yaw,0),false,nullptr,
+    Hero->SetActorLocationAndRotation(VellmoorArrival.At+FVector(0,0,Feet+2),FRotator(0,VellmoorArrival.Yaw,0),false,nullptr,
         ETeleportType::TeleportPhysics);
     City.Room = Leaving ? INDEX_NONE : Door;
     Hero->bOutside = Leaving;
@@ -879,9 +897,9 @@ void ACyradilController::SmokeVellmoor(float Delta)
     };
     auto Shot = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(Name,true,false); };
     auto Go = [&](const FString& Name, FVector Offset = FVector::ZeroVector) {
-        const auto Arrival = City.Spot(Name);
+        const auto VellmoorArrival = City.Spot(Name);
         Hero->GetCharacterMovement()->StopMovementImmediately();
-        Hero->SetActorLocationAndRotation(Arrival.At+Offset+FVector(0,0,Feet+2),FRotator(0,Arrival.Yaw,0),false,nullptr,
+        Hero->SetActorLocationAndRotation(VellmoorArrival.At+Offset+FVector(0,0,Feet+2),FRotator(0,VellmoorArrival.Yaw,0),false,nullptr,
             ETeleportType::TeleportPhysics);
     };
     auto Enter = [&](const TCHAR* Building) {

@@ -2,7 +2,7 @@
 
 [Dusk](Dusk.png) · [Market](Market.png) · [Harbor](Harbor.png) · [Blender scene](Vellmoor.blend) · [Game meshes](../../Content/Voxels/Vellmoor)
 
-Vellmoor is a walled harbour city at dusk. An oval wall with round towers and dark spires surrounds more than 80 timber houses with red roofs and lit windows. The market plaza sits at the centre, under the clock spire. The white Cathedral of Saint Vell stands on a raised terrace to the north-east, reached by a stair. One river runs right along the walls. It leaves the moat below the north gate, loops round a wooded island in the north-west that holds the fishing hamlet, and runs along the west and south walls. It then opens into the harbour bay in the south-east corner. The quay outside the east gate has a crane and a warehouse, and three piers run south into the bay. In the game, a cutter sails the bay and gulls circle overhead. A wooded hill rises to the north-east corner, with a switchback path, three cottages and a woodcutters' clearing.
+Vellmoor is a walled harbour city at dusk. An oval wall with round towers and dark spires surrounds more than 80 timber houses with red roofs and lit windows. The market plaza sits at the centre, under the clock spire. The white Cathedral of Saint Vell stands on a raised terrace to the north-east, reached by a stair. One river splits around a wooded fishing island in the north-west, hugs the walls and opens into a bay in the south-east. The west crossing has two spans with a junction on the island road. Three timber piers run east from the narrow quay beside the warehouse and crane. A cutter passes the moored ships and gulls circle overhead in the game. A wooded hill rises to the north-east corner, with a switchback path, three cottages and a woodcutters' clearing.
 
 ## Layout
 
@@ -26,7 +26,7 @@ blender -b --factory-startup --python-exit-code 1 -P Art/Vellmoor/create.py
 python3 Tests/vellmoor.py
 ```
 
-Add `-- --preview` to also render Dusk.png, Market.png and Harbor.png.
+Add `-- --preview` to also render Dusk.png, Market.png and Harbor.png. The scene reads the shared ships from [Harbor](../../Content/Voxels/Harbor) and shows the moving cutter at `sail6`. Blender renders reflections in Cycles. The game uses the dusk parameter of [the river shader](../../Tools/river.usf) for animated ripples and screen-space reflections.
 
 The export writes these files to Content/Voxels/Vellmoor:
 

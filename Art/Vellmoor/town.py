@@ -4,8 +4,8 @@ from math import atan2, cos, degrees, hypot, pi, sin
 from random import Random
 
 from buildings import HOUSES, wall_segment
-from plan import (A, B, BRIDGES, PIER_ROOT, CLEARING, CX, CY, FOREST_PATH, FORECOURT, HILL_HOMES, LANDMARKS, QUAY, EAST,
-                  LANDING, PIERS, PLAZA, QUAY_ROAD, STAIRS, STREETS, TERRACE_HEIGHT, WATER, ellipse, footprint, front,
+from plan import (A, B, BRIDGES, PIER_ROOT, CLEARING, CX, CY, FOREST_PATH, FORECOURT, HILL_HOMES, LANDMARKS,
+                  LANDING, PIERS, PLAZA, STAIRS, STREETS, TERRACE_HEIGHT, WATER, ellipse, footprint, front,
                   gate, inside, overlap, path_height, rect, ring, tower_angles)
 from props import DECK
 from terrain import height
@@ -79,7 +79,7 @@ class Town:
         ends = []
         for t, kind, (x, y) in nodes:
             if kind == "tower":
-                self.place("Tower", round(x), round(y), 0, 0, "o")
+                self.place("Tower" if t in (15, 45, 120, 165, -120, -30) else "Bastion", round(x), round(y), 0, 0, "o")
                 ends.append(((x, y), 290, None))
             else:
                 gx, gy, turn = gate(kind)
@@ -274,57 +274,49 @@ class Town:
             assert inside(STREETS["Main"], *self.spots[name][:2])
 
     def harbor(self):
-        ex, ey, _ = gate("East")
-        y_road = (QUAY_ROAD[1] + QUAY_ROAD[3]) / 2
-        edge = QUAY[1]
-        # The piers run south into the bay.
-        for i, (x, length) in enumerate(PIERS):
-            self.place(f"Pier{length}", x, PIER_ROOT, 3, 0, "w")
-            self.spot(f"pier{i}.root", x, edge - 300, 180, DECK)
-            self.spot(f"pier{i}.head", x, PIER_ROOT - length + 150, 180, DECK)
-            self.spot(f"pier{i}.end", x + 300, PIER_ROOT - length + 150, 90, DECK)
-            self.spot(f"quay{i}", x, edge + 300, 180)
-        boats = [("Harbor/GuildSloop", 6350, -4700, 90), ("Harbor/ReefSkiff", 7450, -4400, 90),
-                 ("Harbor/Rowboat", 5300, -4100, 90), ("Harbor/Rowboat", 8330, -4300, -90),
-                 ("Harbor/Rowboat", 4500, -5300, 60)]
-        for name, x, y, yaw in boats:
-            self.place(name, x, y, z=WATER + 8, yaw=yaw)
-        self.place("Crane", 7450, edge + 250, 0)
-        self.place("Crates", 6500, -2700, 0)
-        self.place("Barrels", 6700, -2450, 0)
-        self.place("Sacks", 8150, -2100, 0)
-        self.place("Harbor/CargoCrates", 7900, -500, z=0, yaw=0)
-        self.place("Harbor/Bollards", 6350, edge + 80, z=0, yaw=0)
-        self.place("StallFish", 7000, -2700, 0)
-        self.spot("fish.keeper", 7000, -2700 + 45, 180)
-        self.spot("fish.buyer", 7000, -2700 - 240, 0)
-        self.spot("fish.side", 7450, -2950, 0)
-        for x in range(ex + 800, EAST - 200, 1000):
-            self.place("LampPost", x, y_road + 380, 2)
-        self.place("LampPost", 8350, edge + 150, 0)
-        self.place("Barrels", 6450, -3250, 1)
-        self.spot("quay.road", 7200, y_road, 90)
-        self.spot("warehouse.yard", 6900, -500, 0)
-        self.spot("quay.s", 5900, -3200, 180)
-        self.spot("quay.e", 7550, -2600, 90)
-        # Ships under sail follow this loop round the bay.
+        _, ey, _ = gate("East")
+        for i, (y, length) in enumerate(PIERS):
+            self.place(f"Pier{length}", PIER_ROOT, y, 0, 0, "w")
+            self.spot(f"pier{i}.root", PIER_ROOT + 300, y, 90, DECK)
+            self.spot(f"pier{i}.head", PIER_ROOT + length - 150, y, 90, DECK)
+            self.spot(f"pier{i}.end", PIER_ROOT + length - 150, y + 300, 0, DECK)
+            self.spot(f"quay{i}", 6800, y, 90)
+        for name, x, y, yaw in [("GuildSloop", 7700, -3100, 0), ("ReefSkiff", 7500, -2000, 0),
+                                ("Rowboat", 7540, -830, 0), ("PearlCutter", 7200, -5100, 58),
+                                ("GuildSloop", 3500, -5670, 13)]:
+            self.place("Harbor/" + name, x, y, z=WATER + 8, yaw=yaw)
+        self.place("Crane", 6020, -2700)
+        self.place("Crates", 6200, -1850)
+        self.place("Barrels", 6000, -2180)
+        self.place("Harbor/CargoCrates", 7580, 230, z=0)
+        self.place("Harbor/Bollards", 7050, -2260, z=0)
+        self.place("StallFish", 6440, -2140)
+        self.spot("fish.keeper", 6440, -2095, 180)
+        self.spot("fish.buyer", 6440, -2380, 0)
+        self.spot("fish.side", 6670, -2380, 0)
+        self.place("LampPost", 6990, -950, 2)
+        self.place("LampPost", 6990, -2920)
+        self.spot("quay.road", 6750, ey, 90)
+        self.spot("warehouse.yard", 6750, 80, 0)
+        self.spot("quay.s", 6340, -2810, 180)
+        self.spot("quay.e", 6600, -1400, 90)
         for i in range(10):
             a = 2 * pi * i / 10
-            self.spot(f"sail{i}", 3200 + 2000 * cos(a), -7000 + 1000 * sin(a), 0, WATER)
+            self.spot(f"sail{i}", 3200 + 1950 * cos(a), -7000 + 670 * sin(a), 0, WATER)
 
     def outskirts(self):
         sx, sy, _ = gate("South")
         nx, ny, _ = gate("North")
         for name, key, turn in (("BridgeSouth", "SouthBridge", 0), ("BridgeWest", "WestBridge", 1),
-                                ("BridgeNorth", "NorthBridge", 0)):
+                                ("BridgeOuter", "OuterBridge", 1), ("BridgeNorth", "NorthBridge", 0)):
             x0, y0, x1, y1 = BRIDGES[key]
             self.place(name, (x0 + x1) / 2, (y0 + y1) / 2, turn, 0, "w")
         # The fishing hamlet on the island across the west bridge, along the road to the north bridge.
-        for x, y, turn in ((-8900, 4100, 1), (-7000, 6000, 0), (-5600, 6550, 0)):
-            self.place("Cottage", x, y, turn, flags="o")
-        self.place("Woodshed", -7900, 6300, 0, flags="o")
+        self.place("FishingHouse", -8750, 4090, 1, flags="o")
+        self.place("FishingHouse", -6350, 6230, 0, flags="o")
+        self.place("Woodshed", -7750, 5920, 0, flags="o")
         self.place("Crates", -9200, 2800, 0)
-        self.place("Barrels", -6300, 6150, 0)
+        self.place("Barrels", -5840, 6130, 0)
         for x, y, turn in ((-9150, 600, 1), (-8650, 3000, 1), (-6000, 5200, 0), (-4500, 6700, 3)):
             self.place("LampPost", x, y, turn)
         # Cottages tucked into the hill beside the switchback track, then the woodcutters' clearing.

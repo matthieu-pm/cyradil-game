@@ -5,9 +5,9 @@ from math import atan, cos, hypot, pi, sin, tan
 from Medieval.grid import Model, palette, sides
 
 palette.update({
-    "roof": "8f2c27 9c332c a63a30 862826 b2432f".split(),
+    "roof": "963543 a33c4a a63a42 86283a b14a50".split(),
     "dusk": "3b2d3a 46343f 2f2631 51394a".split(),
-    "spire": "2a2230 33293a 3d3043".split(),
+    "spire": "1d1928 201c2b 292135".split(),
     "rampart": "8b7466 7f6a5d 95806f 76645b 9c8774".split(),
     "chalk": "efe3d1 e8dac4 f4eadb".split(),
     "plank": "6f4a33 7c5338 66432f 85593b".split(),

@@ -273,18 +273,30 @@ def linden():
     return m
 
 
-def pine(index, h):
-    m = Asset(f"Pine{index}")
+def tree(name, index, h):
+    m = Asset(name)
     rng = m.rng
     m.box(0, 0, h * 0.12, 34, 34, h * 0.24, "wood")
-    tiers = 6
+    shade = ["223332", "2c4239", "192934", "283638"][index]
+    if name == "Alder":
+        for i in range(46):
+            a = i * 2.4
+            r = rng.uniform(30, 180)
+            z = rng.uniform(0.38, 0.94) * h
+            span = 196 - abs(z - h * 0.6) * 0.35
+            m.box(r * cos(a), r * sin(a), z, span, span, span, rng.choice(["324239", "334e32", "1f3930"]), rz=a)
+        return m
+    tiers = 10
     for i in range(tiers):
-        f = 1 - i / tiers
-        r = (h * 0.22) * f + 30
-        z = h * 0.16 + i * h * 0.13
-        for a in (0, pi / 4):
-            m.box(0, 0, z + h * 0.08, 2 * r, 2 * r, h * 0.16, rng.choice(["1f3a33", "24443a", "2a4a3c", "1b342f"]), rz=a)
-    m.box(0, 0, h * 0.97, 30, 30, h * 0.08, "1f3a33")
+        f = i / tiers
+        r = (0.15 + 0.03 * (index % 2)) * h * (1 - f) ** 0.8
+        z = h * (0.19 + 0.08 * i)
+        for j in range(5):
+            a = (j + f) * 2 * pi / 5
+            reach = r * rng.uniform(0.42, 0.8)
+            m.box(reach * cos(a), reach * sin(a), z + rng.uniform(-20, 20),
+                  r * 1.18, r * 0.92, h * 0.13, rng.choice([shade, shade, "274335", "17282a"]), ry=0.28, rz=a)
+    m.box(0, 0, h * 0.95, 32, 32, h * 0.14, shade)
     return m
 
 
@@ -315,11 +327,11 @@ def bridge(name, length, width=500):
             t = (j + 0.5) / 9
             z = DECK - 30 - 100 * sin(pi * t)
             b(0, y0 + t * length / spans, (z + DECK) / 2, width - 4, length / spans / 9 + 2, DECK - z, "rampart")
-    for y in (-length / 2 + 40, length / 2 - 40):
+    for y in spaced(length - 80, spans + 1):
         for s in sides:
             b(s * (width / 2 - 20), y, DECK + 100, 60, 60, 130, "cap")
             m.lantern(s * (width / 2 - 20), y, DECK + 200)
-            lit(m, s * (width / 2 - 20), y, DECK + 210, 560)
+            lit(m, s * (width / 2 - 20), y, DECK + 210, 680, "ff9955", 5200)
     return m
 
 
@@ -343,7 +355,7 @@ def pier(name, length, head=1400):
                 b((x0 + x1) / 2 + x, y, (BED + DECK) / 2, 22, 22, DECK - BED, "beam")
                 b((x0 + x1) / 2 + x, y, DECK + 30, 26, 26, 50, "beam")
 
-    deck(0, length, -150, 150, False)
+    deck(0, length - 300, -150, 150, False)
     deck(length - 300, length, -head / 2, head / 2, True)
     for x in spaced(length - 200, round(length / 500)):
         b(length / 2 + x, -160, DECK + 14, 40, 6, 6, "iron")
@@ -406,7 +418,7 @@ def tool(name):
 
 TOOLS = ["ToolCrate", "ToolBasket", "ToolSack", "ToolMug", "ToolBroom", "ToolLantern", "ToolFish", "ToolLedger",
          "ToolHammer"]
-TREES = {"Pine0": 760, "Pine1": 980, "Pine2": 1180, "Pine3": 1420}
+TREES = {"Alder": 650, "Pine1": 910, "Pine2": 1310, "Pine3": 1640}
 
 
 def props():
@@ -431,11 +443,12 @@ def props():
     yield haystack()
     yield linden()
     for i, (name, h) in enumerate(TREES.items()):
-        yield pine(i, h)
-    for name, key in (("BridgeSouth", "SouthBridge"), ("BridgeWest", "WestBridge"), ("BridgeNorth", "NorthBridge")):
+        yield tree(name, i, h)
+    for name, key in (("BridgeSouth", "SouthBridge"), ("BridgeWest", "WestBridge"),
+                      ("BridgeOuter", "OuterBridge"), ("BridgeNorth", "NorthBridge")):
         x0, y0, x1, y1 = BRIDGES[key]
         yield bridge(name, max(x1 - x0, y1 - y0))
-    for x, length in PIERS:
+    for _, length in PIERS:
         yield pier(f"Pier{length}", length, PIER_HEAD)
     for name in TOOLS:
         yield tool(name)
