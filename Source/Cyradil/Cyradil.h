@@ -195,7 +195,6 @@ public:
 
 private:
     void PoseOutfit(bool bPortrait);
-    bool bOutfitPortrait = false;
     UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
     bool bEmberRig = false;
     UPROPERTY() TObjectPtr<USceneComponent> Model;

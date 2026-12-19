@@ -376,7 +376,6 @@ void ACyradilController::Changed()
 {
     Look->Refit();
     Health = FMath::Min(Health,Look->Effective().MaxHealth());
-    Hero->Dress(*Look);
     Save();
     if (bInventory) ShowPanel(Inventory());
     else if (OpenBag != INDEX_NONE) ShowPanel(LootWindow());
@@ -538,7 +537,9 @@ void ACyradilController::UndoDrop()
 
 void ACyradilController::EquipItem(int32 Index)
 {
+    const int32 PreviousWeapon = Look->Held;
     Look->Wear(Index);
+    if (PreviousWeapon != Look->Held) Hero->Dress(*Look);
     Changed();
 }
 

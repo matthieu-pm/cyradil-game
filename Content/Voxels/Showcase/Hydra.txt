@@ -1,0 +1,5 @@
+Idle 0
+Walk 61
+Attack 92
+Hit 129
+Death 148
