@@ -1,0 +1,178 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SaveGame.h"
+#include "Training.h"
+#include "Cyradil.generated.h"
+
+class UInstancedStaticMeshComponent;
+class UPointLightComponent;
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
+
+UCLASS()
+class UHeirSave : public USaveGame
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY() FString HeirName = TEXT("Rowan");
+    UPROPERTY() int32 Body = 0;
+    UPROPERTY() int32 Race = 1;
+    UPROPERTY() int32 Job = 4;
+    UPROPERTY() int32 Hair = 0;
+    UPROPERTY() int32 Color = 2;
+    UPROPERTY() int32 Tone = 1;
+    UPROPERTY() int32 Hood = 0;
+    UPROPERTY() int32 Cloak = 0;
+    UPROPERTY() int32 Coat = 0;
+    UPROPERTY() int32 Gloves = 0;
+    UPROPERTY() int32 Boots = 0;
+    UPROPERTY() int32 Held = 4;
+
+    Training::FLoadout Gear() const
+    {
+        return {Job,Hood,Cloak,Coat,Gloves,Boots,Held};
+    }
+
+    void Validate();
+};
+
+UCLASS()
+class ACyradilGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    ACyradilGameMode();
+};
+
+UCLASS()
+class AHeir : public ACharacter
+{
+    GENERATED_BODY()
+public:
+    AHeir();
+    void Dress(const UHeirSave& Look);
+    void DrawWeapon(int32 Variant);
+    FVector WeaponPoint() const;
+    FVector Sole(int32 Leg) const
+    {
+        return Feet[Leg]->GetComponentTransform().TransformPosition(FVector(0,0,-11));
+    }
+    void Animate(float Delta, float AttackPhase);
+    bool IsWeaponStowed() const;
+    void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
+    bool bCreating = true;
+    bool bOutside = false;
+    bool bTalking = false;
+    int32 Chore = INDEX_NONE;
+    float Effort = 0;
+    float Distance = 1060;
+    float PreviewYaw = 18;
+
+private:
+    UPROPERTY() TObjectPtr<USceneComponent> Model;
+    UPROPERTY() TObjectPtr<USceneComponent> Torso;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Arms;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Forearms;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Shins;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Feet;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Legs;
+    UPROPERTY() TObjectPtr<USceneComponent> Weapon;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Panels;
+    UPROPERTY() TObjectPtr<USceneComponent> CapeTrain;
+    FTransform StowedPose;
+    int32 WeaponId = 0;
+    float DrawAmount = 0;
+    float DrawRemaining = 0;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Strings;
+    int32 AttackVariant = 0;
+    FVector Hand(int32 Side) const;
+    void Reach(int32 Side, const FVector& Goal, float Weight);
+    void PoseWeapon(FRotator Rotation, float AttackPhase);
+    float Phase = 0;
+    float Motion = 0;
+    float Sprint = 0;
+    float CurrentDistance = 1060;
+};
+
+UCLASS()
+class ACyradilController : public APlayerController
+{
+    GENERATED_BODY()
+
+public:
+    void BeginPlay() override;
+    void SetupInputComponent() override;
+    void PlayerTick(float Delta) override;
+    void EndPlay(const EEndPlayReason::Type Reason) override;
+
+private:
+    UPROPERTY() TObjectPtr<UHeirSave> Look;
+    UPROPERTY() TObjectPtr<AHeir> Hero;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Dummy;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Effect;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
+    TSharedPtr<SWidget> Overlay;
+    Training::FTarget Target;
+    FVector Origin;
+    bool bReleased = false;
+    FString Error;
+    FString Slot = TEXT("GuildHeir");
+    float SmokeTime = 0;
+    int32 SmokeStep = 0;
+    void Smoke(float Delta);
+    bool bGear = false;
+    bool bHasSave = false;
+    void Forward(float Value);
+    void Right(float Value);
+    void Zoom(float Value);
+    UPROPERTY() TArray<TObjectPtr<AHeir>> Family;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Buildings;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Canopies;
+    UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Crowns;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Water;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Droplets;
+    TMap<int32, FVector2D> Banks;
+    float WaterLevel = 0;
+    bool bWet[2] = {};
+    struct FSplash
+    {
+        FVector Origin = FVector::ZeroVector;
+        float Start = -100;
+    };
+    FSplash Splashes[4];
+    int32 SplashCount = 0;
+    void BuildRiver(USceneComponent* Root);
+    void TickRiver();
+    static const FVector Square;
+    static FVector Inside(int32 Id);
+    TArray<FBox> Plots;
+    int32 CurrentPlot() const;
+    int32 RoomIndex = 0;
+    int32 Speaker = INDEX_NONE;
+    int32 Line = 0;
+    bool bReturning[3] = {};
+    float WorkTime[3] = {};
+    void BuildVillage();
+    void TickVillage(float Delta);
+    int32 NearbyDoor() const;
+    int32 NearbyVillager() const;
+    void Use();
+    void LeaveConversation();
+    void Travel(int32 Destination);
+    FString PlaceName() const;
+    FString Prompt() const;
+    FString Dialogue() const;
+    FString SpeakerName() const;
+    void Attack();
+    void EnterHall();
+    void Edit();
+    void SetOverlay(TSharedRef<SWidget> Widget);
+    TSharedRef<SWidget> Creator();
+    TSharedRef<SWidget> Hud();
+};

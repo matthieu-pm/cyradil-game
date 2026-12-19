@@ -1,0 +1,90 @@
+from collections import deque
+from pathlib import Path
+import math
+import struct
+
+folder = Path(__file__).resolve().parents[1] / 'Content/Voxels/Village'
+buildings = ['West','Home','Forge','South','Guild']
+assets = buildings + [name+'Base' for name in buildings] + [
+    'Ground','Hills','Survey','Bridge','Deck','River','Banks','Droplet','Square','Garden','Well','Market','Anvil','Overgrowth',
+    'Stall','Shrubs','HallDoor','Broken','Hearth','Smithy','Bakery','Tool0','Tool1','Tool2'] + [f'Canopy{i}' for i in range(8)]
+trees = []
+for row in (folder/'groves.txt').read_text().splitlines():
+    name,x,y,z = row.split()
+    if name not in assets:
+        assets.append(name)
+    if name=='Trunk':
+        trees.append((float(x),float(y),float(z),27,27,120))
+
+ground = {}
+river = {}
+for name in assets:
+    data = (folder/(name+'.vxm')).read_bytes()
+    assert data[:4] == b'VXM2' and len(data)>4
+    for face in struct.iter_unpack('<9f4B',data[4:]):
+        assert all(map(math.isfinite,face)) and face[-1]==255
+        assert len({face[i:i+3] for i in [0,3,6]})==3,name
+        if name=='River':
+            for i in (0,3,6):
+                x,y,z = face[i:i+3]
+                assert z==-78 and x%100==0
+                river.setdefault(x,set()).add(y)
+        if name=='Hills':
+            for i in (0,3,6):
+                x,y,z = face[i:i+3]
+                assert ground.setdefault((x,y),z)==z
+
+boxes = [list(map(float,row.split())) for row in (folder/'collision.txt').read_text().splitlines()]
+plots = [list(map(float,row.split())) for row in (folder/'plots.txt').read_text().splitlines()]
+assert all(len(river[x])==13 and max(river[x])-min(river[x])==1200 for x in range(-17500,17501,100))
+assert len(plots)==120 and max(ground.values())>1500
+for index,(x,y,z,w,d) in enumerate(plots):
+    for a,b,_,u,v in plots[:index]:
+        assert abs(a-x)>w+u or abs(b-y)>d+v
+    for a in range(int(x-w),int(x+w)+1,100):
+        for b in range(int(y-d),int(y+d)+1,100):
+            assert ground[a,b]==z,(index,a,b,z,ground[a,b])
+    for a,b,_,u,v,_ in boxes+trees:
+        assert abs(a-x)>w+u or abs(b-y)>d+v,(index,a,b)
+
+# Rasterize barriers with clearance for the heir's capsule.
+step = 50
+walls = set()
+rooms = set()
+for x,y,z,w,d,h in boxes+trees:
+    floor = z+h==0
+    margin = 0 if floor else 40
+    for i in range(math.ceil((x-w-margin)/step),math.floor((x+w+margin)/step)+1):
+        for j in range(math.ceil((y-d-margin)/step),math.floor((y+d+margin)/step)+1):
+            if floor:
+                rooms.add((i,j))
+            elif max(0,abs(i*step-x)-w)**2+max(0,abs(j*step-y)-d)**2<margin**2:
+                walls.add((i,j))
+
+
+def flood(x,y):
+    start = (x//step,y//step)
+    queue = deque([start])
+    seen = {start}
+    while queue:
+        a,b = queue.popleft()
+        for pt in [(a+1,b),(a-1,b),(a,b+1),(a,b-1)]:
+            if pt in seen or pt in walls:
+                continue
+            assert pt in rooms or (abs(pt[0])*step<17500 and abs(pt[1])*step<22500),pt
+            queue.append(pt)
+            seen.add(pt)
+    return seen
+
+
+outside = flood(1200,0)
+for x,y in [(1250,0),(800,-1550),(800,1550),(-475,-1525),(-1550,1250),
+            (250,200),(-575,-1650),(-425,1475),(175,1475),(-1075,-850)] + [p[:2] for p in plots]:
+    assert (round(x/step),round(y/step)) in outside,(x,y)
+for x,y in [(-13100,4400),(-5400,3300),(700,3800),(6700,4400),(13700,3600)]:
+    assert min(river[x])+600==y and ground[x,y]<-78
+    assert all((x//step,b//step) in outside for b in range(y-800,y+801,step))
+for i in range(4):
+    assert (-31800//step,i*3200//step) in flood(-32000,i*3200)
+assert (0,0) not in outside and (0,3800//step) not in outside
+print(f'{len(assets)} meshes, {len(trees)} trees, {len(plots)} flat plots. All doors, plots, crossings and family routes reachable.')

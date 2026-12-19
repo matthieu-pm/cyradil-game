@@ -1,0 +1,15 @@
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/Builds/
+*.xcworkspace/
+*.xcodeproj/
+.vscode/
+.idea/
+.DS_Store
+*.blend[0-9]*
+__pycache__/
+/.artifacts/
+*.PackageVersionCounter
+/Build/*/FileOpenOrder/

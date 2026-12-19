@@ -1,0 +1,34 @@
+from pathlib import Path
+import struct
+import math
+
+folder = Path(__file__).resolve().parents[1] / 'Content/Voxels'
+required = {'Arrow', 'Bowstring', 'Spell', 'Thigh', 'Hall', 'Scabbard1', 'Scabbard3', 'Dummy', 'Spark', 'Horns', 'Ears', 'Beard', 'Face', 'Eyes'}
+for part, count in [('Belt',2), ('Hood',3), ('Cape',3), ('Train',3), ('Boot',3), ('Foot',3), ('Glove',3), ('Sleeve',3), ('Weapon',5), ('Hair',4)]:
+    required.update(part+str(i) for i in range(count))
+
+required.update(f'{part}{coat}{i}' for part in ('Tunic','Panel') for coat in range(3) for i in range(2))
+for name in sorted(required):
+    raw = (folder / (name+'.vxm')).read_bytes()
+    assert raw[:4] == b'VXM2' and len(raw) > 4
+    for face in struct.iter_unpack('<9f4B',raw[4:]):
+        assert all(math.isfinite(n) for n in face)
+        assert len({face[i:i+3] for i in range(0,9,3)}) == 3, name
+        assert face[-1] == 255, name
+
+boxes = [list(map(float,row.split())) for row in (folder/'collision.txt').read_text().splitlines()]
+assert len(boxes) > 15
+assert all(min(b[3:])>0 for b in boxes)
+assert any(z+h==0 and a>=800 and b>=1000 for x,y,z,a,b,h in boxes)
+
+
+def walkable(px,py):
+    return not any(z+h>0 and math.hypot(max(abs(x-px)-a,0), max(abs(y-py)-b,0)) < 40
+                   for x,y,z,a,b,h in boxes)
+
+
+assert walkable(-240,0)
+assert all(walkable(-240+i*3,2*i) for i in range(100))
+assert not walkable(130,320)
+assert not any(walkable(*p) for p in [(770,0),(-770,0),(0,980),(0,-980)])
+print(f'Validated {len(required)} meshes and {len(boxes)} collision boxes')

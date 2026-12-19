@@ -1,0 +1,372 @@
+#include "Cyradil.h"
+
+#if !UE_BUILD_SHIPPING
+#include "Kismet/GameplayStatics.h"
+#include "UnrealClient.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
+void ACyradilController::Smoke(float Delta)
+{
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilAttacks")))
+    {
+        const int32 Id = SmokeStep/Training::AttackCount;
+        const int32 Move = SmokeStep%Training::AttackCount;
+        if (Id == 5)
+        {
+            UE_LOG(LogTemp,Display,TEXT("CYRADIL ATTACKS PASS"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (SmokeTime == 0)
+        {
+            Target = {};
+            if (Move == 0)
+            {
+                Look->Held = Look->Job = Id;
+                Look->Hood = Look->Cloak = Id == 0 ? 1 : 0;
+                Look->Coat = Id == 0 ? 1 : Id == 1 ? 2 : 0;
+                Hero->Dress(*Look);
+                Hero->Distance = 690;
+                Hero->bCreating = false;
+                SetOverlay(Hud());
+                const bool Melee = Id == Training::Longsword || Id == Training::Dirk;
+                Hero->SetActorLocation(Melee ? FVector(198,199,102) : FVector(241,62,102));
+            }
+            Attack();
+            check(Target.Impact > 0);
+            Hero->DrawWeapon(Move);
+        }
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Basic%d%d_%04d.png"),Id,Move,FMath::RoundToInt(SmokeTime*1000)),true,false);
+        SmokeTime += Delta;
+        if (SmokeTime >= Look->Gear().Skill.Recovery)
+        {
+            check(Target.Health == 100-Look->Gear().Skill.Damage);
+            SmokeTime = 0;
+            ++SmokeStep;
+        }
+        return;
+    }
+    SmokeTime += Delta;
+    if (SmokeStep == 10 && FParse::Param(FCommandLine::Get(),TEXT("CyradilFrames")))
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Run%04d.png"),FMath::RoundToInt(SmokeTime*1000)),true,false);
+    if (FParse::Param(FCommandLine::Get(),TEXT("WaterFrames")) && SmokeStep>=37 && SmokeStep<51)
+    {
+        if (SmokeStep==44) Hero->Distance = 690;
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Water%02d_%04d.png"),SmokeStep,FMath::RoundToInt(SmokeTime*1000)),true,false);
+    }
+    if (SmokeTime < (SmokeStep == 0 ? 6.f : 1.f)) return;
+    SmokeTime = 0;
+    auto Key = [this](const FKey& Button, EInputEvent Event) {
+        InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,
+            FInputDeviceId::CreateFromInternalId(0), Button, Event, FPlatformTime::Cycles64()));
+    };
+    if (Speaker != INDEX_NONE && SmokeStep%2==0)
+    {
+        Use();
+        check(Line==1);
+        Use();
+        check(Line==2);
+        Use();
+        check(Speaker==INDEX_NONE);
+    }
+    switch (SmokeStep++)
+    {
+    case 0:
+        Look->HeirName = TEXT("Rowan");
+        Look->Job = 4;
+        Look->Held = Training::Longsword;
+        Look->Validate();
+        check(Look->Held == Training::Bow);
+        Look->Race = 2;
+        Look->Tone = 1;
+        Hero->Dress(*Look);
+        SetOverlay(Creator());
+        break;
+    case 1:
+        FScreenshotRequest::RequestScreenshot(TEXT("Creator.png"),true,false);
+        break;
+    case 2:
+        checkf(Hero->IsWeaponStowed(),TEXT("Weapon drawn in creator"));
+        Hero->PreviewYaw = 155;
+        bGear = true;
+        SetOverlay(Creator());
+        break;
+    case 3:
+        FScreenshotRequest::RequestScreenshot(TEXT("Equipment.png"),true,false);
+        break;
+    case 4:
+        EnterHall();
+        break;
+    case 5:
+    {
+        const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        checkf(Saved && Saved->Job == 4 && Saved->Race == 2 && Saved->HeirName == TEXT("Rowan"),TEXT("Save failed"));
+        checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
+        FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
+        Key(EKeys::Up,IE_Pressed);
+        Key(EKeys::MouseWheelAxis,IE_Axis);
+        break;
+    }
+    case 6:
+        Key(EKeys::Up,IE_Released);
+        UE_LOG(LogTemp, Display, TEXT("Test position %s, camera %.2f"), *Hero->GetActorLocation().ToString(),Hero->Distance);
+        checkf(Hero->GetActorLocation().X > -200 && Hero->Distance == 980,TEXT("Movement failed"));
+        checkf(Hero->IsWeaponStowed(),TEXT("Weapon drawn while walking"));
+        Key(EKeys::SpaceBar,IE_Pressed);
+        break;
+    case 7:
+        Key(EKeys::SpaceBar,IE_Released);
+        checkf(Target.Health == 100-Look->Gear().Skill.Damage,TEXT("Attack failed"));
+        checkf(!Hero->IsWeaponStowed(),TEXT("Attack failed to draw weapon"));
+        FScreenshotRequest::RequestScreenshot(TEXT("Attack.png"),true,false);
+        Key(EKeys::LeftMouseButton,IE_Pressed);
+        break;
+    case 8:
+        Key(EKeys::LeftMouseButton,IE_Released);
+        checkf(Target.Health == 100-2*Look->Gear().Skill.Damage && !Hero->IsWeaponStowed(),TEXT("Chained attack failed"));
+        break;
+    case 9:
+        checkf(Hero->IsWeaponStowed(),TEXT("Weapon did not return to scabbard"));
+        Hero->Distance = 690;
+        Key(EKeys::LeftShift,IE_Pressed);
+        Key(EKeys::Left,IE_Pressed);
+        break;
+    case 10:
+        checkf(Hero->GetVelocity().Y < -400 && Hero->IsWeaponStowed(),TEXT("Stowed sprint failed"));
+        FScreenshotRequest::RequestScreenshot(TEXT("Sprint.png"),true,false);
+        Key(EKeys::Left,IE_Released);
+        Key(EKeys::LeftShift,IE_Released);
+        break;
+    case 11:
+        Key(EKeys::Down,IE_Pressed);
+        Key(EKeys::Right,IE_Pressed);
+        break;
+    case 12:
+        checkf(Hero->GetVelocity().X < -100 && Hero->GetVelocity().Y > 100,TEXT("Diagonal movement failed"));
+        Key(EKeys::Down,IE_Released);
+        Key(EKeys::Right,IE_Released);
+        Key(EKeys::C,IE_Pressed);
+        break;
+    case 13:
+        Key(EKeys::C,IE_Released);
+        for (int32 I = 0; I < 5; ++I)
+        {
+            Look->Hood = I%4;
+            Look->Cloak = I%4;
+            Look->Held = I;
+            Look->Coat = Look->Boots = Look->Gloves = I%3;
+            Look->Body = I%2;
+            Look->Job = I;
+            Look->Race = I;
+            Look->Hair = I%4;
+            Hero->Dress(*Look);
+            check(Hero->IsWeaponStowed());
+            TArray<FVector> Contacts;
+            for (int32 Variant = 0; Variant < Training::AttackCount; ++Variant)
+            {
+                Hero->DrawWeapon(Variant);
+                for (int32 Frame = 0; Frame <= 32; ++Frame)
+                {
+                    Hero->Animate(1.f/60,Frame/16.f);
+                    const FVector Point = Hero->WeaponPoint();
+                    check(!Point.ContainsNaN() && !Hero->IsWeaponStowed());
+                    if (Frame == 16)
+                    {
+                        for (const auto& Prev : Contacts) check(!Point.Equals(Prev,.1));
+                        Contacts.Add(Point);
+                    }
+                }
+            }
+            for (int32 Frame = 0; Frame < 120; ++Frame) Hero->Animate(1.f/60,2);
+            checkf(Hero->IsWeaponStowed(),TEXT("Weapon %d failed to stow"),Look->Held);
+            const auto* Model = CastChecked<USceneComponent>(Hero->GetDefaultSubobjectByName(TEXT("Model")));
+            checkf(FMath::IsNearlyEqual(Model->GetComponentScale().Z, 1.0), TEXT("Unexpected height scale for race %d"), I);
+        }
+        check(Hero->bCreating && Target.Health == 100);
+        Look->Race = 1;
+        Look->Hood = Look->Cloak = Look->Coat = 0;
+        Hero->Dress(*Look);
+        Hero->Distance = 1060;
+        EnterHall();
+        Key(EKeys::Up,IE_Pressed);
+        Key(EKeys::LeftShift,IE_Pressed);
+        break;
+    case 14:
+        break;
+    case 15:
+        Key(EKeys::Up,IE_Released);
+        Key(EKeys::LeftShift,IE_Released);
+        check(NearbyDoor()==0);
+        FScreenshotRequest::RequestScreenshot(TEXT("Threshold.png"),true,false);
+        Key(EKeys::E,IE_Pressed);
+        break;
+    case 16:
+        Key(EKeys::E,IE_Released);
+        check(RoomIndex == INDEX_NONE && Family.Num()==3);
+        check(Hero->GetActorLocation().Z>90 && Hero->IsWeaponStowed());
+        Attack();
+        check(Target.Impact==0);
+        FScreenshotRequest::RequestScreenshot(TEXT("Briarwell.png"),true,false);
+        Key(EKeys::Down,IE_Pressed);
+        break;
+    case 17:
+        Key(EKeys::Down,IE_Released);
+        Hero->Distance = 1500;
+        break;
+    case 18:
+        check(Hero->GetActorLocation().X < Square.X+1000);
+        FScreenshotRequest::RequestScreenshot(TEXT("VillageWide.png"),true,false);
+        break;
+    case 19:
+        Hero->SetActorLocation(Square+FVector(-380,36,103));
+        Hero->Distance = 1060;
+        break;
+    case 20:
+        FScreenshotRequest::RequestScreenshot(TEXT("Well.png"),true,false);
+        break;
+    case 21:
+        check(Family[0]->GetActorLocation().X>Square.X+400);
+        check(Family[1]->GetActorLocation().X>Square.X-100);
+        check(Family[2]->GetActorLocation().Y>-1660);
+        [[fallthrough]];
+    case 23: case 25: case 27:
+    {
+        if (RoomIndex != INDEX_NONE) Use();
+        check(RoomIndex==INDEX_NONE);
+        const int32 Id = (SmokeStep-20)/2;
+        const FVector Thresholds[] = {{953,-1540,103},{953,1540,103},{-298,-1530,103},{-1390,1240,103}};
+        Hero->SetActorLocation(Square+FVector(-174,0,0)+Thresholds[Id-1]);
+        checkf(NearbyDoor()==Id,TEXT("Missing exterior %d"),Id);
+        Use();
+        break;
+    }
+    case 22: case 24: case 26: case 28:
+        check(RoomIndex == (SmokeStep-21)/2 && NearbyDoor()==RoomIndex && Hero->GetActorLocation().Z>90);
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Interior%d.png"),RoomIndex),true,false);
+        break;
+    case 29:
+        Use();
+        check(RoomIndex==INDEX_NONE);
+        break;
+    case 30: case 32: case 34:
+    {
+        const int32 Id = (SmokeStep-31)/2;
+        const FVector Offset = Id==0 ? FVector(0,132,0) : FVector(-116,0,0);
+        Hero->SetActorLocation(Family[Id]->GetActorLocation()+Offset);
+        check(NearbyVillager()==Id);
+        Use();
+        check(Speaker==Id);
+        break;
+    }
+    case 31: case 33: case 35:
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Family%d.png"),Speaker),true,false);
+        break;
+    case 36:
+        check(Plots.Num()==120 && Crowns.Num()==4);
+        check(Water && WaterLevel==-78 && Droplets.Num()==24);
+        for (const FBox& Plot : Plots)
+        {
+            FHitResult Hit;
+            const auto Ground = Square+Plot.GetCenter();
+            check(GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,350),Ground-FVector(0,0,50),ECC_Visibility));
+            checkf(FMath::Abs(Hit.Location.Z-Ground.Z)<1,TEXT("Plot height mismatch %s"),*Ground.ToString());
+        }
+        Hero->SetActorLocation(Square+FVector(635,2450,103));
+        Hero->Distance = 1500;
+        Key(EKeys::Right,IE_Pressed);
+        Key(EKeys::LeftShift,IE_Pressed);
+        break;
+    case 39:
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL bridge %s"),*(Hero->GetActorLocation()-Square).ToString());
+        check(Hero->GetActorLocation().Z>170);
+        FScreenshotRequest::RequestScreenshot(TEXT("StoneBridge.png"),true,false);
+        break;
+    case 42:
+        Key(EKeys::Right,IE_Released);
+        Key(EKeys::LeftShift,IE_Released);
+        check(Hero->GetActorLocation().Y>4770 && SplashCount==0);
+        FScreenshotRequest::RequestScreenshot(TEXT("Orchard.png"),true,false);
+        break;
+    case 43: case 47: case 51: case 55:
+    {
+        constexpr int32 Fords[][2]={{-13100,4400},{-5400,3300},{6700,4400},{13700,3600}};
+        const auto& Ford = Fords[(SmokeStep-44)/4];
+        Hero->SetActorLocation(Square+FVector(Ford[0],Ford[1]-850,103));
+        Key(EKeys::Right,IE_Pressed);
+        Key(EKeys::LeftShift,IE_Pressed);
+        break;
+    }
+    case 45: case 49: case 53: case 57:
+        check(Hero->GetActorLocation().Z<35);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL WAKE %d"),SplashCount);
+        check(SplashCount>0);
+        check(GetWorld()->GetTimeSeconds()-Splashes[(SplashCount-1)%UE_ARRAY_COUNT(Splashes)].Start<.5f);
+        check(Droplets.ContainsByPredicate([](const auto& Drop) { return Drop->IsVisible(); }));
+        if (SmokeStep==50) FScreenshotRequest::RequestScreenshot(TEXT("Ford.png"),true,false);
+        break;
+    case 46: case 50: case 54: case 58:
+        Key(EKeys::Right,IE_Released);
+        Key(EKeys::LeftShift,IE_Released);
+        check(Hero->GetActorLocation().Z>60 && Hero->GetCharacterMovement()->IsMovingOnGround());
+        break;
+    case 59:
+        Hero->SetActorLocation(Square+FVector(0,3000,103));
+        Key(EKeys::Right,IE_Pressed);
+        Key(EKeys::LeftShift,IE_Pressed);
+        break;
+    case 61:
+        Key(EKeys::Right,IE_Released);
+        Key(EKeys::LeftShift,IE_Released);
+        check(Hero->GetActorLocation().Y<3400);
+        check(!Droplets.ContainsByPredicate([](const auto& Drop) { return Drop->IsVisible(); }));
+        Hero->GetCharacterMovement()->StopMovementImmediately();
+        Hero->SetActorLocation(Square+Plots[5].GetCenter()+FVector(0,0,103));
+        break;
+    case 62:
+        check(CurrentPlot()==5 && Prompt().Contains(TEXT("10 × 10 m")));
+        FScreenshotRequest::RequestScreenshot(TEXT("HillPlot.png"),true,false);
+        break;
+    case 63:
+        Hero->SetActorLocation(Square+FVector(8800,-12700,572));
+        Key(EKeys::Up,IE_Pressed);
+        Key(EKeys::LeftShift,IE_Pressed);
+        break;
+    case 67:
+        Key(EKeys::Up,IE_Released);
+        Key(EKeys::LeftShift,IE_Released);
+        check(Hero->GetActorLocation().Z>1120 && Hero->GetCharacterMovement()->IsMovingOnGround());
+        Hero->GetCharacterMovement()->StopMovementImmediately();
+        FScreenshotRequest::RequestScreenshot(TEXT("Farmland.png"),true,false);
+        break;
+    case 68:
+        Hero->SetActorLocation(Square+FVector(1400,5100,155));
+        Key(EKeys::Right,IE_Pressed);
+        break;
+    case 69:
+        Key(EKeys::Right,IE_Released);
+        check(FMath::IsNearlyEqual(Hero->GetActorLocation().Y,5233.,3.));
+        Hero->SetActorLocation(Square+FVector(2640,0,103));
+        break;
+    case 70:
+        check(!Buildings[0]->IsVisible());
+        FScreenshotRequest::RequestScreenshot(TEXT("BehindHall.png"),true,false);
+        break;
+    case 71:
+        check(CurrentPlot()==INDEX_NONE);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL HILLS PASS"));
+        Hero->SetActorLocation(Square+FVector(1278,0,103));
+        Use();
+        break;
+    case 72:
+        check(RoomIndex==0 && !Hero->bOutside && Hero->IsWeaponStowed());
+        check(Hero->GetActorLocation().Z>90 && Hero->GetActorLocation().X<600);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL VILLAGE PASS"));
+        UGameplayStatics::DeleteGameInSlot(Slot,0);
+        UE_LOG(LogTemp, Display, TEXT("CYRADIL SMOKE PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
+    }
+}
+#endif

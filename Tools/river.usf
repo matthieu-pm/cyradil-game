@@ -1,0 +1,107 @@
+struct WaterPattern
+{
+    float hash(float2 p)
+    {
+        float3 v = frac(p.xyx * float3(.1031, .1030, .0973));
+        v += dot(v, v.yzx + 33.33);
+        return frac((v.x + v.y) * v.z);
+    }
+
+    float noise(float2 p)
+    {
+        float2 i = floor(p);
+        float2 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),
+                    lerp(hash(i+float2(0,1)),hash(i+1),f.x), f.y);
+    }
+};
+WaterPattern w;
+float t = Seconds;
+float2 p = Meters.xy;
+float2 flow = float2(p.x, Stream.x);
+float side = abs(flow.y);
+float arch = exp2(-.45 * abs(p.x-7.0));
+float shoulder = smoothstep(2.4,5.1,side);
+flow.y += flow.y * arch * .09 + .085*sin(flow.x*2.7 + flow.y*1.6) * shoulder;
+// Offset the streamlines at exposed stones and leave broken foam downstream.
+float turbulence = 0;
+#if PIXELSHADER && SHADING_PATH_DEFERRED && !SCENE_TEXTURES_DISABLED
+float4 along = mul(float4(1,0,0,0),ResolvedView.TranslatedWorldToClip);
+float4 across = mul(float4(0,1,0,0),ResolvedView.TranslatedWorldToClip);
+[unroll] for (int k=1; k<=3; ++k)
+{
+    float4 upstream = Parameters.ScreenPosition + along*(k*21-29);
+    float4 west = upstream - across*(k*8);
+    float4 east = upstream + across*(k*8);
+    float leftBank = 1-smoothstep(0,10,CalcSceneDepth(ScreenPositionToBufferUV(west))-west.w);
+    float rightBank = 1-smoothstep(0,10,CalcSceneDepth(ScreenPositionToBufferUV(east))-east.w);
+    flow.y += (rightBank-leftBank) * (.095-.016*k);
+    turbulence += (leftBank+rightBank)*.27;
+}
+#endif
+turbulence = saturate(turbulence);
+flow.x += .11*turbulence*sin(t*4+flow.y*11);
+float2 drift = float2(t*.88,0);
+float swell = w.noise((flow+drift)*float2(.7,1.3));
+float chop = w.noise((flow+drift*.67)*float2(2.4,4.6)+swell);
+float ripple = w.noise((flow+drift*1.18)*float2(8.7,3.8)+chop);
+float2 tilt = float2(swell-.5,chop-.5) + .29*(ripple-.5);
+float crest = 0;
+float3 drops[4] = {Wake0.xyz,Wake1.xyz,Wake2.xyz,Wake3.xyz};
+[unroll] for (int i=0; i<4; ++i)
+{
+    float age = t - drops[i].z;
+    float2 delta = p - drops[i].xy + float2(age*.32,0);
+    float radius = length(delta);
+    float ring = radius - (.08 + age*1.46);
+    float fade = (1-smoothstep(.15,1.05,age))*step(0,age);
+    crest += fade*(1-smoothstep(.019,.087,abs(ring))) + .62*fade*(1-smoothstep(.014,.059,abs(ring+.22)));
+    tilt += fade * sin(ring*32) * exp2(-14*abs(ring)) * delta/max(.01,radius);
+}
+float deep = smoothstep(.038,.79,Depth);
+float3 water = lerp(float3(.012,.385,.31), float3(.002,.047,.155),deep);
+water *= .78 + .32*swell + .18*chop;
+float channel = w.noise((flow + drift*.83)*float2(.45,2.4)+.48*tilt);
+water += float3(.001,.071,.085)*smoothstep(.35,.91,channel);
+float3 sky = lerp(float3(.015,.14,.26),float3(.285,.59,.78),smoothstep(.38,.83,swell+.28*tilt.y));
+float3 reflected = sky;
+float gloss = .072+.083*deep;
+float3 bottom = Bed.rgb;
+#if PIXELSHADER && SHADING_PATH_DEFERRED && !SCENE_TEXTURES_DISABLED
+// March the reflected ray through the opaque scene before translucency.
+float3 ray = reflect(-Parameters.CameraVector,normalize(float3(tilt*.16,1)));
+float4 stepClip = mul(float4(ray,0),ResolvedView.TranslatedWorldToClip);
+float2 hitUV = SvPositionToBufferUV(Parameters.SvPosition);
+float hit = 0;
+[unroll] for (int j=1; j<=8; ++j)
+{
+    float4 projected = Parameters.ScreenPosition + stepClip * (j*(6.0+4.0*j));
+    float2 uv = ScreenPositionToBufferUV(projected);
+    float diff = projected.w - CalcSceneDepth(uv);
+    float valid = step(0,diff)*(1-smoothstep(45,105,diff))*(1-hit);
+    hitUV = lerp(hitUV,uv,valid);
+    hit = max(hit,valid);
+}
+float2 jitter = tilt * View.BufferSizeAndInvSize.zw * 6.0;
+float3 reflection = DecodeSceneColorForMaterialNode(hitUV+jitter);
+reflected = lerp(sky,reflection*float3(.38,.62,.80),hit);
+gloss = lerp(gloss,.34,hit);
+float2 refractUV = SvPositionToBufferUV(Parameters.SvPosition) + jitter*2;
+bottom = lerp(bottom, DecodeSceneColorForMaterialNode(refractUV),.68);
+#endif
+water = lerp(water,reflected,gloss);
+water *= 1-.34*arch;
+water = lerp(water,bottom*float3(.18,.71,.64),.16*(1-deep));
+float glimmer = smoothstep(.81,.985,ripple+.25*tilt.y)*smoothstep(.38,.74,chop);
+water += float3(1.18,1.24,1.1)*glimmer;
+float lace = w.noise((flow+drift*.65)*float2(4,8) + tilt*1.7);
+float margin = 1-smoothstep(.018,.085,Depth);
+float foam = margin*smoothstep(.16,.55,lace+.28*chop);
+foam += turbulence*smoothstep(.42,.79,lace+.12*chop);
+float eddy = shoulder + arch*.54 + (1-deep)*.09;
+foam += smoothstep(.69,.9,lace)*smoothstep(.48,.75,channel)*saturate(eddy);
+foam += crest*(.68+.46*lace);
+foam = saturate(foam);
+water = lerp(water,float3(1.02,1.42,1.44),foam);
+return float4(water,lerp(.79+.19*deep,1.0,foam));
