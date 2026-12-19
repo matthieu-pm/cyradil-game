@@ -126,13 +126,15 @@ Saves made before the inventory existed keep their look. Each piece the heir was
 
 ## Briarwell
 
-From the guild hall, follow the carpet north to the double doors and press **E**. Outside, the hall stands at the north end of the square. The well marks its center. The ruined market is southwest and the garden is east.
+From the guild hall, follow the carpet north to the double doors and press **E**. Outside, the hall stands at the north end of the square. The covered well marks its center, with benches under the flowering trees. The ruined market is southwest and the garden is east.
 
 Briarwell spans 450 metres east to west and 350 metres north to south. Follow the road east past the garden and cross the stone arch bridge into the apple orchards. The river also has four shallow crossings, two on either side of the bridge. Look for pale stones in the water. Deep water blocks travel. The river flows south, with foam along the banks and ripples and splashes as your boots enter the shallows.
 
 The lanes lead to farmland, wooded hills and 120 level building plots. Step between the teal and gold stakes to see the plot number and dimensions. Sizes range from 10 × 10 to 20 × 16 metres. Construction is reserved for a later version.
 
-All five buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
+All six buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
+
+From the market, pass under the pennants and follow the stone path past the long table to the town hall bell tower. Press **E** beside Mayor Alden on the left of the steps to talk about the Vales. Use **E** at the double doors to explore the council room.
 
 Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation. They gesture as they talk, and you fold your arms and nod at each new line.
 
@@ -273,7 +275,7 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
-Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The four smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
+Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
 [Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
 

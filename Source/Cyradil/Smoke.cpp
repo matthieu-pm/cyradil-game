@@ -750,7 +750,7 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 16:
         Key(EKeys::E,IE_Released);
-        check(RoomIndex == INDEX_NONE && Family.Num()==3);
+        check(RoomIndex == INDEX_NONE && Family.Num()==4);
         check(Hero->GetActorLocation().Z>90 && Hero->IsWeaponStowed());
         Key(EKeys::SpaceBar,IE_Pressed);
         Key(EKeys::SpaceBar,IE_Released);
@@ -915,26 +915,80 @@ void ACyradilController::Smoke(float Delta)
     case 71:
         check(CurrentPlot()==INDEX_NONE);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL HILLS PASS"));
+        Hero->SetActorLocation(Square+FVector(-1800,-845,103));
+        Hero->Distance = 1110;
+        break;
+    case 72:
+        check(Hero->GetCharacterMovement()->IsMovingOnGround());
+        FScreenshotRequest::RequestScreenshot(TEXT("MarketWalk.png"),true,false);
+        break;
+    case 73:
+        Hero->SetActorLocation(Square+FVector(-2260,-1560,103));
+        Hero->Distance = 1500;
+        break;
+    case 74:
+        FScreenshotRequest::RequestScreenshot(TEXT("TownHall.png"),true,false);
+        Key(EKeys::Up,IE_Pressed);
+        break;
+    case 75:
+        Key(EKeys::Up,IE_Released);
+        Hero->GetCharacterMovement()->StopMovementImmediately();
+        check(NearbyDoor()==5 && Hero->GetActorLocation().Z>129);
+        check(Prompt()==TEXT("E   Enter Town hall"));
+        Hero->SetActorLocation(Square+FVector(-2115,-1810,123));
+        break;
+    case 76:
+        check(NearbyDoor()==INDEX_NONE && NearbyVillager()==3);
+        check(Prompt()==TEXT("E   Talk to Mayor Alden"));
+        Use();
+        check(Speaker==3 && Line==0);
+        break;
+    case 77:
+        check(Family[3]->bTalking);
+        FScreenshotRequest::RequestScreenshot(TEXT("Mayor.png"),true,false);
+        break;
+    case 78:
+        check(Speaker==INDEX_NONE);
+        Hero->SetActorLocation(Square+FVector(-2025,-1560,133));
+        Use();
+        break;
+    case 79:
+        check(RoomIndex==5 && NearbyDoor()==5 && !Hero->bOutside);
+        Hero->SetActorLocation(Square+FVector(-32100,12800,103));
+        Hero->Distance = 1500;
+        break;
+    case 80:
+        check(Hero->GetCharacterMovement()->IsMovingOnGround() && NearbyDoor()==INDEX_NONE);
+        FScreenshotRequest::RequestScreenshot(TEXT("Council.png"),true,false);
+        break;
+    case 81:
+        Hero->SetActorLocation(Inside(5)+FVector(-220,0,103));
+        Use();
+        break;
+    case 82:
+        check(RoomIndex==INDEX_NONE && NearbyDoor()==5 && Hero->GetActorLocation().Z>129);
+        check(FVector::Dist2D(Family[3]->GetActorLocation(),Square+FVector(-1990,-1870,0))<5);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL TOWN HALL PASS"));
         Hero->SetActorLocation(Square+FVector(1278,0,103));
         Use();
         break;
-    case 72:
+    case 83:
         check(RoomIndex==0 && !Hero->bOutside && Hero->IsWeaponStowed());
         check(Hero->GetActorLocation().Z>90 && Hero->GetActorLocation().X<600);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL VILLAGE PASS"));
         check(!NearMissionBoard());
         Hero->SetActorLocation(FVector(395,-400,103));
         break;
-    case 73:
+    case 84:
         check(Prompt()==TEXT("E   Inspect mission board"));
         Key(EKeys::E,IE_Pressed);
         break;
-    case 74:
+    case 85:
         Key(EKeys::E,IE_Released);
         check(NoticeTime>0 && Notice==TEXT("No missions available") && !Busy());
         FScreenshotRequest::RequestScreenshot(TEXT("MissionBoard.png"),true,false);
         break;
-    case 75:
+    case 86:
         UGameplayStatics::DeleteGameInSlot(Slot,0);
         UE_LOG(LogTemp, Display, TEXT("CYRADIL SMOKE PASS"));
         FPlatformMisc::RequestExit(false);

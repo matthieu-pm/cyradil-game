@@ -18,38 +18,52 @@ struct FDoor
     const TCHAR* Interior;
     FVector Outside;
     FVector Inside;
+    float HideStart = 593;
+    float HideEnd = 1260;
+    float HideWidth = 475;
 };
 
 const FDoor Doors[] = {
-    {TEXT("Guild hall"),TEXT("Guild"),nullptr,{1422,0,0},{685,0,0}},
+    {TEXT("Guild hall"),TEXT("Guild"),nullptr,{1422,0,0},{685,0,0},950,1920,1030},
     {TEXT("Roofless cottage"),TEXT("West"),TEXT("Broken"),{953,-1540,0},{-31560,0,0}},
     {TEXT("Vale family cottage"),TEXT("Home"),TEXT("Hearth"),{953,1540,0},{-31560,3200,0}},
     {TEXT("Old smithy"),TEXT("Forge"),TEXT("Smithy"),{-298,-1530,0},{-31560,6400,0}},
-    {TEXT("Baker's cottage"),TEXT("South"),TEXT("Bakery"),{-1390,1240,0},{-31560,9600,0}}
+    {TEXT("Baker's cottage"),TEXT("South"),TEXT("Bakery"),{-1390,1240,0},{-31560,9600,0}},
+    {TEXT("Town hall"),TEXT("TownHall"),TEXT("Council"),{-1870,-1560,30},{-31560,12800,0},550,1380,640}
 };
 
 struct FResident
 {
     const TCHAR* Name;
     FVector Start;
-    FVector End;
     float Facing;
+    int32 Appearance, Body, Coat, Cloak, Hood;
     const TCHAR* Lines[3];
+    FVector End = FVector::ZeroVector;
+    float EndFacing = 0;
+    FName Chores[2] = {};
 };
 
 const FResident Residents[] = {
-    {TEXT("Tess"),{183,115,102},{744,186,102},-137,
+    {TEXT("Tess"),{183,115,102},-137,3,1,0,Training::NoCape,Training::NoHead,
         {TEXT("Mind the handle. The rope slips when it gets wet."),
          TEXT("Mum needs six buckets for the garden. I take the long way back so I can check the road."),
-         TEXT("My brother promised he'd write when he reached the coast. Still no post.")}},
-    {TEXT("Mira"),{-176,1480,102},{193,1480,102},90,
+         TEXT("My brother promised he'd write when he reached the coast. Still no post.")},
+        {744,186,102},95,{TEXT("Draw"),TEXT("Water")}},
+    {TEXT("Mira"),{-176,1480,102},90,4,1,1,Training::NoCape,Training::NoHead,
         {TEXT("Those little green shoots? The last of my mother's beans."),
          TEXT("We ate the seed potatoes in winter. I kept the beans sewn into the hem of my coat."),
-         TEXT("If they flower before the first frost, the three of us will eat well.")}},
-    {TEXT("Oren"),{-581,-1740,102},{-550,-1265,102},-48,
+         TEXT("If they flower before the first frost, the three of us will eat well.")},
+        {193,1480,102},-90,{TEXT("Plant"),TEXT("Harvest")}},
+    {TEXT("Oren"),{-581,-1740,102},-48,3,0,2,Training::NoCape,Training::NoHead,
         {TEXT("I can mend a plough, but a cart wheel takes a wheelwright."),
          TEXT("My son was the last one here who knew how. He left to find work by the sea."),
-         TEXT("Tess keeps asking when he'll be back. I keep that forge warm, just in case.")}}
+         TEXT("Tess keeps asking when he'll be back. I keep that forge warm, just in case.")},
+        {-550,-1265,102},0,{TEXT("Hammer"),TEXT("Kneel")}},
+    {TEXT("Mayor Alden"),{-1990,-1870,133},155,3,0,13,2,17,
+        {TEXT("Town hall's open. Mind the last bench on the right. The roof got there first."),
+         TEXT("Mira Vale paid rent in beans. I marked her paid and slipped them back."),
+         TEXT("When that letter comes from the coast, I'll ring the bell for Tess.")}}
 };
 }
 
@@ -80,7 +94,7 @@ void ACyradilController::BuildVillage()
         const FVector Radius(FCString::Atod(*Fields[3]),FCString::Atod(*Fields[4]),0);
         Plots.Add(FBox::BuildAABB(Center,Radius));
     }
-    for (const TCHAR* Name : {TEXT("Ground"),TEXT("Bridge"),TEXT("Banks"),TEXT("Survey"),TEXT("Square"),TEXT("Garden"),
+    for (const TCHAR* Name : {TEXT("Ground"),TEXT("Bridge"),TEXT("Banks"),TEXT("Survey"),TEXT("Square"),TEXT("Commons"),TEXT("Garden"),
                               TEXT("Well"),TEXT("Shrubs"),TEXT("Stall"),TEXT("Market"),TEXT("Anvil"),TEXT("Overgrowth")})
         Part(Name);
     BuildRiver(Root);
@@ -90,11 +104,14 @@ void ACyradilController::BuildVillage()
         Part(FString(Door.Exterior)+TEXT("Base"));
         if (Door.Interior) Part(Door.Interior);
     }
-    for (int32 I=0; I<8; ++I)
+    for (int32 I=0; I<11; ++I)
         Canopies.Add(Part(TEXT("Canopy")+FString::FromInt(I)));
     Voxel::Barriers(Root,TEXT("Village/collision.txt"));
     BuildPack();
-    for (FVector Position : {FVector(-405,-1260,211),FVector(-31710,2693,129),FVector(-31725,5968,129)})
+    for (FVector Position : {FVector(-405,-1260,211),FVector(-31710,2693,129),FVector(-31725,5968,129),
+                             FVector(-31685,12317,129),FVector(-31883,13324,136),
+                             FVector(-103,-177,195),FVector(-103,177,195),FVector(-1228,-224,165),
+                             FVector(-2300,-2072,155),FVector(-2300,-1048,155)})
     {
         auto* Light = NewObject<UPointLightComponent>(Town);
         Light->SetupAttachment(Root);
@@ -113,18 +130,18 @@ void ACyradilController::BuildVillage()
         Local->Chore = I;
         Local->bCreating = false;
         UHeirSave* Clothes = NewObject<UHeirSave>(Local);
-        Clothes->Appearance = I == 1 ? 4 : 3;
-        Clothes->Body = I == 2 ? 0 : 1;
-        Clothes->Hood = Training::NoHead;
-        Clothes->Cloak = Training::NoCape;
-        Clothes->Coat = I;
+        Clothes->Appearance = Person.Appearance;
+        Clothes->Body = Person.Body;
+        Clothes->Hood = Person.Hood;
+        Clothes->Cloak = Person.Cloak;
+        Clothes->Coat = Person.Coat;
         Local->Dress(*Clothes);
         auto* Move = Local->GetCharacterMovement();
         Move->bRunPhysicsWithNoController = true;
         Move->SetMovementMode(MOVE_Walking);
         Move->MaxWalkSpeed = 145;
         Move->bOrientRotationToMovement = false;
-        WorkTime[I] = 2.f+I*1.1f;
+        Local->WorkTime = 2.f+I*1.1f;
         Family.Add(Local);
     }
 }
@@ -282,9 +299,9 @@ void ACyradilController::TickVillage(float Delta)
     TickRiver();
     for (int32 I=0; I<Buildings.Num(); ++I)
     {
-        const auto Offset = Here-Doors[I].Outside;
-        const bool Behind = I==0 ? Offset.X > 950 && Offset.X < 1920 && FMath::Abs(Offset.Y)<1030 :
-                                  Offset.X > 593 && Offset.X < 1260 && FMath::Abs(Offset.Y)<475;
+        const auto& Door = Doors[I];
+        const auto Offset = Here-Door.Outside;
+        const bool Behind = Offset.X > Door.HideStart && Offset.X < Door.HideEnd && FMath::Abs(Offset.Y)<Door.HideWidth;
         Buildings[I]->SetVisibility(!Behind);
     }
     for (auto& Batch : Crowns)
@@ -314,30 +331,26 @@ void ACyradilController::TickVillage(float Delta)
         auto* Local = Family[I].Get();
         const auto& Person = Residents[I];
         const FVector Position = Local->GetActorLocation()-Square;
-        const FVector Goal = bReturning[I] ? Person.Start : Person.End;
+        const FVector Goal = Local->bReturning ? Person.Start : Person.End;
         const bool Nearby = FVector::Dist2D(Here,Position)<226;
-        constexpr float EndFacing[] = {95,-90,0};
-        FRotator Facing(0,bReturning[I] ? EndFacing[I] : Person.Facing,0);
+        FRotator Facing(0,Local->bReturning ? Person.EndFacing : Person.Facing,0);
         Local->Work = NAME_None;
         Local->bTalking = Speaker == I;
-        if (Nearby)
+        if (Nearby || Person.Chores[0].IsNone())
         {
             Local->GetCharacterMovement()->StopMovementImmediately();
-            Facing = (Here-Position).GetSafeNormal2D().Rotation();
+            if (Nearby) Facing = (Here-Position).GetSafeNormal2D().Rotation();
         }
-        else if (WorkTime[I]>0)
+        else if (Local->WorkTime>0)
         {
-            WorkTime[I] -= Delta;
-            // Tess draws at the well and waters the beds, Mira sows and picks, Oren hammers and kneels at the forge.
-            static const FName Chores[3][2] = {{TEXT("Draw"),TEXT("Water")},{TEXT("Plant"),TEXT("Harvest")},
-                                               {TEXT("Hammer"),TEXT("Kneel")}};
-            Local->Work = Chores[I][bReturning[I]];
+            Local->WorkTime -= Delta;
+            Local->Work = Person.Chores[Local->bReturning];
         }
         else if (FVector::Dist2D(Goal,Position)<16)
         {
             Local->GetCharacterMovement()->StopMovementImmediately();
-            bReturning[I] = !bReturning[I];
-            WorkTime[I] = 5.f+I;
+            Local->bReturning = !Local->bReturning;
+            Local->WorkTime = 5.f+I;
         }
         else
         {

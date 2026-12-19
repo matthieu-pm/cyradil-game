@@ -2,6 +2,7 @@ import bpy
 import math
 import random
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from mathutils import Vector
 
@@ -42,6 +43,111 @@ def lantern(x,y,z):
         box(x,y,z+22*s,33,32,8,iron)
     box(x,y,z+32,15,16,12,brass)
     box(x,y+17,z+47,9,47,10,iron)
+
+
+wine = '983841'
+blooms = ['f8b526','ffda63','c53551','e05656','fff0c7','a18bd2']
+
+
+@contextmanager
+def decoration(seed):
+    # Keep new landscaping from reshuffling the existing buildings and interiors.
+    state = random.getstate()
+    random.seed(seed)
+    try:
+        yield
+    finally:
+        random.setstate(state)
+
+
+def flowers(x,y,z,count,spread):
+    color = pick(blooms)
+    for i in range(count):
+        a,b = x+rand(-spread,spread),y+rand(-19,19)
+        h = rand(12,33)
+        box(a,b,z+h/2,rand(12,22),17,h,pick(leaves))
+        if i%3:
+            box(a,b,z+h,13,13,13,color if i%4 else 'fff0c7')
+            box(a,b-6,z+h+5,6,6,6,gold)
+
+
+def planter(x,y,w,z=0):
+    box(x,y,z+20,w,56,40,beamwood)
+    for h in [12,31]:
+        box(x,y-29,z+h,w+2,9,16,pick(oak))
+    for s in sides:
+        box(x+s*(w/2-14),y-33,z+21,10,7,43,iron)
+        box(x+s*(w/2-14),y-38,z+31,5,4,5,brass)
+    flowers(x,y,z+35,w//5,w//2-6)
+    if not z:
+        block(x,y,w,64,46)
+
+
+def counter(x,y,w,d):
+    for i in sides:
+        for j in sides:
+            box(x+i*(w/2-13),y+j*(d/2-11),42,19,19,84,beamwood)
+    for i in range(5):
+        box(x,y+(i-2)*d/5,88,w,d/5-1,12,pick(timber))
+    block(x,y,w,d,94)
+
+
+def bench(x,y,back=1):
+    color=pick(oak)
+    for i in range(-1,2):
+        box(x,y+i*20,47,190,19,10,color)
+    for s in sides:
+        box(x+s*74,y,22,18,53,44,beamwood)
+        box(x+s*74,y+29*back,62,13,13,88,beamwood)
+        box(x,y+34*back,81+s*11,190,12,20,oak[2])
+        box(x+s*74,y+25*back,91,7,9,7,brass)
+    block(x,y,190,76,102)
+
+
+def lamp(x,y):
+    box(x,y,106,20,20,220,beamwood)
+    stone=pick(rock)
+    for i in range(3):
+        box(x,y,13+i*25,48-i*5,48-i*5,24,stone)
+    box(x,y-25,211,27,81,18,pick(oak))
+    beam((x,y,151),(x,y-50,207),12,beamwood)
+    box(x,y,232,33,33,14,brass)
+    box(x,y,245,17,17,15,gold)
+    lantern(x,y-58,161)
+    block(x,y,48,48,219)
+
+
+def pennants(x,y,end):
+    def height(t):
+        return 230-38*math.sin(math.pi*t/12)
+    w=(end-x)/12
+    for i in range(12):
+        a=x+i*w
+        beam((a,y,height(i)),(a+w,y,height(i+1)),4,cream)
+        for j in range(-1,2):
+            box(a+w/2+j*9,y,height(i+.5)-15,9,5,42-13*abs(j),[wine,cream,aqua,gold][i%4])
+
+
+def blossom_tree(x,y,index):
+    box(x,y,144,43,43,288,beamwood)
+    for i in range(8):
+        t=i*math.pi/4
+        a,b=x+110*math.cos(t),y+110*math.sin(t)
+        z=rand(260,326)
+        beam((x,y,119),(a,b,z),22,oak[0])
+        box(a,b,z,126,126,93,pick(['446639','5c8036','688538']))
+        for j in range(5):
+            u,v=a+rand(-57,57),b+rand(-57,57)
+            h=z+rand(19,61)
+            box(u,v,h,62,61,44,pick(['c76967','e99285','f2b495','f6cfaa']))
+            box(u+9,v-8,h+25,31,34,14,'ffe5c0')
+    for i in range(-1,2):
+        for j in range(-1,2):
+            h=rand(354,390)
+            box(x+i*54,y+j*54,h,64,62,69,pick(['e99285','f2b495','f6cfaa']))
+            box(x+i*54+7,y+j*54-9,h+38,32,28,18,'ffe5c0')
+    block(x,y,49,49,249)
+    mesh(f'Canopy{index}')
 
 
 def entrance(x,y):
@@ -232,6 +338,21 @@ def cottage(x,y,name,damage,smith=False):
     else:
         barrel(x+293,y-76)
         block(x+293,y-76,80,80,90)
+    with decoration(x+y):
+        if name=='Home':
+            for s in sides:
+                planter(x+s*250,y-52,166,65)
+            lantern(x+112,y-56,181)
+        elif smith:
+            for i in range(4):
+                for j in range(4-i):
+                    a=x-315+j*39+i*19
+                    box(a,y-56,19+i*35,38,93,33,pick(oak))
+                    box(a,y-104,19+i*35,29,5,26,'d19b61')
+            block(x-256,y-53,158,103,141)
+        else:
+            planter(x-243,y-69,169)
+            ivy(x-175,y-41,273,10)
     mesh(name)
 
 
@@ -330,7 +451,19 @@ def well():
         box(0,-14,z,53,52,6,iron)
     ivy(-109,-93,107,6)
     block(0,0,292,257,120)
-    mesh('Well')
+    with decoration(951):
+        for s in sides:
+            box(s*178,-11,265,14,24,48,oak[0])
+            lantern(s*177,-56,218)
+            flowers(98*s,-89,106,9,21)
+        mesh('Well')
+        for s in sides:
+            for i in range(5):
+                for j in range(9):
+                    box((j-4)*46,s*(13+i*25),352-i*16,45,28,21,pick([aqua,teal,'316865']))
+            box(0,s*126,276,430,19,16,beamwood)
+        box(0,0,366,427,30,18,brass)
+        mesh('Canopy10')
 
 
 guildhall()
@@ -407,18 +540,52 @@ for i in range(19):
 block(-1260,-418,198,100,172)
 mesh('Anvil')
 
-for x,y,dx in [(-655,480,1),(573,488,-1)]:
-    box(x,y,41,178,65,13,pick(oak))
-    for s in sides:
-        box(x+s*66,y,21,24,52,42,beamwood)
-    block(x,y,178,66,49)
+for x,y in [(-655,480),(573,488)]:
+    bench(x,y)
 for x,y in [(-381,952),(411,955),(-615,-275),(665,-362)]:
-    box(x,y,80,22,22,162,beamwood)
-    box(x,y,35,52,52,70,pick(rock))
-    box(x,y,169,72,16,20,oak[0])
-    lantern(x,y-30,132)
-    block(x,y,54,54,170)
-mesh('Square')
+    lamp(x,y)
+with decoration(1721):
+    for x,y in [(-655,480),(573,488)]:
+        for s in sides:
+            planter(x+s*157,y,100)
+    for s in sides:
+        planter(s*534,1149,270)
+        planter(s*752,-253,142)
+        planter(s*534,295,188)
+        for j in range(3):
+            flowers(s*(869+j*60),352,0,14,28)
+    for x,y in [(-1112,-1180),(-224,-1180),(-2072,-2255),(-1048,-2255)]:
+        lamp(x,y)
+    pennants(-1112,-1180,-224)
+    for x,y in [(1183,-319),(1776,-319),(1198,477),(1770,477)]:
+        flowers(x,y,0,23,86)
+    mesh('Square')
+
+    # The last intact stall shares its produce with the long table.
+    for i in range(3):
+        for j in range(10):
+            box(-1556+i*102+rand(-28,28),-1067+rand(-18,18),rand(116,131),17,18,19,
+                pick([['ad3130','dc483a'],['db9a27','ecc04a'],['82a039','6b9530']][i]))
+    flowers(-1020,-817,95,16,30)
+    flowers(-436,-897,57,38,81)
+    counter(-519,-1525,324,121)
+    bench(-519,-1370)
+    bench(-519,-1680,-1)
+    box(-520,-1525,96,98,124,5,wine)
+    for s in sides:
+        box(-520+s*41,-1525,99,5,122,3,gold)
+        for j in sides:
+            a,b=-519+108*s,-1525+27*j
+            box(a,b,98,49,43,6,cream)
+            box(a,b,107,34,24,13,'da9444')
+            box(a+s*32,b,109,14,14,29,teal)
+            box(a+s*32,b,124,12,12,3,cream)
+    box(-520,-1525,110,39,39,22,teal)
+    flowers(-520,-1525,119,12,20)
+    planter(-523,-1806,255)
+    mesh('Commons')
+    blossom_tree(-942,346,8)
+    blossom_tree(922,350,9)
 
 
 def path(x,y):
@@ -432,22 +599,56 @@ def path(x,y):
     return min(radius-488,road)
 
 
+def market_path(x,y):
+    # Bend between the collapsed stall and the cart, then past the common table.
+    center=-640+max(-210,min(0,y+886))
+    lane=max(abs(x-center)-133,-2070-y,y+495)
+    junction=max(abs(y+2040)-145,-1160-x,x)
+    landing=max(abs(y+2240)-130,abs(x+1560)-548)
+    south=max(abs(x)-164,y+1800)
+    return min(lane,junction,landing,south)
+
+
 grass = ['708340','748645','84944b','7b9144','788943','869850']
 dirt = ['a47c51','ae895a','b08a5a','ad8258']
 paving = ['bca985','b5a080','a89b81','c6b592','a99c86','b4a485']
+# Use a separate stream for the extension so the rest of the village keeps its layout.
+market_rng = random.Random(1471)
 for i in range(-27,28):
     for j in range(-22,23):
         x,y=i*102,j*102
-        distance=path(x,y)
-        tint = pick(dirt if distance<rand(-20,75) else grass)
+        edge=rand(-20,75)
+        tint=pick(dirt if path(x,y)<edge else grass)
         if abs(i)<=23 and abs(j)<=18:
+            if market_path(x,y)<edge:
+                tint=market_rng.choice(dirt)
             box(x,y,-5,102,102,12,tint)
-for j in range(-39,40):
+for i in range(-21,3):
+    for j in range(-23,-18):
+        x,y=i*102,j*102
+        if market_path(x,y)<38:
+            box(x,y,-8,102,102,18,market_rng.choice(dirt))
+
+for j in range(-50,40):
     y=j*46
     for i in range(-34,35):
         x=i*68+(j%2)*34
-        if path(x,y)<rand(-76,13) and rand(1,10)>1:
-            box(x+rand(-2,2),y,0,rand(56,65),rand(35,44),rand(4,9),pick(paving))
+        rng=random if j>=-39 else market_rng
+        edge=rng.randint(-76,13)
+        if j<-39 or path(x,y)>=edge:
+            if market_path(x,y)>=edge:
+                continue
+            rng=market_rng
+        if rng.randint(1,10)>1:
+            box(x+rng.randint(-2,2),y,0,rng.randint(56,65),rng.randint(35,44),rng.randint(4,9),rng.choice(paving))
+with decoration(954):
+    for r,n,w in [(211,36,32),(393,56,35)]:
+        for i in range(n):
+            t=math.tau*i/n
+            a,b=math.cos(t),math.sin(t)
+            u=math.pi*r/n-1
+            color=pick(['7b695d','846450','886754']) if i%4 else 'c98854'
+            beam((a*r+b*u,b*r-a*u,4),(a*r-b*u,b*r+a*u,4),6,color,w)
 for i in range(56):
     t = math.pi*i/28
     a,b = math.cos(t),math.sin(t)
@@ -461,9 +662,13 @@ for _ in range(1240):
     for i in range(rand(2,5)):
         a,b=x+rand(-34,34),y+rand(-35,35)
         h=rand(7,28)
-        box(a,b,h*.45,rand(6,23),rand(5,19),h,pick(leaves))
-        if rand(0,10)==0:
-            box(a,b,h+5,10,10,11,pick(['f1c83b','fff1ba','d47b55','b4a1db']))
+        w,d,tint=rand(6,23),rand(5,19),pick(leaves)
+        flower=pick(['f1c83b','fff1ba','d47b55','b4a1db']) if rand(0,10)==0 else None
+        if market_path(a,b)<0:
+            continue
+        box(a,b,h*.45,w,d,h,tint)
+        if flower:
+            box(a,b,h+5,10,10,11,flower)
 mesh('Ground')
 
 
@@ -475,15 +680,6 @@ def tree(x,y,h):
         beam((x,y,h*.41),(a,b,z),24,beamwood)
         box(a,b,z,rand(130,236),rand(148,219),rand(116,173),pick(['32573b','3f6338','45743e','547b37']))
         box(a-12,b-18,z+70,rand(92,161),rand(92,162),68,pick(leaves))
-
-
-def counter(x,y,w,d):
-    for i in sides:
-        for j in sides:
-            box(x+i*(w/2-13),y+j*(d/2-11),42,19,19,84,beamwood)
-    for i in range(5):
-        box(x,y+(i-2)*d/5,88,w,d/5-1,12,pick(timber))
-    block(x,y,w,d,94)
 
 
 def hearth(x,y,hot):
@@ -503,6 +699,125 @@ def hearth(x,y,hot):
     block(x,y,263,151,284)
 
 
+def town_hall(x,y):
+    block(x,y+290,1110,580,420)
+    box(x,y+290,12,1100,580,42,beamwood)
+    for j in range(12):
+        box(x,y+25+j*48,35,1080,46,8,pick(timber))
+    for s in sides:
+        for i in range(12):
+            box(x-506+i*92,y+290+s*270,44,91,40,88,pick(rock))
+        for i in range(7):
+            box(x+535*s,y+62+i*76,44,40,75,88,pick(rock))
+    for i,(offset,depth) in enumerate([(90,180),(210,60),(270,60)]):
+        h=30-10*i
+        block(x,y-offset,910,depth,h)
+        for j in range(-6,7):
+            box(x+j*70,y-offset,h/2-5,69,depth-1,h+10,pick(ashlar))
+    block(x,y-41,441,82,290)
+    for dx in [-325,325]:
+        planter(x+dx,y-434,208)
+    mesh('TownHallBase')
+
+    box(x,y+290,208,1100,568,330,cream)
+    for s in sides:
+        a=x+378*s
+        box(a,y+290,370,355,580,40,beamwood)
+        for i in range(-5,6):
+            h=34+(5-abs(i))*27
+            box(a+32*i,y+290,386+h/2,32,570,h,cream if i%3 else beamwood)
+        roof(a,y+290,378,350,580,tile,int(s==1))
+        for dx in [215,535]:
+            box(x+s*dx,y,201,40,72,365,beamwood)
+            for z in [80,336]:
+                box(x+s*dx,y-12,z,63,90,54,pick(ashlar))
+        for j in range(3):
+            b=y+192*j
+            box(x+s*550,b+3,219,24,28,292,beamwood)
+            beam((x+s*550,b,92),(x+s*550,b+185,351),21,beamwood)
+        beam((a-151,y-11,276),(a-72,y-11,355),22,beamwood)
+        beam((a+151,y-11,276),(a+72,y-11,355),22,beamwood)
+        window(a,y-3,217,s<0,s>0)
+        ivy(x+s*519,y-52,369,17)
+    rubble(x+519,y-94,26,64)
+    beam((x+473,y-156,15),(x+544,y-49,207),22,timber[1])
+    block(x+520,y-96,106,138,90)
+    for j in range(12):
+        for i in range(-2,3):
+            box(x+i*83,y+270,24+j*44,82,612,43,pick(rock))
+    entrance(x,y-38)
+    box(x,y-53,409,328,40,129,beamwood)
+    box(x,y-77,409,309,14,109,wine)
+    crest(x,y-87,409,11)
+    for s in sides:
+        for z in [391,424]:
+            box(x+99*s,y-87,z,83,8,7,gold)
+    for z in [505,538]:
+        box(x,y+271,z,475,683,27,beamwood if z==505 else ashlar[0])
+    # Open belfry with a flared bronze bell and a patched copper cap.
+    for i in sides:
+        for j in sides:
+            a,b=x+158*i,y+125+143*j
+            box(a,b,652,36,36,208,beamwood)
+            beam((a,b,666),(a-81*i,b,751),19,oak[1])
+            box(a,b,572,52,52,47,pick(ashlar))
+    box(x,y+125,752,387,361,31,beamwood)
+    box(x,y-18,694,14,14,108,iron)
+    for z,w,h,c in [(579,23,26,gold),(605,146,17,gold),(619,125,13,brass),
+                    (643,103,43,'d89540'),(671,86,13,gold),(685,49,16,brass)]:
+        box(x,y-18,z,w,w,h,c)
+    for i in range(8):
+        w=404-49*i
+        box(x,y+125,781+i*19,w,w,20,[teal,aqua,'32645f'][i%3])
+    box(x,y+125,955,13,13,70,brass)
+    box(x,y+125,997,31,31,31,gold)
+    planter(x-378,y-49,163,112)
+    mesh('TownHall')
+
+
+def council(x,y):
+    hearth(x-483,y+362,True)
+    box(x,y-45,2,317,917,4,wine)
+    for s in sides:
+        for dx in [130,147]:
+            box(x+s*dx,y-45,5,6,908,3,brass)
+        for i in range(3):
+            a,b=x+s*363,y-118-i*149
+            if s==1 and i==2:
+                rubble(a,b,24,89)
+                beam((a-104,b-24,12),(a+95,b+37,55),21,pick(oak))
+            else:
+                for j in range(3):
+                    box(a,b+19*j,54,252,18,14,pick(oak))
+                for side in sides:
+                    box(a+side*94,b+19,24,22,55,48,beamwood)
+            block(a,b+19,250,59,61)
+    counter(x+384,y+112,344,124)
+    box(x+335,y+111,99,111,70,10,wine)
+    for s in sides:
+        box(x+335+s*26,y+111,107,49,64,7,cream)
+        for k in range(5):
+            box(x+335+s*26,y+92+k*9,111,32,3,2,beamwood)
+    box(x+437,y+114,108,25,25,28,coal)
+    beam((x+437,y+114,121),(x+466,y+114,172),7,cream)
+    lantern(x+524,y+117,127)
+    for i in range(4):
+        box(x+438,y+413,16+i*69,357,80,15,beamwood)
+        if i<3:
+            for j in range(15):
+                h=rand(31,53)
+                box(x+285+j*21,y+410,24+i*69+h/2,19,53,h,pick([teal,wine,oak[1],aqua]))
+                box(x+285+j*21,y+381,35+i*69,18,4,5,brass)
+    for s in sides:
+        box(x+438+s*168,y+413,115,17,80,220,beamwood)
+    block(x+438,y+413,357,80,225)
+    ivy(x+601,y+433,346,15)
+    for i in range(-4,5):
+        h=rand(75,109)
+        box(x+i*17,y+390,377-h/2,17,8,h,wine if abs(i)<4 else brass)
+    crest(x,y+382,329,10)
+
+
 def interior(x,y,name):
     box(x,y,-26,1450,1120,48,beamwood)
     block(x,y,1400,1100,-40)
@@ -517,7 +832,7 @@ def interior(x,y,name):
         block(x,y+s*566,1460,61)
         for dx in [180,624]:
             box(x+s*dx,y+493,196,42,52,392,beamwood)
-        window(x+s*384,y+488,223,name=='Hearth',name=='Broken')
+        window(x+s*384,y+488,223,name=='Hearth',name=='Broken' or (name=='Council' and s>0))
     box(x,y+548,190,1410,109,380,'927461')
     for h in [42,348]:
         box(x,y+490,h,1440,42,44,beamwood)
@@ -534,7 +849,9 @@ def interior(x,y,name):
     box(x+54,y+400,98,17,12,24,gold)
     block(x,y+478,228,151,256)
     lantern(x-138,y+413,196)
-    if name=='Hearth':
+    if name=='Council':
+        council(x,y)
+    elif name=='Hearth':
         for i in range(3):
             a,b=x+484,y+246-310*i
             box(a,b,24,292,186,48,beamwood)
@@ -602,7 +919,7 @@ def interior(x,y,name):
 for i,name in enumerate(['Broken','Hearth','Smithy','Bakery']):
     interior(i*3200,-32000,name)
 
-# The three tools share the palm pivot used by the character.
+# The tools share the palm pivot used by the character.
 for side in sides:
     box(0,side*16,-12,7,5,28,iron)
 box(0,0,1,7,35,6,timber[0])
@@ -632,11 +949,11 @@ def thicket(x,y,w):
 
 
 for x,y in [(-815,1148),(795,1176),(-937,244),(944,239),(-1799,812),(2031,469),(1936,-1063),
-            (-1804,-1486),(-1941,-1410),(705,-1016),(553,-850),(-539,-1344),(-621,-1421),
+            (-2206,-1610),(-2173,-1410),(705,-1016),(553,-850),(-2168,-1882),(-2263,-2021),
             (-167,-1637),(310,-1685),(1802,-1596),(-2132,1232),(2127,-265),(-390,147)]:
     thicket(x,y,20)
 mesh('Shrubs')
-for index,(x,y) in enumerate([(-911,1191),(918,1204),(-2066,1308),(2068,1330),(-2045,-1528),(2050,-1569)],2):
+for index,(x,y) in enumerate([(-911,1191),(918,1204),(-2066,1308),(2068,1330),(-2320,-1528),(2050,-1569)],2):
     tree(x,y,rand(389,531))
     block(x,y,71,71,380)
     mesh(f'Canopy{index}')
@@ -651,7 +968,10 @@ for i in range(750):
     if path(x,y)<-120 and rand(0,4)!=0:
         continue
     for j in range(rand(2,5)):
-        box(x+rand(-27,27),y+rand(-31,31),4,rand(11,38),rand(12,31),rand(3,10),pick(leaves+grass))
+        a,b=x+rand(-27,27),y+rand(-31,31)
+        w,d,h,tint=rand(11,38),rand(12,31),rand(3,10),pick(leaves+grass)
+        if market_path(a,b)>=0:
+            box(a,b,4,w,d,h,tint)
 for i in range(5):
     box(-524+i*44,-889,42,42,139,15,pick(timber))
 for s in sides:
@@ -675,7 +995,16 @@ for i in range(5):
     box(1932+i*52,735,194-h/2,43,9,h,[cream,teal,'9e4640',cream,cream][i])
 mesh('Overgrowth')
 
-highlands.build(beam,lantern)
+town_hall(-1560,-1870)
+interior(12800,-32000,'Council')
+box(0,0,0,8,24,31,cream)
+for s in sides:
+    box(s*5,0,0,2,27,34,wine)
+    box(s*6,0,0,2,7,8,gold)
+box(0,13,0,12,4,34,oak[0])
+mesh('Tool3',hidden=True)
+
+highlands.build(beam,lantern,market_path)
 
 scene.world = bpy.data.worlds.new('Briarwell')
 scene.world.color=(.36,.44,.55)
