@@ -30,6 +30,8 @@ struct FItem
     int Power;
     int Haste;
     int Speed;
+    /** Hit flash and blade glow color for legendary weapons, or 0. */
+    unsigned Glow = 0;
 };
 
 inline constexpr FItem Head[] = {{"Forest hood",0,3,2},{"Sage hat",3,0,-1},{"Veil",1,5,0},{"Bare",0,0,0}};
@@ -38,9 +40,30 @@ inline constexpr FItem Torso[] = {{"Hunting leathers",1,0,5},{"Silk robes",2,5,-
 inline constexpr FItem Hands[] = {{"Bracers",1,3,0},{"Silk wraps",0,8,0},{"Gauntlets",4,-2,-1}};
 inline constexpr FItem Feet[] = {{"Trail boots",0,0,10},{"Soft shoes",0,3,5},{"Sabatons",3,0,-4}};
 inline constexpr FItem Weapon[] = {{"Ash staff",5,0,0},{"Longsword",9,-9,-3},{"Sun scepter",3,5,1},
-                                    {"Dirk",2,10,5},{"Yew bow",4,2,2}};
+                                    {"Dirk",2,10,5},{"Yew bow",4,2,2},
+                                    {"Voidblade",16,-6,-2,0x38f29a},
+                                    {"Fate of the Wanderer",12,0,4,0x4cc8ff},
+                                    {"Tear of the Divine Dragon",20,-12,-4,0x3fe0ff},
+                                    {"Revenge of the Phoenix",15,-3,0,0xff4a2a},
+                                    {"Sword of Forgotten Dreams",11,6,1,0x46f0d8},
+                                    {"Twilight Blade",14,-2,2,0xff2e3c},
+                                    {"Aurora Radiance",13,3,0,0xa77bff}};
 
-enum EWeapon { Staff, Longsword, Scepter, Dirk, Bow };
+enum EWeapon { Staff, Longsword, Scepter, Dirk, Bow, FirstLegendary };
+enum EClass { Mage, Warrior, Priest, Assassin, Archer };
+
+constexpr int WeaponCount = int(std::size(Weapon));
+
+constexpr bool IsLegendary(int Held)
+{
+    return Held >= FirstLegendary && Held < WeaponCount;
+}
+
+/** The weapon whose motions, reach and scaling a weapon uses. Legendary swords fight as longswords. */
+constexpr int Form(int Held)
+{
+    return IsLegendary(Held) ? Longsword : Held;
+}
 
 inline constexpr std::array<std::array<int,2>,5> ClassWeapons{{
     {Staff, Scepter},
@@ -50,16 +73,25 @@ inline constexpr std::array<std::array<int,2>,5> ClassWeapons{{
     {Bow, Dirk}
 }};
 
-constexpr int Equip(int Job, int Held)
+/** A class wields its two class weapons. Warriors also wield every legendary sword. */
+constexpr bool CanWield(int Job, int Held)
 {
     const auto& Pair = ClassWeapons[Job];
-    return Held == Pair[1] ? Pair[1] : Pair[0];
+    return Held == Pair[0] || Held == Pair[1] || (Job == Warrior && IsLegendary(Held));
 }
 
-constexpr int OtherWeapon(int Job, int Held)
+constexpr int Equip(int Job, int Held)
 {
-    const auto& Pair = ClassWeapons[Job];
-    return Held == Pair[0] ? Pair[1] : Pair[0];
+    return CanWield(Job,Held) ? Held : ClassWeapons[Job][0];
+}
+
+/** The next weapon the class can wield, in weapon order, stepping by Direction (1 or -1). */
+constexpr int NextWeapon(int Job, int Held, int Direction)
+{
+    int Next = Equip(Job,Held);
+    do Next = (Next+Direction+WeaponCount)%WeaponCount;
+    while (!CanWield(Job,Next));
+    return Next;
 }
 
 constexpr int AttackCount = 5;
@@ -67,13 +99,15 @@ constexpr int AttackCount = 5;
 constexpr FSkill BasicAttack(int Job, int Held)
 {
     const int Id = Equip(Job,Held);
+    const FSkill& Style = Skills[Form(Id)];
     FSkill Result = Skills[Job];
-    Result.Reach = Skills[Id].Reach;
+    Result.Reach = Style.Reach;
     if (Id != Staff && Id != Scepter)
     {
-        Result.Name = Skills[Id].Name;
-        Result.Delay = Skills[Id].Delay;
+        Result.Name = Style.Name;
+        Result.Delay = Style.Delay;
     }
+    if (Weapon[Id].Glow) Result.Color = Weapon[Id].Glow;
     return Result;
 }
 
@@ -113,7 +147,8 @@ inline void GainXp(int& Level, int& Xp, int Amount)
 /** The stat that scales a weapon's basic attack: spells use Intelligence, the bow Agility, blades Strength. */
 constexpr int DamageStat(int Held)
 {
-    return Held == Bow ? Agility : Held == Longsword || Held == Dirk ? Strength : Intelligence;
+    const int Id = Form(Held);
+    return Id == Bow ? Agility : Id == Longsword || Id == Dirk ? Strength : Intelligence;
 }
 
 /** Damage bonus in percent per point of DamageStat. */
@@ -191,7 +226,7 @@ struct FAttack
     float MotionPhase(const FSkill& Skill, int Held) const
     {
         const float Elapsed = Skill.Recovery-Recovery;
-        const bool Melee = Held == Longsword || Held == Dirk;
+        const bool Melee = Form(Held) == Longsword || Form(Held) == Dirk;
         const float Contact = Skill.Delay*(Melee ? 1.f : .68f);
         const float Finish = std::min(Skill.Recovery,Contact+.42f);
         if (Elapsed < Contact) return Elapsed/Contact;

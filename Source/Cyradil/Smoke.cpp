@@ -19,7 +19,7 @@ void ACyradilController::Smoke(float Delta)
     {
         const int32 Id = SmokeStep/Training::AttackCount;
         const int32 Move = SmokeStep%Training::AttackCount;
-        if (Id == 5)
+        if (Id == Training::WeaponCount)
         {
             UE_LOG(LogTemp,Display,TEXT("CYRADIL ATTACKS PASS"));
             FPlatformMisc::RequestExit(false);
@@ -30,14 +30,16 @@ void ACyradilController::Smoke(float Delta)
             Target = {};
             if (Move == 0)
             {
-                Look->Held = Look->Job = Id;
+                Look->Held = Id;
+                Look->Job = Training::IsLegendary(Id) ? Training::Warrior : Id;
+                check(Training::Equip(Look->Job,Id) == Id);
                 Look->Hood = Look->Cloak = Id == 0 ? 1 : 0;
-                Look->Coat = Id == 0 ? 1 : Id == 1 ? 2 : 0;
+                Look->Coat = Id == 0 ? 1 : Training::Form(Id) == Training::Longsword ? 2 : 0;
                 Hero->Dress(*Look);
                 Hero->Distance = 690;
                 Hero->bCreating = false;
                 SetOverlay(Hud());
-                const bool Melee = Id == Training::Longsword || Id == Training::Dirk;
+                const bool Melee = Training::Form(Id) == Training::Longsword || Id == Training::Dirk;
                 Hero->SetActorLocation(Melee ? FVector(198,199,102) : FVector(241,62,102));
             }
             Attack();
@@ -163,15 +165,15 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 13:
         Key(EKeys::C,IE_Released);
-        for (int32 I = 0; I < 5; ++I)
+        for (int32 I = 0; I < Training::WeaponCount; ++I)
         {
             Look->Hood = I%4;
             Look->Cloak = I%4;
             Look->Held = I;
             Look->Coat = Look->Boots = Look->Gloves = I%3;
             Look->Body = I%2;
-            Look->Job = I;
-            Look->Race = I;
+            Look->Job = Training::IsLegendary(I) ? Training::Warrior : I;
+            Look->Race = I%5;
             Look->Hair = I%4;
             Hero->Dress(*Look);
             check(Hero->IsWeaponStowed());
@@ -194,9 +196,14 @@ void ACyradilController::Smoke(float Delta)
             for (int32 Frame = 0; Frame < 120; ++Frame) Hero->Animate(1.f/60,2);
             checkf(Hero->IsWeaponStowed(),TEXT("Weapon %d failed to stow"),Look->Held);
             const auto* Model = CastChecked<USceneComponent>(Hero->GetDefaultSubobjectByName(TEXT("Model")));
-            checkf(FMath::IsNearlyEqual(Model->GetComponentScale().Z, 1.0), TEXT("Unexpected height scale for race %d"), I);
+            checkf(FMath::IsNearlyEqual(Model->GetComponentScale().Z, 1.0), TEXT("Unexpected height scale for race %d"), Look->Race);
         }
         check(Hero->bCreating && Target.Health == 100);
+        // Continue as the archer the loop ended with before legendary swords joined it.
+        Look->Job = Training::Archer;
+        Look->Held = Training::Bow;
+        Look->Boots = Look->Gloves = 1;
+        Look->Body = 0;
         Look->Race = 1;
         Look->Hood = Look->Cloak = Look->Coat = 0;
         Hero->Dress(*Look);

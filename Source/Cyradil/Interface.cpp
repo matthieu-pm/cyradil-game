@@ -121,7 +121,7 @@ TSharedRef<SWidget> ACyradilController::Creator()
     auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values) {
         auto Cycle = [this,Index,Count=Values.Num()](int Direction) {
             if (Index == &Look->Held)
-                Look->Held = Training::OtherWeapon(Look->Job,Look->Held);
+                Look->Held = Training::NextWeapon(Look->Job,Look->Held,Direction);
             else
                 *Index = (*Index+Direction+Count)%Count;
             if (Index == &Look->Job)
@@ -175,11 +175,27 @@ TSharedRef<SWidget> ACyradilController::Creator()
         Items(TEXT("Hands"),&Look->Gloves,Training::Hands);
         Items(TEXT("Feet"),&Look->Boots,Training::Feet);
         Items(TEXT("Weapon"),&Look->Held,Training::Weapon);
-        const auto& Pair = Training::ClassWeapons[Look->Job];
-        const FString First = UTF8_TO_TCHAR(Training::Weapon[Pair[0]].Name);
-        const FString Second = UTF8_TO_TCHAR(Training::Weapon[Pair[1]].Name);
         Rows->AddSlot().AutoHeight().Padding(0,5)
-            [ Caption(Classes[Look->Job]+TEXT("   ·   ")+First+TEXT(" or ")+Second,11,Brass) ];
+        [
+            SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",11)).AutoWrapText(true)
+            .ColorAndOpacity_Lambda([this] {
+                const unsigned Glow = Training::Weapon[Look->Held].Glow;
+                return FSlateColor(Glow ? FLinearColor::FromSRGBColor(FColor(Glow>>16,Glow>>8,Glow)) : Brass);
+            })
+            .Text_Lambda([this] {
+                if (Training::IsLegendary(Look->Held))
+                {
+                    const auto& Sword = Training::Weapon[Look->Held];
+                    return FText::FromString(FString::Printf(TEXT("Legendary sword\n+%d power   ·   %+d%% haste   ·   %+d%% speed"),
+                        Sword.Power,Sword.Haste,Sword.Speed));
+                }
+                const auto& Pair = Training::ClassWeapons[Look->Job];
+                const FString First = UTF8_TO_TCHAR(Training::Weapon[Pair[0]].Name);
+                const FString Second = UTF8_TO_TCHAR(Training::Weapon[Pair[1]].Name);
+                return FText::FromString(Classes[Look->Job]+TEXT("   ·   ")+First+(Look->Job == Training::Warrior ?
+                    TEXT(", ")+Second+TEXT(" or a legendary sword") : TEXT(" or ")+Second));
+            })
+        ];
     }
     else
     {
