@@ -79,7 +79,8 @@ bool ACyradilController::ClearStrike(const FVector& Position) const
 void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
 {
     auto& Enemy = Goblins[Id];
-    const bool Melee = Look->Held == Training::Longsword || Look->Held == Training::Dirk;
+    const int32 Form = Training::Form(Look->Held);
+    const bool Melee = Form == Training::Longsword || Form == Training::Dirk;
     if (!ClearStrike(Enemy.Position()) || (Melee && FVector::Dist2D(Hero->GetActorLocation(),Enemy.Position()) > Skill.Reach))
     {
         Target.Flash = 0;

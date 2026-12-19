@@ -12,11 +12,27 @@ The first scene lets you create an heir and practice attacks inside the abandone
 | Assassin | Dirk | Yew bow |
 | Archer | Yew bow | Dirk |
 
-Changing class keeps your equipped weapon when the new class can use it. Otherwise the game selects the default shown above. The same rule applies to older saves.
+Warriors can also wield any of the seven legendary swords below. Changing class keeps your equipped weapon when the new class can use it. Otherwise the game selects the default shown above. The same rule applies to older saves.
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
 The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
+
+## Legendary swords
+
+Warriors choose a legendary sword on the **Equipment** tab by cycling the weapon past the dirk. Each one swings like the longsword, with the same reach, motions and Strength scaling. Every sword has its own stats, glowing runes, a light that follows the blade and a matching hit flash.
+
+| Sword | Power | Haste | Speed |
+| --- | --- | --- | --- |
+| Voidblade | +16 | −6% | −2% |
+| Fate of the Wanderer | +12 | 0% | +4% |
+| Tear of the Divine Dragon | +20 | −12% | −4% |
+| Revenge of the Phoenix | +15 | −3% | 0% |
+| Sword of Forgotten Dreams | +11 | +6% | +1% |
+| Twilight Blade | +14 | −2% | +2% |
+| Aurora Radiance | +13 | +3% | 0% |
+
+For comparison, the longsword gives +9 power, −9% haste and −3% speed. Legendary swords ride bare on your back.
 
 ## Stats and levels
 
@@ -125,6 +141,8 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
 
+See [Legendary swords](Art/Legendary/README.md) for the sword models and their converter.
+
 See the [character turnaround](Art/Turnaround.png) and [sage equipment](Art/Sage.png). Open [Cyradil.blend](Art/Cyradil.blend) in Blender 5.3. The visible character wears the forest hood and quiver cloak. Alternate parts are hidden in the Outliner. The game assembles the chosen pieces at runtime.
 
 Save edits and export with `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/export.py`. Use flat faces with a uniform Pigment color per face. Apply mesh changes in Edit Mode. The game sets part transforms from their pivots. Barrier empties supply axis-aligned collision boxes. The exporter swaps X and Y and stores each triangle as three float32 positions followed by four linear color bytes. Units are centimeters.
@@ -148,6 +166,7 @@ Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
 Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
 python3 Tests/village.py
 python3 Tests/wolves.py
+python3 Art/Legendary/convert.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves
 /tmp/cyradil-wolves
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training
