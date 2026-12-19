@@ -661,7 +661,7 @@ STAVES = [driftwood, crook, bone, wayfarer, rootwood, iron_rod, antler, reeds,
           caged_star, tidecaller, crimson_halo, obsidian_spire, lantern, stormfork, sandglass, seers_eye,
           brazier, orrery, eclipse, phoenix, worldtree, starfall, voidshard, sovereign]
 assert len(STAVES) == 32
-for index, build in enumerate(STAVES, 5):
+for index, build in enumerate(STAVES, 12):
     build()
     held = part('Weapon'+str(index), 89, 30, show=False)
     held.location.y -= 6

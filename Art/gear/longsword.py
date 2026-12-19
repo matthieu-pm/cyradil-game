@@ -1052,9 +1052,10 @@ def _():  # Ashen phoenix: ember-gradient feather blade with a gold quill, phoen
 
 # ---------------------------------------------------------------- build
 
+# Designs keep their original numbers; meshes shift past the legendary swords at Weapon5-11.
 for i in range(37, 69):
     scabbard = SWORDS[i]()
-    held = part('Weapon'+str(i), 89, 30, show=False)
+    held = part('Weapon'+str(i+7), 89, 30, show=False)
     held.location.y -= 6
     scabbard()
-    part('Scabbard'+str(i), show=False)
+    part('Scabbard'+str(i+7), show=False)

@@ -1076,9 +1076,10 @@ def wyrmwing():
     return sheath
 
 
+# Designs keep their original numbers; meshes shift past the legendary swords at Weapon5-11.
 for i in range(101, 133):
     make_sheath = DESIGNS[i]()
-    held = part('Weapon'+str(i), 89, 30, show=False)
+    held = part('Weapon'+str(i+7), 89, 30, show=False)
     held.location.y -= 6
     make_sheath()
-    part('Scabbard'+str(i), show=False)
+    part('Scabbard'+str(i+7), show=False)

@@ -762,6 +762,7 @@ def w100():  # Dayspring
     front_gem(0, 112, 2.3, cyan, 'b8fbff', d=-4, depth=1.6, n=6)
 
 
+# Designs keep their original numbers; meshes shift past the legendary swords at Weapon5-11.
 for i in range(69, 101):
     globals()['w'+str(i)]()
-    done(i)
+    done(i+7)

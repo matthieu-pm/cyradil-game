@@ -33,7 +33,8 @@ SLOTS = {
 }
 WEAPONS = ('staff', 'longsword', 'scepter', 'dirk', 'bow')
 for kind, name in enumerate(WEAPONS):
-    SLOTS[name] = (5 + kind*COUNT, [('Weapon{}', 0)], [])
+    # Weapon5-11 are the legendary swords.
+    SLOTS[name] = (12 + kind*COUNT, [('Weapon{}', 0)], [])
 
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 slot = args[0]

@@ -881,6 +881,6 @@ DESIGNS = [ash_flatbow, hunters_longbow, horn_bow, birch_selfbow, crooked_stave,
 
 for index, design in enumerate(DESIGNS):
     design()
-    held = part('Weapon'+str(133+index), 89, 30, show=False)
+    held = part('Weapon'+str(140+index), 89, 30, show=False)
     held.location.y -= 6
     held.rotation_euler.y = math.radians(65)
