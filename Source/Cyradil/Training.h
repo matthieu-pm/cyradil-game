@@ -248,14 +248,19 @@ struct FTarget : FAttack
     int Health = 100;
     float Reset = 0;
 
-    bool Attack(const FSkill& Skill, double Distance)
+    bool Attack(const FSkill& Skill, double Distance, bool Dummy = true)
     {
-        return Reset <= 0 && FAttack::Attack(Skill,Distance);
+        return (!Dummy || Reset <= 0) && FAttack::Attack(Skill,Distance);
+    }
+
+    bool Advance(float Delta)
+    {
+        if (Reset > 0 && (Reset -= Delta) <= 0) Health = 100;
+        return FAttack::Advance(Delta);
     }
 
     void Tick(const FSkill& Skill, float Delta)
     {
-        if (Reset > 0 && (Reset -= Delta) <= 0) Health = 100;
         if (Advance(Delta))
         {
             Health = std::max(0, Health-Skill.Damage);

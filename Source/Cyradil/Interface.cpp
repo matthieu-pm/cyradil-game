@@ -306,9 +306,20 @@ TSharedRef<SWidget> ACyradilController::Hud()
         [
             SNew(STextBlock).ColorAndOpacity(Muted).Text_Lambda([this] {
                 return FText::FromString(FString::Printf(TEXT("Training dummy   %d / 100 HP   %s"),Target.Health,
-                    Target.Reset>0 ? TEXT("Resetting") : Target.Flash>0 ? TEXT("Hit!") : TEXT("")));
+                    Target.Reset>0 ? TEXT("Resetting") : Target.Flash>0 && AttackId==INDEX_NONE ? TEXT("Hit!") : TEXT("")));
             })
         ];
+        for (int32 Id=0; Id<Goblins.Num(); ++Id)
+        {
+            Info->AddSlot().AutoHeight().Padding(0,5,0,0)
+            [
+                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular",11))
+                .ColorAndOpacity_Lambda([this,Id] {
+                    return FSlateColor(Goblins[Id].Fighter.Engaged && Goblins[Id].Fighter.Health ? Brass : Parchment);
+                })
+                .Text_Lambda([this,Id] { return FText::FromString(Goblins[Id].Status()); })
+            ];
+        }
     }
 
     if (RoomIndex == INDEX_NONE)
@@ -353,22 +364,27 @@ TSharedRef<SWidget> ACyradilController::Hud()
     {
         Action->AddSlot().AutoHeight().HAlign(HAlign_Center)
         [
+            SNew(STextBlock).ColorAndOpacity(Parchment).Font(FCoreStyle::GetDefaultFontStyle("Bold",14))
+            .Visibility_Lambda([this] { return NoticeTime > 0 ? EVisibility::Visible : EVisibility::Collapsed; })
+            .Text_Lambda([this] { return FText::FromString(Notice); })
+        ];
+        Action->AddSlot().AutoHeight().HAlign(HAlign_Center)
+        [
             SNew(STextBlock).ColorAndOpacity(Brass).Font(FCoreStyle::GetDefaultFontStyle("Bold",13))
             .Text_Lambda([this] {
                 const auto Message = Prompt();
                 if (!Message.IsEmpty()) return FText::FromString(Message);
                 const auto Skill = Look->Gear().Skill;
+                const int32 Id = WolfTarget || Target.Impact > 0 ? AttackId : ClosestTarget();
+                const bool Post = !WolfTarget && Id == INDEX_NONE;
+                const FString Name = WolfTarget ? TEXT("Wolf") : Post ? TEXT("Training dummy") : Goblins[Id].Name;
+                const FVector Goal = WolfTarget ? WolfTarget->GetActorLocation() :
+                    Post ? Dummy->GetComponentLocation() : Goblins[Id].Position();
                 FString Status = TEXT("Ready");
-                if (Target.Reset>0) Status = TEXT("Resetting");
+                if (Post && Target.Reset>0) Status = TEXT("Resetting");
                 else if (Target.Recovery>0) Status = FString::Printf(TEXT("%.1f s"),Target.Recovery);
-                else if (WolfTarget)
-                {
-                    if (FVector::Dist2D(Hero->GetActorLocation(),WolfTarget->GetActorLocation())>Skill.Reach)
-                        Status = TEXT("Move closer to the wolf");
-                }
-                else if (FVector::Dist2D(Hero->GetActorLocation(),Dummy->GetComponentLocation()) > Skill.Reach)
-                    Status = TEXT("Move closer to the dummy");
-                return FText::FromString(AttackName(Skill)+TEXT("    ·    ")+Status);
+                else if (FVector::Dist2D(Hero->GetActorLocation(),Goal) > Skill.Reach) Status = TEXT("Move closer");
+                return FText::FromString(AttackName(Skill)+TEXT("    ·    ")+Name+TEXT("    ·    ")+Status);
             })
         ];
         Action->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,6,0,0)
