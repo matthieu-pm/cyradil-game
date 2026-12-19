@@ -184,7 +184,7 @@ void ACyradilController::Use()
         }
         return;
     }
-    if (bInventory) return;
+    if (bInventory || bSpellbook) return;
     if (OpenBag != INDEX_NONE)
     {
         TakeLoot(INDEX_NONE);

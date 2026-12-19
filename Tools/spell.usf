@@ -1,0 +1,54 @@
+// UV0 runs along and across each primitive. Phase.x crosses zero at contact.
+float u = ShapeUV.x;
+float v = ShapeUV.y;
+float age = Phase.x;
+float impact = exp2(-10 * abs(age));
+float seed = Style.y;
+float2 tiles = floor(float2(u * 18.0 - age * 10, v * 5.0) + seed * 31);
+float3 h = frac(tiles.xyx * float3(.1031,.1030,.0973));
+h += dot(h, h.yzx + 33.33);
+float fleck = frac((h.x + h.y) * h.z);
+float wave = frac(u - age * 1.24 + seed);
+float pulse = saturate(1 - abs(wave - .5) * 6);
+pulse *= pulse;
+float edge = abs(2*v - 1);
+float rim = smoothstep(.72, .99, edge);
+float core = 1 - smoothstep(.02, .44, edge);
+float power = .56 + .76*u + .32*rim;
+float alpha = .44 + .24*u + .20*rim;
+
+if (Style.x < .5)
+{
+    // Crystal facets carry a streak from the base to the point.
+    core = rim * .55 + smoothstep(.6, 1, u) * .54;
+    power += .35 * sin(3.14159 * u);
+}
+else if (Style.x < 1.5)
+{
+    power = .58 + .85 * v;
+    core = smoothstep(.45, .97, v) + .4 * core;
+    alpha = .17 + .72 * smoothstep(.0, .68, v);
+}
+else if (Style.x < 2.5)
+{
+    rim = smoothstep(.70, 1, max(edge,abs(2*u-1)));
+    power = .78 + rim * .5;
+    core = rim * .6;
+    alpha = .63 + rim * .15;
+}
+else
+{
+    core = 1 - u;
+    alpha = .90 - .49 * u;
+}
+
+float sparkle = smoothstep(.88, .99, fleck);
+float hot = saturate(core * .78 + pulse * .32 + sparkle * .38);
+// Keep the overlapping facets of pale shapes below the bloom threshold.
+float3 pigment = pow(max(Tint.rgb, .001), 1.62);
+float pale = dot(pigment,float3(.3,.5,.2));
+float gain = 1.0 / (1.0 + pale * .83);
+float3 light = pigment * (power + 1.65 * hot + pulse * 1.22);
+light += (pigment + .14) * hot * hot * (1.45 + impact);
+float dissolve = 1 - smoothstep(.59 + fleck*.26, 1.0, age);
+return float4(light * gain * (1.04 + .42 * impact), saturate((alpha + hot*.19) * Phase.y * dissolve * SoftDepth));

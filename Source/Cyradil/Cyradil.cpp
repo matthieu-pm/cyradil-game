@@ -112,6 +112,13 @@ void ACyradilController::SetupInputComponent()
     InputComponent->BindKey(EKeys::E,IE_Pressed,this,&ACyradilController::Use);
     InputComponent->BindKey(EKeys::Escape,IE_Pressed,this,&ACyradilController::Back);
     InputComponent->BindKey(EKeys::I,IE_Pressed,this,&ACyradilController::ToggleInventory);
+    InputComponent->BindKey(EKeys::K,IE_Pressed,this,&ACyradilController::ToggleSpellbook);
+    const FKey Keys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
+    for (int32 Key = 0; Key < Spells::Slots; ++Key)
+        InputComponent->KeyBindings.Emplace_GetRef(FInputChord(Keys[Key]),IE_Pressed).KeyDelegate.GetDelegateForManualSet().BindLambda([this,Key] {
+            if (bSpellbook) PrepareSpell(Key);
+            else CastSlot(Key);
+        });
     InputComponent->BindKey(EKeys::Q,IE_Pressed,this,&ACyradilController::QuickDrink);
     InputComponent->BindKey(EKeys::C,IE_Pressed,this,&ACyradilController::Edit);
 }
@@ -159,6 +166,7 @@ void ACyradilController::ToggleWeapon()
 void ACyradilController::Attack()
 {
     if (!Hero || Hero->bCreating || Busy() || Target.Recovery>0 || Dying>0) return;
+    Casting = INDEX_NONE;
     const auto Skill = Look->Gear().Skill;
     const FVector Position = Hero->GetActorLocation();
     WolfTarget = RoomIndex == INDEX_NONE ? NearestWolf() : nullptr;
@@ -196,20 +204,23 @@ void ACyradilController::PlayerTick(float Delta)
         }
         else Revive();
     }
+    TickSpells(Delta);
     auto* Move = Hero->GetCharacterMovement();
-    Move->MaxWalkSpeed = Look->Gear().Speed * (IsInputKeyDown(EKeys::LeftShift) ? 485 : 270) *
+    Move->MaxWalkSpeed = (1.f+Boons.Amount[Spells::Haste]*.01f)*Look->Gear().Speed * (IsInputKeyDown(EKeys::LeftShift) ? 485 : 270) *
         (Look->Burdened() ? Loot::BurdenSpeed : 1.f);
     Move->bOrientRotationToMovement = !Hero->bCreating && Target.Impact <= 0;
-    const auto Skill = Look->Gear().Skill;
+    auto Skill = Casting != INDEX_NONE ? CastSkill : Look->Gear().Skill;
+    if (Casting == INDEX_NONE) Skill.Damage = Skill.Damage*(100+Boons.Amount[Spells::Empower])/100;
     NoticeTime = FMath::Max(0.f,NoticeTime-Delta);
     NoteTime = FMath::Max(0.f,NoteTime-Delta);
-    if (RoomIndex == INDEX_NONE)
+    if (Target.Advance(Delta))
     {
-        if (Target.Advance(Delta)) ResolveWolfAttack(Skill);
-        if (Target.Impact<=0 && Target.Flash<=0) WolfTarget = NearestWolf();
+        if (Casting != INDEX_NONE) ResolveSpell();
+        else if (RoomIndex == INDEX_NONE) ResolveWolfAttack(Skill);
+        else if (AttackId == INDEX_NONE) DamageDummy(Skill.Damage*(100+DummyEffects.Amount[Spells::Mark])/100);
+        else HitGoblin(AttackId,Skill);
     }
-    else if (AttackId == INDEX_NONE) Target.Tick(Skill,Delta);
-    else if (Target.Advance(Delta)) HitGoblin(AttackId,Skill);
+    if (RoomIndex == INDEX_NONE && Target.Impact<=0 && Target.Flash<=0) WolfTarget = NearestWolf();
     TickGoblins(Delta);
     TickPack(Delta);
     TickBags(Delta);
@@ -220,13 +231,20 @@ void ACyradilController::PlayerTick(float Delta)
         else if (AttackId != INDEX_NONE) AimPoint = Goblins[AttackId].Position()+FVector(0,0,76);
         else AimPoint = Post+FVector(-40,0,117);
     }
-    Hero->AnimateAttack(Delta,Target,Skill,AimPoint);
+    const bool Personal = Casting != INDEX_NONE && Spells::Book[Look->Job][Casting].Ranks[CastRank].Shape==Spells::Self;
+    if (Personal) AimPoint = Hero->GetActorLocation();
+    Hero->AnimateAttack(Delta,Target,Skill,AimPoint,Casting==INDEX_NONE ? INDEX_NONE : Look->Job*Spells::Count+Casting);
+    if (Casting != INDEX_NONE)
+    {
+        RenderSpell();
+        if (Target.Recovery <= 0) Casting = INDEX_NONE;
+    }
     if (Hero->bCreating) return;
     if (RoomIndex == INDEX_NONE) TickVillage(Delta);
     const bool bHit = Target.Flash > 0;
     if (RoomIndex == 0)
     {
-        const bool DummyHit = bHit && AttackId == INDEX_NONE;
+        const bool DummyHit = bHit && AttackId == INDEX_NONE && !Personal;
         Dummy->SetRelativeRotation(FRotator(DummyHit ? -9*Target.Flash/.22f : 0,0,0));
         Dummy->SetRelativeScale3D(FVector(1,1,Target.Reset>0 ? .32 : 1));
     }
@@ -239,6 +257,7 @@ void ACyradilController::ClearCombat()
     NoteTime = 0;
     for (auto& Wolf : Pack) Wolf->Disengage();
     Target = {};
+    ResetSpells();
     ResetGoblins();
     Dummy->SetRelativeRotation(FRotator::ZeroRotator);
     Dummy->SetRelativeScale3D(FVector::OneVector);
@@ -252,10 +271,15 @@ void ACyradilController::ResolveWolfAttack(const Training::FSkill& Skill)
         Target.Flash = 0;
         return;
     }
-    const int32 Xp = WolfTarget->Strike(Skill.Damage);
+    DamageWolf(WolfTarget,Skill.Damage*(100+WolfTarget->Ailments.Amount[Spells::Mark])/100);
+}
+
+void ACyradilController::DamageWolf(AWildWolf* Wolf, int32 Damage)
+{
+    const int32 Xp = Wolf->Strike(Damage);
     if (!Xp) return;
-    DropLoot(WolfTarget->Rank == Wolves::ERank::Elite ? Loot::ESource::AlphaWolf : Loot::ESource::Wolf,
-        WolfTarget->Combat.Stats.Level,WolfTarget->GetActorLocation());
+    DropLoot(Wolf->Rank == Wolves::ERank::Elite ? Loot::ESource::AlphaWolf : Loot::ESource::Wolf,
+        Wolf->Combat.Stats.Level,Wolf->GetActorLocation());
     const int32 Previous = Look->Level;
     Training::GainXp(Look->Level,Look->Xp,Xp);
     CombatNote = Previous == Training::MaxLevel ? TEXT("Max level") : FString::Printf(TEXT("+%d XP"),Xp);
@@ -270,7 +294,8 @@ void ACyradilController::TickPack(float Delta)
 {
     for (auto& Wolf : Pack)
     {
-        const int32 Damage = Wolf->Update(Delta,RoomIndex==INDEX_NONE ? Hero.Get() : nullptr);
+        const int32 Damage = Boons.Incoming(Wolf->Update(Delta,RoomIndex==INDEX_NONE ? Hero.Get() : nullptr),
+            Wolf->Ailments.Amount[Spells::Weaken]);
         if (Damage<=0 || Dying>0) continue;
         Health = FMath::Max(0, Health-Damage);
         if (Health == 0)
@@ -285,6 +310,9 @@ void ACyradilController::TickPack(float Delta)
 void ACyradilController::Collapse()
 {
     Dying = 2;
+    Target.Impact = Target.Recovery = Target.Flash = 0;
+    ResetSpells();
+    ClosePanels();
     Hero->GetCharacterMovement()->StopMovementImmediately();
     Hero->ConsumeMovementInputVector();
     Hero->Fall();
