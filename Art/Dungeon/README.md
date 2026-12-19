@@ -10,6 +10,10 @@ Move with WASD or the arrow keys to leave the opening shot. Hold Shift to run, s
 - Take the west rope bridge to the mine and cells. The lever beside the spikes controls all three plates. The southern crossing leads to the garden.
 - Take the east rope bridge to the quarters. Go south between the wardrobes to reach the armory.
 
+## Seeded alternatives
+
+[Desert, Forest, Mountain, Mine and Tomb](Themes/README.md) use the same voxel scale and interactions. Run `Tools/mac.sh play -Dungeon -DungeonTheme=Desert -DungeonSeed=47` to explore a generated layout.
+
 ## Rebuild
 
 The models are reconstructions from the supplied views. The count includes variants and individual components such as lids. The generator does not require the Unity package.
