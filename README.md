@@ -198,6 +198,12 @@ Run `Tools/mac.sh play -Dungeon` to try [The Watchers’ Vault](Art/Dungeon/READ
 
 [Bridge](Art/Dungeon/Causeway.png) · [Level overview](Art/Dungeon/Overview.png) · [Blender scene](Art/Dungeon/Dungeon.blend)
 
+## Harbor and fleet
+
+[Day](Art/Harbor/Harbor.png) · [Dusk](Art/Harbor/Dusk.png) · [60 models](Art/Harbor/Catalog.png) · [Blender scene](Art/Harbor/Harbor.blend) · [GLB pack](Art/Harbor/Harbor-GLB.zip)
+
+The [harbor kit](Art/Harbor/README.md) includes six boats, a wreck, waterfront buildings, modular docks, market goods and shore vegetation. The assembled port is a static Blender scene. Individual VXM2 meshes live in [Content/Voxels/Harbor](Content/Voxels/Harbor).
+
 ## Medieval map
 
 Run `Tools/mac.sh play -MedievalMap` to explore a separate 64 × 56 m map. You start at the market crossroads facing the gatehouse. Walk straight through the arch to the keep, or turn right and cross the bridge to the windmill and fields. The map uses a temporary heir and leaves your save and Briarwell alone.
