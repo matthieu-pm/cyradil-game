@@ -83,7 +83,7 @@ FTransform CarryPose(const UHeirSave& Look)
     {
     case Training::Longsword: return AtGrip(Kind,FVector(Back,29,155),FRotator(0,0,-144));
     case Training::Dirk: return AtGrip(Kind,FVector(-4,21,119),FRotator(28,0,173));
-    case Training::Bow: return AtGrip(Kind,FVector(Back+1,0,119),FRotator(0,0,43));
+    case Training::Bow: return AtGrip(Kind,FVector(Back+1,0,119),FRotator(43,-90,0));
     default: return AtGrip(Kind,FVector(Back,-5,98),FRotator(0,0,24));
     }
 }
