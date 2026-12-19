@@ -230,6 +230,11 @@ FString ACyradilController::PlaceName() const
     return RoomIndex == INDEX_NONE ? TEXT("Briarwell") : Doors[RoomIndex].Name;
 }
 
+FString ACyradilController::ResidentName(int32 Id) const
+{
+    return Residents[Id].Name;
+}
+
 FString ACyradilController::SpeakerName() const
 {
     return Residents[Speaker].Name;

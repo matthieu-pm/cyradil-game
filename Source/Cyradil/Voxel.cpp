@@ -15,15 +15,9 @@ FString ArtFile(const FString& Name)
 {
     return FPaths::ProjectContentDir() / TEXT("Voxels") / Name;
 }
+}
 
-struct FMeshFaceRecord
-{
-    float Coordinates[9];
-    uint8 Color[4];
-};
-static_assert(sizeof(FMeshFaceRecord) == 40);
-
-TArray<uint8> LoadFaces(const FString& Name)
+TArray<uint8> Voxel::LoadFaces(const FString& Name)
 {
     TArray<uint8> Data;
     if (!FFileHelper::LoadFileToArray(Data, *ArtFile(Name + TEXT(".vxm"))) ||
@@ -35,6 +29,8 @@ TArray<uint8> LoadFaces(const FString& Name)
     return Data;
 }
 
+namespace
+{
 template<class T>
 T* Attach(USceneComponent* Parent, FVector Offset)
 {
