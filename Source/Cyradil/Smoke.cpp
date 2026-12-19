@@ -101,8 +101,10 @@ void ACyradilController::Smoke(float Delta)
         Look->Held = Training::Longsword;
         Look->Level = 1;
         Look->Xp = 40;
+        Look->Hair = UHeirSave::HairStyles.Num()-1;
         Look->Stats = {0,0,Training::StartingPoints,0,0,0};
         Look->Validate();
+        check(Look->Hair == UHeirSave::HairStyles.Num()-1);
         check(Look->Gear().Skill.Damage == (Training::FLoadout(4,Look->Hood,Look->Cloak,Look->Coat,Look->Gloves,Look->Boots,Training::Bow).Skill.Damage*115+50)/100);
         check(Look->Held == Training::Bow);
         Look->Race = 2;
@@ -181,14 +183,14 @@ void ACyradilController::Smoke(float Delta)
         Key(EKeys::C,IE_Released);
         for (int32 I = 0; I < Training::FirstLegendary+Training::LegendaryCount; ++I)
         {
-            Look->Hood = I%4;
+            Look->Hood = I < UHeirSave::HairStyles.Num() ? Training::NoHead : I%3;
             Look->Cloak = I%4;
             Look->Held = I;
             Look->Coat = Look->Boots = Look->Gloves = I%3;
             Look->Body = I%2;
             Look->Job = Training::IsLegendary(I) ? Training::Warrior : I;
             Look->Race = I%5;
-            Look->Hair = I%4;
+            Look->Hair = I%UHeirSave::HairStyles.Num();
             Hero->Dress(*Look);
             check(Hero->IsWeaponStowed());
             TArray<FVector> Contacts;
@@ -222,6 +224,7 @@ void ACyradilController::Smoke(float Delta)
                     I%Training::HandsCount,I%Training::FeetCount,I};
                 for (int32 Part = 0; Part < Loot::SlotCount; ++Part) Look->Outfit(Part,Pieces[Part]);
                 Look->Body = I%2;
+                Look->Hair = I%UHeirSave::HairStyles.Num();
                 check(Look->Held == I && Look->Hood == Pieces[Loot::Head] && Look->Coat == Pieces[Loot::Torso]);
                 Hero->Dress(*Look);
                 TArray<UProceduralMeshComponent*> Parts;
