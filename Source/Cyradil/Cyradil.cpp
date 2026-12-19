@@ -197,6 +197,7 @@ void ACyradilController::EnterHall()
     }
     Error.Reset();
     bHasSave = true;
+    Health = Look->Attributes().MaxHealth();
     Hero->bCreating = false;
     Hero->SetActorRotation(FRotator(0,180,0));
     bShowMouseCursor = false;

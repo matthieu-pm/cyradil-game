@@ -22,6 +22,12 @@ void UHeirSave::Validate()
     Boots = FMath::Clamp(Boots,0,2);
     Held = Training::Equip(Job,Held);
     Tone = FMath::Clamp(Tone,0,4);
+    Level = FMath::Clamp(Level,1,Training::MaxLevel);
+    Xp = FMath::Clamp(Xp,0,FMath::Max(0,Training::XpToNext(Level)-1));
+    auto Fitted = Attributes();
+    Fitted.Fit(Level);
+    Stats.SetNum(Training::StatCount);
+    for (int32 I = 0; I < Training::StatCount; ++I) Stats[I] = Fitted.Value[I];
 }
 
 AHeir::AHeir()

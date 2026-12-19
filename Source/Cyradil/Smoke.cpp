@@ -77,7 +77,11 @@ void ACyradilController::Smoke(float Delta)
         Look->HeirName = TEXT("Rowan");
         Look->Job = 4;
         Look->Held = Training::Longsword;
+        Look->Level = 1;
+        Look->Xp = 40;
+        Look->Stats = {0,0,Training::StartingPoints,0,0,0};
         Look->Validate();
+        check(Look->Gear().Skill.Damage == (Training::FLoadout(4,Look->Hood,Look->Cloak,Look->Coat,Look->Gloves,Look->Boots,Training::Bow).Skill.Damage*115+50)/100);
         check(Look->Held == Training::Bow);
         Look->Race = 2;
         Look->Tone = 1;
@@ -90,7 +94,7 @@ void ACyradilController::Smoke(float Delta)
     case 2:
         checkf(Hero->IsWeaponStowed(),TEXT("Weapon drawn in creator"));
         Hero->PreviewYaw = 155;
-        bGear = true;
+        Tab = EquipmentTab;
         SetOverlay(Creator());
         break;
     case 3:
@@ -102,7 +106,9 @@ void ACyradilController::Smoke(float Delta)
     case 5:
     {
         const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
-        checkf(Saved && Saved->Job == 4 && Saved->Race == 2 && Saved->HeirName == TEXT("Rowan"),TEXT("Save failed"));
+        checkf(Saved && Saved->Job == 4 && Saved->Race == 2 && Saved->HeirName == TEXT("Rowan") &&
+            Saved->Stats[Training::Agility] == Training::StartingPoints && Saved->Xp == 40,TEXT("Save failed"));
+        checkf(Health == Training::BaseHealth,TEXT("Health not restored"));
         checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
         FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
         Key(EKeys::Up,IE_Pressed);
