@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <iterator>
+#include <optional>
 
 namespace Training
 {
@@ -261,13 +262,13 @@ struct FAttack
     float Recovery = 0;
     float Impact = 0;
     float Flash = 0;
-    bool InReach = true;
+    bool HasTarget = false;
 
-    bool Attack(const FSkill& Skill, double Distance)
+    bool Attack(const FSkill& Skill, std::optional<double> Distance = std::nullopt)
     {
         if (Recovery > 0) return false;
-        InReach = Distance <= Skill.Reach;
-        if (!InReach) return false;
+        HasTarget = Distance && *Distance <= Skill.Reach;
+        Flash = 0;
         Impact = Skill.Delay;
         Recovery = Skill.Recovery;
         return true;
@@ -287,7 +288,7 @@ struct FAttack
     {
         Recovery = std::max(0.f, Recovery-Delta);
         Flash = std::max(0.f, Flash-Delta);
-        if (Impact <= 0 || (Impact -= Delta) > 0) return false;
+        if (Impact <= 0 || (Impact -= Delta) > 0 || !HasTarget) return false;
         Flash = .22f;
         return true;
     }
@@ -298,9 +299,10 @@ struct FTarget : FAttack
     int Health = 100;
     float Reset = 0;
 
-    bool Attack(const FSkill& Skill, double Distance, bool Dummy = true)
+    bool Attack(const FSkill& Skill, std::optional<double> Distance, bool Dummy = true)
     {
-        return (!Dummy || Reset <= 0) && FAttack::Attack(Skill,Distance);
+        if (Dummy && Reset > 0) Distance.reset();
+        return FAttack::Attack(Skill,Distance);
     }
 
     bool Advance(float Delta)

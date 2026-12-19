@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
+#include "Training.h"
 #include "MedievalMap.generated.h"
 
 class ACameraActor;
@@ -47,6 +48,8 @@ public:
 
 private:
     UPROPERTY() TObjectPtr<AHeir> Walker;
+    Training::FAttack Attack;
+    Training::FSkill Skill{};
     UPROPERTY() TObjectPtr<ACameraActor> MapCamera;
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
     UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Sky;
