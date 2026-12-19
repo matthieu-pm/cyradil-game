@@ -6,10 +6,13 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SaveGame.h"
 #include "Training.h"
+#include "GoblinCombat.h"
+#include "GoblinModel.h"
 #include "Cyradil.generated.h"
 
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
+class USphereComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 
@@ -130,6 +133,32 @@ private:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolt;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Arrow;
     TSharedPtr<SWidget> Overlay;
+    struct FHallGoblin
+    {
+        FGoblinModel Model;
+        USphereComponent* Body = nullptr;
+        Goblin::FFighter Fighter;
+        FString Name;
+        FVector Home;
+        float Phase = 0;
+
+        FHallGoblin(Goblin::EKind Kind, const TCHAR* Label, FVector Position);
+        void Reset(bool Reroll);
+        FVector Position() const { return Model.Pivot->GetComponentLocation(); }
+        FString Status() const;
+    };
+    TArray<FHallGoblin> Goblins;
+    int32 AttackId = INDEX_NONE;
+    float NoticeTime = 0;
+    FString Notice;
+    void BuildGoblins(USceneComponent* Root);
+    void ResetFight();
+    void Revive();
+    void TickGoblins(float Delta);
+    void HitGoblin(int32 Id, const Training::FSkill& Skill);
+    int32 ClosestTarget() const;
+    bool ClearStrike(const FVector& Position) const;
+    void SmokeCombat(float Delta);
     Training::FTarget Target;
     FVector Origin;
     bool bReleased = false;

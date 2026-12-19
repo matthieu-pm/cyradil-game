@@ -16,7 +16,7 @@ Changing class keeps your equipped weapon when the new class can use it. Otherwi
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-The prototype uses one auto-targeted dummy. The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
+The full starter wardrobe is available immediately. Guild management, quests, equipment progression, jobs and recruitment are future work.
 
 ## Stats and levels
 
@@ -31,7 +31,20 @@ Heirs start at level 1 with 5 stat points and gain 5 more each level, up to leve
 | Luck | +5% loot and loot rarity |
 | Charm | +5% negotiation strength |
 
-Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Nothing grants XP or damages the heir yet, and loot and negotiation arrive with later systems.
+Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Goblin kills award XP and save your progress immediately. Loot and negotiation arrive with later systems.
+
+## Guild hall combat
+
+Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Approach your target and press **Space** or click. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
+
+Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. At zero HP, you return to your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
+
+Each spawn rolls a random level in the range below. Each level above the minimum adds 20% of the starting values, rounded to the nearest integer.
+
+| Goblin | Levels | HP | Damage per hit | XP per kill |
+| --- | --- | --- | --- | --- |
+| Thorn and Bog | 1–5 | 30–54 | 5–9 | 30–54 |
+| Knuckle (Elite) | 4–7 | 100–160 | 12–19 | 150–240 |
 
 ## Briarwell
 
@@ -64,14 +77,32 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
 | Scroll | Zoom |
-| Click or Space | Basic attack against the dummy when in range |
+| Click or Space | Attack the nearest goblin or dummy in range |
 | E | Use a door, talk, advance dialogue or say goodbye |
 | Escape | Leave a conversation early |
 | C | Return to the creator and reset the room |
 
 Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away.
 
-Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Movement, your health and the target's health reset each visit.
+Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
+
+## Goblin showcase
+
+[Thorn and Bog](Art/Goblins/Melee.gif) are the standard melee goblins. Thorn carries a spiked branch and Bog carries a stone club. **Knuckle** is the **Elite** goblin and carries a heavy iron-banded club. Shard and Kettle remain in the showcase for reference.
+
+[Watch the lineup](Art/Goblins/Review.mp4) or run `Tools/mac.sh play -GoblinShowcase` for the interactive Unreal preview. The showcase loops through idle, walk, attack, hit and death in sync. It skips character creation and leaves your saved heir alone.
+
+| Key | Action |
+| --- | --- |
+| 1–5 | Focus on Knuckle, Shard, Bog, Kettle or Thorn |
+| 0 | Return to the lineup |
+| Left / Right | Move to the previous or next motion |
+| R | Toggle repeating just the current motion |
+| Space | Pause or resume |
+
+[Goblins.blend](Art/Goblins/Goblins.blend) contains a collection for each goblin. Select a mesh to edit its geometry or pose. The timeline markers start at frames 1, 62, 93, 130 and 149. Walk cycles play in place.
+
+Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b --factory-startup --python-exit-code 1 -P Art/Goblins/create.py` to rebuild the Blender scene and Unreal meshes and motion samples from those files. This replaces manual edits to the generated scene. The review video is a separate render.
 
 ## Art
 
@@ -96,6 +127,11 @@ Tools/mac.sh editor
 Tools/mac.sh play -CyradilSmoke -unattended
 Tools/mac.sh package
 python3 Tests/art.py
+python3 Tests/goblins.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/goblin_combat.cpp -o /tmp/cyradil-goblins
+/tmp/cyradil-goblins
+Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
+Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
 python3 Tests/village.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training
 /tmp/cyradil-training

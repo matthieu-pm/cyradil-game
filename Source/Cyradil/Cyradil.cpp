@@ -1,5 +1,6 @@
 #include "Cyradil.h"
 #include "Voxel.h"
+#include "GoblinShowcase.h"
 #include "Components/InputComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -15,14 +16,17 @@ namespace
 {
 const FVector Spawn(-240,0,103);
 const FVector Post(130,320,0);
-const FVector Bullseye = Post + FVector(-40,0,117);
-
 }
 
 ACyradilGameMode::ACyradilGameMode()
 {
     PlayerControllerClass = ACyradilController::StaticClass();
     DefaultPawnClass = nullptr;
+    if (FParse::Param(FCommandLine::Get(), TEXT("GoblinShowcase")))
+    {
+        PlayerControllerClass = AGoblinShowcase::StaticClass();
+        HUDClass = AGoblinHUD::StaticClass();
+    }
 }
 
 void ACyradilController::BeginPlay()
@@ -35,6 +39,7 @@ void ACyradilController::BeginPlay()
     Root->RegisterComponent();
     Voxel::BuildRoom(Root);
     Dummy = Voxel::Add(Root,TEXT("Dummy"),Post);
+    BuildGoblins(Root);
     Bolt = Voxel::Add(Root,TEXT("Spell"));
     Arrow = Voxel::Add(Root,TEXT("Arrow"));
     Arrow->SetVisibility(false);
@@ -90,15 +95,36 @@ void ACyradilController::Zoom(float Value)
         Hero->Distance = FMath::Clamp(Hero->Distance-Value*80,690.f,1500.f);
 }
 
+int32 ACyradilController::ClosestTarget() const
+{
+    const FVector Here = Hero->GetActorLocation();
+    double Best = Target.Reset > 0 ? MAX_dbl : FVector::DistSquared2D(Here,Post);
+    int32 Id = INDEX_NONE;
+    for (int32 I=0; I<Goblins.Num(); ++I)
+    {
+        const auto& Enemy = Goblins[I];
+        const double Distance = FVector::DistSquared2D(Here,Enemy.Position());
+        if (Enemy.Fighter.Health > 0 && Distance < Best && ClearStrike(Enemy.Position()))
+        {
+            Id = I;
+            Best = Distance;
+        }
+    }
+    return Id;
+}
+
 void ACyradilController::Attack()
 {
     if (!Hero || Hero->bCreating || RoomIndex != 0) return;
     const auto Skill = Look->Gear().Skill;
     const FVector Position = Hero->GetActorLocation();
-    if (!Target.Attack(Skill,FVector::Dist2D(Position,Post))) return;
+    const int32 Id = ClosestTarget();
+    const FVector Goal = Id == INDEX_NONE ? Post : Goblins[Id].Position();
+    if (!Target.Attack(Skill,FVector::Dist2D(Position,Goal),Id == INDEX_NONE)) return;
+    AttackId = Id;
     bReleased = false;
     Hero->DrawWeapon(FMath::RandHelper(Training::AttackCount));
-    Hero->SetActorRotation((Post-Position).GetSafeNormal2D().Rotation());
+    Hero->SetActorRotation((Goal-Position).GetSafeNormal2D().Rotation());
     Effect->SetLightColor(FLinearColor::FromSRGBColor(FColor(Skill.Color>>16,Skill.Color>>8,Skill.Color)));
 }
 
@@ -113,15 +139,21 @@ void ACyradilController::PlayerTick(float Delta)
     Move->MaxWalkSpeed = Look->Gear().Speed * (IsInputKeyDown(EKeys::LeftShift) ? 485 : 270);
     Move->bOrientRotationToMovement = !Hero->bCreating && Target.Impact <= 0;
     const auto Skill = Look->Gear().Skill;
-    Target.Tick(Skill,Delta);
+    NoticeTime = FMath::Max(0.f,NoticeTime-Delta);
+    if (AttackId == INDEX_NONE) Target.Tick(Skill,Delta);
+    else if (Target.Advance(Delta)) HitGoblin(AttackId,Skill);
+    TickGoblins(Delta);
     const bool bCasting = Target.Impact > 0;
     const float Phase = Target.MotionPhase(Skill,Look->Held);
     Hero->Animate(Delta,Phase);
     if (Hero->bCreating) return;
     if (RoomIndex == INDEX_NONE) TickVillage(Delta);
     if (RoomIndex != 0) return;
+    const FVector Bullseye = AttackId == INDEX_NONE ? Post+FVector(-40,0,117) :
+        Goblins[AttackId].Position()+FVector(0,0,76);
     const bool bHit = Target.Flash > 0;
-    Dummy->SetRelativeRotation(FRotator(bHit ? -9*Target.Flash/.22f : 0,0,0));
+    const bool DummyHit = bHit && AttackId == INDEX_NONE;
+    Dummy->SetRelativeRotation(FRotator(DummyHit ? -9*Target.Flash/.22f : 0,0,0));
     Dummy->SetRelativeScale3D(FVector(1,1,Target.Reset>0 ? .32 : 1));
     const bool Bow = Look->Held == Training::Bow;
     const bool Magic = Look->Held == Training::Staff || Look->Held == Training::Scepter;
@@ -160,6 +192,17 @@ void ACyradilController::PlayerTick(float Delta)
     else if (bHit) Effect->SetWorldLocation(Bullseye+FVector(-50,0,0));
 }
 
+void ACyradilController::Revive()
+{
+    Hero->GetCharacterMovement()->StopMovementImmediately();
+    Hero->ConsumeMovementInputVector();
+    Hero->SetActorLocationAndRotation(Spawn,FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
+    Health = Look->Attributes().MaxHealth();
+    ResetFight();
+    Notice = TEXT("Defeated    ·    Health restored    ·    XP kept");
+    NoticeTime = 4;
+}
+
 void ACyradilController::Edit()
 {
     if (!Hero || (Overlay.IsValid() && Hero->bCreating)) return;
@@ -171,7 +214,7 @@ void ACyradilController::Edit()
     RoomIndex = 0;
     Speaker = INDEX_NONE;
     Hero->Dress(*Look);
-    Target = {};
+    ResetFight();
     Dummy->SetRelativeRotation(FRotator::ZeroRotator);
     Dummy->SetRelativeScale3D(FVector::OneVector);
     Bolt->SetVisibility(false);
@@ -199,6 +242,7 @@ void ACyradilController::EnterHall()
     bHasSave = true;
     Health = Look->Attributes().MaxHealth();
     Hero->bCreating = false;
+    ResetFight();
     Hero->SetActorRotation(FRotator(0,180,0));
     bShowMouseCursor = false;
     SetOverlay(Hud());

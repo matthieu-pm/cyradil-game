@@ -160,7 +160,7 @@ void ACyradilController::Travel(int32 Destination)
     Hero->SetActorLocationAndRotation(Door+FVector(-Step,0,103),FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
     Hero->bOutside = Outside;
     RoomIndex = Destination;
-    Target = {};
+    ResetFight();
     Bolt->SetVisibility(false);
     Arrow->SetVisibility(false);
     Effect->SetVisibility(false);
