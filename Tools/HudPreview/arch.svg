@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 190" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#131428"/><stop offset=".48" stop-color="#33597a"/><stop offset=".75" stop-color="#b98485"/><stop offset="1" stop-color="#342741"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#131327"/><stop offset=".4" stop-color="#131327" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#131327" stop-opacity="0"/><stop offset="1" stop-color="#131327"/>
+    </linearGradient>
+    <g id="wall">
+      <path fill="#16182f" d="M0 0H90v8H78v4H66v5H55v8h-8v10h-8v13h-4v123H0Z"/>
+      <path fill="#384063" d="M0 168h41v-5h-3v-4h-3V62h4v-6h2v-5H22V37h7V25h9V15h12V9h15V4h15V0H56v4H42v6H29v9H18v12H9v13H0Z"/>
+      <path fill="#292942" d="M4 155V60h24v95h-3V66h-6v89Zm4-103V37h4V27h10V17h9v12h-8v8h-6v15Z"/>
+      <path fill="#a16b4b" d="M33 158V60h4v-5h3v-6h-4v-6h5V32h9v-9h9v-6h12v-5h9V9h10v2h-9v3h-9v5H60v6H50v9h-8v11h-4v3h4v9h-3v5h-4v96Z"/>
+      <path fill="#ebbb70" d="M22 51h19v2H22Zm13-5h3v3h-3Zm6-14h3v4h-3Zm13-9h3v3h-3Zm21-11h3v3h-3ZM24 160h13v2H24Z"/>
+      <path fill="#15162a" d="M0 167h42l18-18v-14h-5v-6h-3v-18h-2v9h-3v10h-4v-6h-4v-9h-5v-5h-4v-4H0Z"/>
+      <path fill="#ffdb7b" d="M49 126h1v3h-1Zm-5 8h1v2h-1Zm12-7h1v1h-1ZM64 40h1v1h-1Zm-7 14h1v1h-1Zm-10 4h1v1h-1Zm8 33h1v1h-1Zm-9 12h1v1h-1Zm21-82h1v2h-1Z"/>
+      <path fill="#fff2ae" d="M48 75h1v3h2v1h-2v3h-1v-3h-2v-1h2Zm9-38h1v2h1v1h-1v2h-1v-2h-1v-1h1Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h180v190H0Z"/>
+  <path fill="#9696ad" opacity=".42" d="M33 96h9v-4h14v4h8v3H33Zm78-21h13v-4h9v2h14v5h-36Zm6 39h35v-8h-12v3h-12v3h-11Z"/>
+  <path fill="#49436a" d="m0 108 33-16 29 30 12-10 21 22 17-17 8 8 24-37 36 42v60H0Z"/>
+  <path fill="#232342" d="m0 114 38-17 29 40 14-9 16 15 24-8 32-32 27 38v49H0Z"/>
+  <use href="#wall"/><use href="#wall" transform="translate(180 0) scale(-1 1)"/>
+  <path fill="#17172d" d="M0 167h180v23H0Z"/>
+  <path fill="#17172a" stroke="#99674c" d="M47 156h86v20h-10v4H57v-4H47Z"/>
+  <path fill="#505070" stroke="#d29856" d="M47 156h8v-4h10v-3h50v3h10v4h8v11h-10v3H57v-3H47Z"/>
+  <path fill="#35344c" stroke="#73728c" d="M55 158h10v-4h50v4h10v6h-10v3H65v-3H55Z"/>
+  <ellipse cx="90" cy="161" rx="22" ry="4" fill="#14142a"/>
+  <path fill="url(#shade)" d="M0 0h180v190H0Z"/>
+</svg>

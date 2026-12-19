@@ -8,9 +8,15 @@
 #include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProceduralMeshComponent.h"
+#include "Widgets/Input/SButton.h"
 
 void ACyradilController::Smoke(float Delta)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilGuildkeeper")))
+    {
+        SmokeGuildkeeper(Delta);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilCombat")))
     {
         SmokeCombat(Delta);
@@ -40,6 +46,7 @@ void ACyradilController::Smoke(float Delta)
         if (SmokeTime == 0)
         {
             Target = {};
+            Resources = {};
             if (Move == 0)
             {
                 Look->Held = Id;
@@ -164,6 +171,7 @@ void ACyradilController::Smoke(float Delta)
         Key(EKeys::Left,IE_Pressed);
         break;
     case 10:
+        check(Resources.Stamina<90);
         checkf(Hero->GetVelocity().Y < -400 && Hero->IsWeaponStowed(),TEXT("Stowed sprint failed"));
         FScreenshotRequest::RequestScreenshot(TEXT("Sprint.png"),true,false);
         Key(EKeys::Left,IE_Released);
@@ -354,6 +362,7 @@ void ACyradilController::Smoke(float Delta)
     {
         constexpr int32 Fords[][2]={{-13100,4400},{-5400,3300},{6700,4400},{13700,3600}};
         const auto& Ford = Fords[(SmokeStep-44)/4];
+        Resources = {};
         Hero->SetActorLocation(Square+FVector(Ford[0],Ford[1]-850,103));
         Key(EKeys::Right,IE_Pressed);
         Key(EKeys::LeftShift,IE_Pressed);
@@ -390,6 +399,7 @@ void ACyradilController::Smoke(float Delta)
         FScreenshotRequest::RequestScreenshot(TEXT("HillPlot.png"),true,false);
         break;
     case 63:
+        Resources = {};
         Hero->SetActorLocation(Square+FVector(8800,-12700,572));
         Key(EKeys::Up,IE_Pressed);
         Key(EKeys::LeftShift,IE_Pressed);
@@ -765,6 +775,150 @@ void ACyradilController::SmokeLoot(float Delta)
         FPlatformMisc::RequestExit(false);
         break;
     }
+    }
+}
+
+namespace
+{
+TSharedPtr<SButton> FindControl(const TSharedRef<SWidget>& Root,FName Name)
+{
+    if (Root->GetType()==FName("SButton") && Root->GetTag()==Name)
+        return StaticCastSharedRef<SButton>(Root);
+    FChildren* Children = Root->GetChildren();
+    for (int32 I=0; Children && I<Children->Num(); ++I)
+        if (auto Found = FindControl(Children->GetChildAt(I),Name)) return Found;
+    return {};
+}
+}
+
+void ACyradilController::SmokeGuildkeeper(float Delta)
+{
+    SmokeTime += Delta;
+    if (SmokeTime < (SmokeStep==0 ? 2.f : .65f)) return;
+    SmokeTime = 0;
+    auto Click = [this](const TCHAR* Name) {
+        auto Button = FindControl(Overlay.ToSharedRef(),FName(Name));
+        checkf(Button,TEXT("Missing control %s"),Name);
+        Button->SimulateClick();
+    };
+    switch (SmokeStep++)
+    {
+    case 0:
+        StartHeir();
+        Click(TEXT("Female"));
+        Click(TEXT("Mage"));
+        check(Look->Job==0 && Look->Body==1 && Look->Attributes().Unspent(1)==5);
+        break;
+    case 1:
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildCreator.png"),true,false);
+        break;
+    case 2:
+        for (int32 I=0; I<5; ++I) Click(TEXT("+"));
+        check(!FindControl(Overlay.ToSharedRef(),TEXT("+")) && Look->Effective().MaxHealth()==125);
+        Click(TEXT("-"));
+        check(Look->Attributes().Unspent(1)==1);
+        Click(TEXT("Close-up"));
+        break;
+    case 3:
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildFace.png"),true,false);
+        break;
+    case 4:
+        Look->HeirName = TEXT("Ash");
+        Click(TEXT("EnterHall"));
+        if (bConfirmReplacement) Click(TEXT("Replace and enter"));
+        check(!Hero->bCreating && Health==120);
+        Hero->SetActorLocation(FVector(-160,60,103));
+        Attack();
+        check(Resources.Mana==88 && Resources.Stamina==100);
+        break;
+    case 5:
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildHud.png"),true,false);
+        break;
+    case 6:
+        Edit();
+        Click(TEXT("New heir"));
+        check(Look->Level==1 && Look->Items.Num()==4 && Look->Gold==0);
+        Click(TEXT("EnterHall"));
+        check(bConfirmReplacement && Hero->bCreating);
+        break;
+    case 7:
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildConfirm.png"),true,false);
+        break;
+    case 8:
+    {
+        Click(TEXT("Cancel"));
+        Click(TEXT("Back to hall"));
+        auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Saved && Saved->HeirName==TEXT("Ash") && Look->HeirName==Saved->HeirName && Health==120);
+        Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Head,23)));
+        Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Weapon,5)));
+        Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Torso,25)));
+        Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Feet,20)));
+        Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Cloak,17)));
+        Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Hands,21)));
+        Look->Add(FHeirItem::From(Loot::FItem::Stack(Loot::Potion,Loot::Minor,3)));
+        Look->Add(FHeirItem::From(Loot::FItem::Stack(Loot::Material,Loot::GoblinTooth,6)));
+        ToggleInventory();
+        break;
+    }
+    case 9:
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildPack.png"),true,false);
+        break;
+    case 10:
+        Click(TEXT("Equip"));
+        check(Look->Hood==23);
+        Click(TEXT("Remove"));
+        check(Look->Hood==Training::NoHead);
+        Click(TEXT("Materials"));
+        Click(TEXT("Drop"));
+        check(Look->Count(Loot::Material,Loot::GoblinTooth)==0);
+        Click(TEXT("Undo drop"));
+        check(Bags.IsEmpty() && Look->Count(Loot::Material,Loot::GoblinTooth)==6);
+        Health = 42;
+        Click(TEXT("Potions"));
+        Click(TEXT("Drink"));
+        check(Health==78 && Look->Count(Loot::Potion,Loot::Minor)==2);
+        Click(TEXT("Esc  Close"));
+        Edit();
+        Click(TEXT("New heir"));
+        Click(TEXT("Warrior"));
+        Click(TEXT("EnterHall"));
+        Click(TEXT("Replace and enter"));
+        check(!Hero->bCreating && Look->Items.Num()==4 && Health==100);
+        for (int32 I=0; I<Training::LegendaryCount; ++I)
+            Look->Add(FHeirItem::From(Loot::FItem::Make(Loot::Weapon,Training::FirstLegendary+I)));
+        ToggleInventory();
+        break;
+    case 11:
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildSwords.png"),true,false);
+        break;
+    case 12:
+        Click(TEXT("Equip"));
+        Click(TEXT("Esc  Close"));
+        check(Look->Held==Training::FirstLegendary);
+        Hero->SetActorLocation(FVector(30,265,103));
+        Attack();
+        check(Resources.Stamina==92 && Resources.Mana==100);
+        break;
+    case 13:
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+FVector(490,0,103));
+        Family[0]->SetActorLocation(Square+FVector(610,80,103));
+        Family[1]->SetActorLocation(Square+FVector(560,-280,103));
+        Family[2]->SetActorLocation(Square+FVector(500,350,103));
+        check(Family[0]->Allegiance==AHeir::EAllegiance::Villager);
+        Family[1]->Allegiance = AHeir::EAllegiance::Recruitable;
+        Family[2]->Allegiance = AHeir::EAllegiance::Recruited;
+        break;
+    case 14:
+        check(NearbyVillager()==0 && Prompt().Contains(TEXT("Talk to")));
+        FScreenshotRequest::RequestScreenshot(TEXT("GuildResidents.png"),true,false);
+        break;
+    case 15:
+        UGameplayStatics::DeleteGameInSlot(Slot,0);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL GUILDKEEPER PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
     }
 }
 #endif

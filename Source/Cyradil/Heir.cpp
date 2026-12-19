@@ -89,6 +89,20 @@ FTransform CarryPose(const UHeirSave& Look)
 }
 }
 
+FColor UHeirSave::HairColor(int32 Index)
+{
+    static const TCHAR* Hair[] = {TEXT("733836"),TEXT("291f2c"),TEXT("f5c379"),TEXT("c64729"),TEXT("d9e3eb"),TEXT("384779")};
+    return FColor::FromHex(Hair[Index]);
+}
+
+FColor UHeirSave::SkinColor(int32 Species, int32 Index)
+{
+    static const TCHAR* Skin[] = {TEXT("ffdab3"),TEXT("eeb27c"),TEXT("be774e"),TEXT("885237"),TEXT("522e29")};
+    static const TCHAR* Fiend[] = {TEXT("f59a81"),TEXT("d96a56"),TEXT("ba3d40"),TEXT("872735"),TEXT("532338")};
+    static const TCHAR* Ash[] = {TEXT("c6bddf"),TEXT("978bc2"),TEXT("786498"),TEXT("584979"),TEXT("39334e")};
+    return FColor::FromHex((Species == 3 ? Fiend : Species == 4 ? Ash : Skin)[Index]);
+}
+
 void AHeir::Dress(const UHeirSave& Look)
 {
     Stride = Gait = Motion = Sprint = TalkWeight = WorkWeight = 0;
@@ -119,12 +133,8 @@ void AHeir::Dress(const UHeirSave& Look)
     Head = Joint(Torso);
     Head->SetRelativeLocation(FVector(0,0,Neck));
 
-    static const TCHAR* Hair[] = {TEXT("733836"),TEXT("291f2c"),TEXT("f5c379"),TEXT("c64729"),TEXT("d9e3eb"),TEXT("384779")};
-    static const TCHAR* Skin[] = {TEXT("ffdab3"),TEXT("eeb27c"),TEXT("be774e"),TEXT("885237"),TEXT("522e29")};
-    static const TCHAR* Fiend[] = {TEXT("f59a81"),TEXT("d96a56"),TEXT("ba3d40"),TEXT("872735"),TEXT("532338")};
-    static const TCHAR* Ash[] = {TEXT("c6bddf"),TEXT("978bc2"),TEXT("786498"),TEXT("584979"),TEXT("39334e")};
-    const FColor Dye = FColor::FromHex(Hair[Look.Color]);
-    const FColor Flesh = FColor::FromHex((Look.Race == 3 ? Fiend : Look.Race == 4 ? Ash : Skin)[Look.Tone]);
+    const FColor Dye = UHeirSave::HairColor(Look.Color);
+    const FColor Flesh = UHeirSave::SkinColor(Look.Race,Look.Tone);
     const FString Coat = FString::FromInt(Look.Coat);
     const FString Shape = FString::FromInt(Look.Body);
     const FVector Skull(0,0,-Neck);

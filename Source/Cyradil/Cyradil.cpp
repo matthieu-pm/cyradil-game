@@ -140,7 +140,13 @@ void ACyradilController::Attack()
     const int32 Id = RoomIndex == 0 ? ClosestTarget() : INDEX_NONE;
     const bool IsDummy = !WolfTarget && Id == INDEX_NONE;
     const FVector Aim = WolfTarget ? WolfTarget->GetActorLocation() : IsDummy ? Post : Goblins[Id].Position();
-    if (!Target.Attack(Skill,FVector::Dist2D(Position,Aim),IsDummy)) return;
+    if (!Resources.Ready(Look->Held))
+    {
+        Notice = Training::FResources::Magical(Look->Held) ? TEXT("Not enough mana") : TEXT("Not enough stamina");
+        NoticeTime = 1;
+        return;
+    }
+    if (!Resources.Attack(Target,Skill,Look->Held,FVector::Dist2D(Position,Aim),IsDummy)) return;
     AttackId = Id;
     bReleased = false;
     Hero->DrawWeapon(FMath::RandHelper(Training::AttackCount));
@@ -158,6 +164,7 @@ void ACyradilController::PlayerTick(float Delta)
     if (Dying > 0 && (Dying -= Delta) <= 0)
     {
         Dying = 0;
+        Resources = {};
         Hero->Rise();
         if (RoomIndex == INDEX_NONE)
         {
@@ -169,7 +176,10 @@ void ACyradilController::PlayerTick(float Delta)
         else Revive();
     }
     auto* Move = Hero->GetCharacterMovement();
-    Move->MaxWalkSpeed = Look->Gear().Speed * (IsInputKeyDown(EKeys::LeftShift) ? 485 : 270) *
+    const bool Running = Resources.Tick(Delta,!Hero->bCreating && !Busy() && Dying<=0 &&
+        IsInputKeyDown(EKeys::LeftShift) && !Hero->GetPendingMovementInputVector().IsNearlyZero() &&
+        Hero->GetVelocity().Size2D() > 1);
+    Move->MaxWalkSpeed = Look->Gear().Speed * (Running ? 485 : 270) *
         (Look->Burdened() ? Loot::BurdenSpeed : 1.f);
     Move->bOrientRotationToMovement = !Hero->bCreating && Target.Impact <= 0;
     const auto Skill = Look->Gear().Skill;
@@ -314,6 +324,13 @@ void ACyradilController::Revive()
 void ACyradilController::Edit()
 {
     if (!Hero || (Overlay.IsValid() && Hero->bCreating)) return;
+    PreviousHeir = bHasSave ? Look : nullptr;
+    if (PreviousHeir) Look = DuplicateObject<UHeirSave>(PreviousHeir,this);
+    bNewDraft = !bHasSave;
+    bConfirmReplacement = bCloseup = false;
+    Hero->PreviewYaw = 18;
+    Tab = StatsTab;
+    Error.Reset();
     Hero->GetCharacterMovement()->StopMovementImmediately();
     Hero->SetActorLocationAndRotation(Spawn,FRotator::ZeroRotator);
     Hero->bCreating = true;
@@ -329,21 +346,76 @@ void ACyradilController::Edit()
     SetOverlay(Creator());
 }
 
+void ACyradilController::StartHeir()
+{
+    Look = NewObject<UHeirSave>(this);
+    Look->StartKit();
+    Look->Validate();
+    bNewDraft = true;
+    bConfirmReplacement = bCloseup = false;
+    Hero->PreviewYaw = 18;
+    Tab = StatsTab;
+    Error.Reset();
+    Hero->Dress(*Look);
+    SetOverlay(Creator());
+}
+
+void ACyradilController::CancelCreator()
+{
+    if (bConfirmReplacement)
+    {
+        bConfirmReplacement = false;
+        SetOverlay(Creator());
+        return;
+    }
+    if (!PreviousHeir) return;
+    Look = PreviousHeir;
+    PreviousHeir = nullptr;
+    Hero->Dress(*Look);
+    ResumeHall();
+}
+
 void ACyradilController::EnterHall()
 {
+    if (Look->HeirName.Len() > 24)
+    {
+        Error = TEXT("Use up to 24 characters.");
+        return;
+    }
     Look->Validate();
     if (Look->HeirName.IsEmpty())
     {
         Error = TEXT("Choose a name first.");
         return;
     }
+    if (bNewDraft && !bConfirmReplacement && UGameplayStatics::DoesSaveGameExist(Slot,0))
+    {
+        bConfirmReplacement = true;
+        SetOverlay(Creator());
+        return;
+    }
     if (!UGameplayStatics::SaveGameToSlot(Look,Slot,0))
     {
+        bConfirmReplacement = false;
+        SetOverlay(Creator());
         Error = TEXT("Could not save your character.");
         return;
     }
     Error.Reset();
+    if (bNewDraft)
+    {
+        while (!Bags.IsEmpty()) RemoveBag(Bags.Num()-1);
+        PotionTime = 0;
+    }
+    PreviousHeir = nullptr;
     bHasSave = true;
+    ResumeHall();
+}
+
+void ACyradilController::ResumeHall()
+{
+    bConfirmReplacement = bNewDraft = false;
+    Resources = {};
     Health = Look->Effective().MaxHealth();
     Hero->bCreating = false;
     ClearCombat();

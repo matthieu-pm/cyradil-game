@@ -49,7 +49,7 @@ Heirs start at level 1 with 5 stat points and gain 5 more each level, up to leve
 | Luck | +5% loot and loot rarity |
 | Charm | +5% negotiation strength |
 
-Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The HUD shows your health and XP. Goblin and wolf kills award XP and save your progress immediately. Negotiation arrives with a later system.
+Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP, level 10 needs 3,981 and level 99 needs 155,961. The Guildkeeper HUD shows health, mana, stamina and XP. Goblin and wolf kills award XP and save your progress immediately. Negotiation arrives with a later system.
 
 ## Guild hall combat
 
@@ -88,7 +88,7 @@ Gear drops are random pieces from any slot, including weapons for other classes.
 | Rare | Blue | 2 | 2–4 |
 | Epic | Purple | 3 | 3–6 |
 
-Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. The right column lists your pack, with **Equip**, **Drink** and **Drop** buttons. Dropping puts the item in a loot bag at your feet. Worn items can't be dropped. The **Equipment** tab of the creator cycles through owned gear only.
+Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. Filter the pack grid by gear, potions or materials. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. The **Equipment** tab of the creator cycles through owned gear only.
 
 You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
 
@@ -145,9 +145,11 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Escape | Close the inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
+Staff and scepter attacks cost 12 mana. Bow, sword and dirk attacks cost 8 stamina. Sprinting drains 15 stamina per second. At zero stamina you walk until you recover 20. Both pools hold 100 and start regenerating 0.65 seconds after use, at 10 mana and 20 stamina per second. The four spell icons are placeholders.
+
 Your weapon rides on your back while idle, walking or sprinting. The dirk hangs at your belt. Attacking draws your weapon, and each successful attack restarts the 1.6-second delay before you put it away. While it is drawn you hold a sword or spell stance.
 
-Enter the hall to save your current name, appearance, level and stats locally. On launch the creator loads the most recent heir. Entering again replaces the same save. Entering from the creator restores your health and resets living targets.
+The creator loads the most recent heir. Drag the model to rotate it, or use the arrows and **Close-up** to inspect your appearance. **Enter hall** saves your edits locally and restores health, mana and stamina. **Back to hall** discards your edits. **New heir** starts a level 1 draft with five stat points and starter gear. Replacing an existing save requires a separate confirmation when you enter the hall.
 
 ## Medieval map
 
@@ -260,6 +262,9 @@ Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
 Tools/mac.sh play -MedievalMap -CyradilSmoke -unattended
 python3 Tests/medieval.py
 Tools/mac.sh play -CyradilLoot -CyradilSmoke -unattended
+Tools/mac.sh play -CyradilGuildkeeper -CyradilSmoke -unattended
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/resources.cpp -o /tmp/cyradil-resources
+/tmp/cyradil-resources
 python3 Tests/village.py
 python3 Tests/wolves.py
 python3 Art/Legendary/convert.py

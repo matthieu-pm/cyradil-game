@@ -1,4 +1,5 @@
 #include "Cyradil.h"
+#include "GuildLayout.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -286,6 +287,8 @@ void ACyradilController::RemoveBag(int32 Id)
     Bags[Id].Mesh->DestroyComponent();
     Bags[Id].Glow->DestroyComponent();
     Bags.RemoveAt(Id);
+    if (LastBag == Id) LastBag = INDEX_NONE;
+    else if (LastBag > Id) --LastBag;
     if (OpenBag == Id) ClosePanels();
     else if (OpenBag > Id) --OpenBag;
 }
@@ -365,8 +368,30 @@ void ACyradilController::DropItem(int32 Index)
     auto* Stack = Bag.Items.FindByPredicate([&Rule](const FHeirItem& Other) { return Other.Rule().Stacks(Rule); });
     if (Stack) Stack->Count += Item.Count;
     else Bag.Items.Add(Item);
+    LastBag = Id;
+    LastStack = Stack ? int32(Stack-Bag.Items.GetData()) : Bag.Items.Num()-1;
+    LastCount = Item.Count;
+    SelectedItem = INDEX_NONE;
     Bag.Age = 0;
     LightBag(Bag);
+    Changed();
+}
+
+void ACyradilController::UndoDrop()
+{
+    if (!bInventory || !Bags.IsValidIndex(LastBag)) return;
+    auto& Bag = Bags[LastBag];
+    if (!Bag.Items.IsValidIndex(LastStack)) return;
+    auto& Stack = Bag.Items[LastStack];
+    if (Stack.Count<LastCount) return;
+    auto Restored = Stack;
+    Restored.Count = LastCount;
+    Stack.Count -= LastCount;
+    if (Stack.Count==0) Bag.Items.RemoveAt(LastStack);
+    Look->Add(Restored);
+    if (Bag.Items.IsEmpty() && !Bag.Gold) RemoveBag(LastBag);
+    else LightBag(Bag);
+    LastBag = INDEX_NONE;
     Changed();
 }
 
@@ -424,6 +449,10 @@ void ACyradilController::ToggleInventory()
     }
     OpenBag = INDEX_NONE;
     bInventory = true;
+    PackFilter = PackPage = 0;
+    LastBag = INDEX_NONE;
+    SelectedItem = INDEX_NONE;
+    InventoryYaw = 18;
     Hero->GetCharacterMovement()->StopMovementImmediately();
     ShowPanel(Inventory());
 }
@@ -455,7 +484,8 @@ void ACyradilController::ClosePanels()
 
 void ACyradilController::Back()
 {
-    if (Speaker != INDEX_NONE) LeaveConversation();
+    if (Hero && Hero->bCreating) CancelCreator();
+    else if (Speaker != INDEX_NONE) LeaveConversation();
     else ClosePanels();
 }
 
@@ -468,7 +498,9 @@ void ACyradilController::TickBags(float Delta)
         auto& Bag = Bags[I];
         if ((Bag.Age += Delta) >= Loot::BagSeconds)
         {
+            const bool ExpiredDrop = bInventory && LastBag == I;
             RemoveBag(I);
+            if (ExpiredDrop) ShowPanel(Inventory());
             continue;
         }
         Bag.Mesh->SetWorldRotation(FRotator(0,Time*40+I*70,0));
@@ -476,4 +508,152 @@ void ACyradilController::TickBags(float Delta)
     }
     const FVector Feet = Hero->GetActorLocation()-FVector(0,0,100);
     if (Bags.IsValidIndex(OpenBag) && FVector::Dist2D(Feet,Bags[OpenBag].Position) > Loot::BagReach*1.4) ClosePanels();
+}
+
+TSharedRef<SWidget> ACyradilController::Inventory()
+{
+    using namespace Guild;
+    FLayout UI;
+    auto Refresh = [this] { ShowPanel(Inventory()); };
+    UI.Panel(0,0,904,610,TEXT("Inventory"));
+    UI.Art(321,22,48,24,GuildArt::Icon(TEXT("wing")));
+    UI.Art(535,22,48,24,GuildArt::Icon(TEXT("wingR")));
+    UI.Icon(608,21,26,TEXT("coins"));
+    UI.Text(639,14,66,40,FString::FromInt(Look->Gold),17,Gold,HAlign_Left);
+    UI.Icon(705,21,26,TEXT("bag"));
+    UI.Text(734,14,102,40,FString::Printf(TEXT("%.1f / %d kg"),Look->Carried()*.1f,Look->Capacity()/10),15,Look->Burdened()?Red:Paper);
+    UI.Button(849,16,36,38,TEXT("X"),[this] { ClosePanels(); });
+
+    UI.Box(31,81,376,468,Edge);
+    UI.Box(33,83,372,45,Color(0x30273e));
+    UI.Text(43,83,352,45,FString::Printf(TEXT("%s   ·   Lv. %d  %s"),*Look->HeirName,Look->Level,
+        Classes[Look->Job]),18,Gold);
+    UI.Art(33,129,372,347,GuildArt::Icon(TEXT("arch")));
+    UI.Art(109,154,220,292,GuildArt::Character(*Look,GuildArt::EView::Full,InventoryYaw));
+    for (int32 Step : {-1,1})
+        UI.Button(Step<0 ? 170 : 231,439,36,32,Step<0 ? TEXT("<") : TEXT(">"),[this,Step,Refresh] { InventoryYaw+=45*Step; Refresh(); });
+
+    const TCHAR* Groups[] = {TEXT("All"),TEXT("Gear"),TEXT("Potions"),TEXT("Materials")};
+    const int32 Kinds[] = {-1,Loot::Gear,Loot::Potion,Loot::Material};
+    for (int32 I=0; I<4; ++I)
+        UI.Button(423+113*I,78,111,44,Groups[I],[this,I,Refresh] {
+            PackFilter=I;
+            PackPage=0;
+            SelectedItem=INDEX_NONE;
+            Refresh();
+        },PackFilter==I);
+    TArray<int32> Items;
+    for (int32 I=0; I<Look->Items.Num(); ++I)
+    {
+        const auto& Item = Look->Items[I];
+        if (!Item.bWorn && (!PackFilter || Item.Kind==Kinds[PackFilter])) Items.Add(I);
+    }
+    const int32 Pages = FMath::Max(1,(Items.Num()+17)/18);
+    PackPage = FMath::Clamp(PackPage,0,Pages-1);
+    if (!Look->Items.IsValidIndex(SelectedItem) ||
+        (!Look->Items[SelectedItem].bWorn && !Items.Contains(SelectedItem)))
+        SelectedItem = Items.IsEmpty() ? INDEX_NONE : Items[18*PackPage];
+    auto Tile = [&](int32 X,int32 Y,int32 Id) {
+        const bool Active = Id!=INDEX_NONE && Id==SelectedItem;
+        UI.Box(X-2,Y-2,66,66,Active ? Gold : Edge);
+        if (Id==INDEX_NONE)
+        {
+            UI.Box(X,Y,62,62,Color(0x16162a));
+            return;
+        }
+        const auto& Item = Look->Items[Id];
+        const bool Legendary = Item.Kind==Loot::Gear && Item.Type==Loot::Weapon && Training::IsLegendary(Item.Base);
+        const auto Tint = Active || Legendary ? Gold : Item.bWorn ? Brass : RarityColor(Item.Rarity)*.55f;
+        UI.Box(X,Y,62,62,Tint);
+        UI.Box(X+2,Y+2,58,56,Active ? Color(0x64393b) : Color(0x29263c));
+        UI.Art(X+5,Y+4,52,52,GuildArt::Item(Item,Look->Body),
+            Item.Kind==Loot::Potion && Item.Type==Loot::Greater ? FLinearColor(1,.35f,1) : FLinearColor::White);
+        if (Item.Count>1) UI.Text(X+12,Y+37,47,24,FString::FromInt(Item.Count),16,Paper,HAlign_Right);
+        UI.Hit(X,Y,62,62,[this,Id,Refresh] { SelectedItem=Id; Refresh(); },Item.Name());
+    };
+    const int32 Order[] = {Loot::Head,Loot::Torso,Loot::Feet,Loot::Weapon,Loot::Cloak,Loot::Hands};
+    int32 Totals[3] = {};
+    for (int32 I=0; I<6; ++I)
+    {
+        const int32 X = I<3 ? 47 : 329, Y=151+I%3*111;
+        const int32 Part = Order[I], Index = Look->Worn(Part);
+        Tile(X,Y,Index);
+        UI.Text(X-7,Y+66,76,21,UTF8_TO_TCHAR(Loot::SlotNames[Part]),14,Paper);
+        if (Index==INDEX_NONE) continue;
+        const auto Stats = BaseItem(Part,Look->Items[Index].Base);
+        Totals[0]+=Stats.Power;
+        Totals[1]+=Stats.Haste;
+        Totals[2]+=Stats.Speed;
+    }
+    const TCHAR* Names[] = {TEXT("Damage"),TEXT("Haste"),TEXT("Speed")};
+    for (int32 I=0; I<3; ++I)
+    {
+        UI.Text(33+124*I,484,124,24,Names[I],15,Soft);
+        UI.Text(33+124*I,507,124,29,Signed(Totals[I])+(I?TEXT("%"):TEXT("")),20,Gold);
+    }
+    UI.Box(426,132,445,229,Edge);
+    for (int32 I=0; I<18; ++I)
+    {
+        const int32 N = PackPage*18+I;
+        Tile(437+72*(I%6),143+72*(I/6),Items.IsValidIndex(N)?Items[N]:INDEX_NONE);
+    }
+    if (Pages>1)
+    {
+        UI.Button(427,365,45,30,TEXT("<"),[this,Refresh] { --PackPage; SelectedItem=INDEX_NONE; Refresh(); },false,PackPage>0);
+        UI.Text(477,364,344,30,FString::Printf(TEXT("%d / %d"),PackPage+1,Pages),14,Soft);
+        UI.Button(825,365,45,30,TEXT(">"),[this,Refresh] { ++PackPage; SelectedItem=INDEX_NONE; Refresh(); },false,PackPage+1<Pages);
+    }
+    UI.Box(426,397,445,152,Edge);
+    if (SelectedItem!=INDEX_NONE)
+    {
+        const int32 Index = SelectedItem;
+        const auto& Item = Look->Items[Index];
+        const bool Gear = Item.Kind==Loot::Gear;
+        const bool Usable = !Gear || Item.Type!=Loot::Weapon || Loot::Usable(Look->Job,Item.Base);
+        UI.Text(442,403,334,30,Item.Name(),19,RarityColor(Item.Rarity),HAlign_Left);
+        UI.Text(776,403,80,30,FString::Printf(TEXT("%.1f kg"),.1f*Item.Rule().Weight()),14,Soft,HAlign_Right);
+        UI.Text(442,432,414,26,Item.Details(),15,Paper,HAlign_Left);
+        FString Note = Item.bWorn ? TEXT("Equipped") : !Usable ? TEXT("Other class") : TEXT("");
+        if (Gear && !Item.bWorn)
+        {
+            const int32 Old = Look->Worn(Item.Type);
+            if (Old!=INDEX_NONE)
+            {
+                const auto A = BaseItem(Item.Type,Item.Base), B = BaseItem(Item.Type,Look->Items[Old].Base);
+                if (Usable) Note = TEXT("vs ")+Look->Items[Old].Name();
+                const int32 Delta[] = {A.Power-B.Power,A.Haste-B.Haste,A.Speed-B.Speed};
+                for (int32 I=0; I<3; ++I)
+                    UI.Text(442+138*I,461,133,26,FString(Names[I])+TEXT(" ")+Signed(Delta[I])+(I ? TEXT("%") : TEXT("")),
+                        14,Delta[I]>0 ? Green : Delta[I]<0 ? Red : Soft,HAlign_Left);
+            }
+        }
+        UI.Text(442,494,202,42,Note,14,Usable ? Soft : Red,HAlign_Left);
+        if (Item.bWorn)
+        {
+            if (Loot::Optional(Item.Type))
+                UI.Button(741,494,112,44,TEXT("Remove"),[this,Part=Item.Type] { PackFilter=0; Unequip(Part); });
+        }
+        else
+        {
+            UI.Button(650,494,83,44,TEXT("Drop"),[this,Index] { DropItem(Index); });
+            if (Gear && Usable)
+                UI.Button(741,494,112,44,TEXT("Equip"),[this,Index] { EquipItem(Index); },true);
+            if (Item.Kind==Loot::Potion)
+                UI.Button(741,494,112,44,TEXT("Drink"),[this,Type=Item.Type] { Drink(Type); },true);
+        }
+    }
+    else UI.Text(430,445,436,44,PackFilter ? TEXT("No items in this category") : TEXT("Your pack is empty"),17,Soft);
+    UI.Icon(34,564,22,TEXT("heart"));
+    UI.Live(62,560,106,30,[this] { return FString::Printf(TEXT("%d / %d"),Health,Look->Effective().MaxHealth()); });
+    UI.Live(164,559,336,32,[this] {
+        if (Look->Burdened()) return FString(TEXT("Over-encumbered · 40% slower"));
+        if (PotionTime>0) return FString::Printf(TEXT("Potion ready in %.1f s"),PotionTime);
+        return NoticeTime>0 ? Notice : FString();
+    },14,Gold);
+    if (LastBag!=INDEX_NONE) UI.Button(504,556,115,38,TEXT("Undo drop"),[this]{ UndoDrop(); });
+    UI.Button(632,556,111,38,TEXT("Q  Drink"),[this]{ QuickDrink(); });
+    UI.Button(751,556,120,38,TEXT("Esc  Close"),[this]{ ClosePanels(); });
+    return SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
+        [SNew(SBox).WidthOverride(1440).HeightOverride(900).HAlign(HAlign_Center).VAlign(VAlign_Center)
+            [SNew(SBox).WidthOverride(904).HeightOverride(610)[UI.Canvas]]];
 }
