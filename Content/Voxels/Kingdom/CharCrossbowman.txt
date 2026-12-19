@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharCrossbowman.Arm0
+CharCrossbowman.Arm1
+CharCrossbowman.Body
+CharCrossbowman.Cape
+CharCrossbowman.Foot0
+CharCrossbowman.Foot1
+CharCrossbowman.Hand0
+CharCrossbowman.Hand1
+CharCrossbowman.Head
+CharCrossbowman.Held
+CharCrossbowman.Leg0
+CharCrossbowman.Leg1
+CharCrossbowman.Panel0
+CharCrossbowman.Panel1
+CharCrossbowman.Shin0
+CharCrossbowman.Shin1

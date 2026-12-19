@@ -1,0 +1,16 @@
+30 97 21 37 25 53
+CharSquireSpearman.Arm0
+CharSquireSpearman.Arm1
+CharSquireSpearman.Body
+CharSquireSpearman.Foot0
+CharSquireSpearman.Foot1
+CharSquireSpearman.Hand0
+CharSquireSpearman.Hand1
+CharSquireSpearman.Head
+CharSquireSpearman.Held
+CharSquireSpearman.Leg0
+CharSquireSpearman.Leg1
+CharSquireSpearman.Panel0
+CharSquireSpearman.Panel1
+CharSquireSpearman.Shin0
+CharSquireSpearman.Shin1

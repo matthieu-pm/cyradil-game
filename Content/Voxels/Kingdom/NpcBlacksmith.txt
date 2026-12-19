@@ -1,0 +1,16 @@
+30 97 21 37 25 53
+NpcBlacksmith.Arm0
+NpcBlacksmith.Arm1
+NpcBlacksmith.Body
+NpcBlacksmith.Foot0
+NpcBlacksmith.Foot1
+NpcBlacksmith.Hand0
+NpcBlacksmith.Hand1
+NpcBlacksmith.Head
+NpcBlacksmith.Held
+NpcBlacksmith.Leg0
+NpcBlacksmith.Leg1
+NpcBlacksmith.Panel0
+NpcBlacksmith.Panel1
+NpcBlacksmith.Shin0
+NpcBlacksmith.Shin1

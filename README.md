@@ -227,6 +227,8 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 ## Art
 
+[Kingdom & Siege](Art/Kingdom/README.md) contains [283 exhibits](Art/Kingdom/Catalog.png) and 70 animation clips. Run `Tools/mac.sh play -KingdomGallery` to walk the collection. Use Q and E to jump between categories and F to inspect a model.
+
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
 Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The four smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.

@@ -1,0 +1,20 @@
+30 97 21 37 25 53
+CharArcherLongbow.Arm0
+CharArcherLongbow.Arm1
+CharArcherLongbow.Arrow
+CharArcherLongbow.Body
+CharArcherLongbow.Cape
+CharArcherLongbow.Foot0
+CharArcherLongbow.Foot1
+CharArcherLongbow.Hand0
+CharArcherLongbow.Hand1
+CharArcherLongbow.Head
+CharArcherLongbow.Held
+CharArcherLongbow.Leg0
+CharArcherLongbow.Leg1
+CharArcherLongbow.Panel0
+CharArcherLongbow.Panel1
+CharArcherLongbow.Shin0
+CharArcherLongbow.Shin1
+CharArcherLongbow.String0
+CharArcherLongbow.String1

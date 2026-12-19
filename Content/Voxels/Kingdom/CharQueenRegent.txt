@@ -1,0 +1,17 @@
+30 97 21 37 25 53
+CharQueenRegent.Arm0
+CharQueenRegent.Arm1
+CharQueenRegent.Body
+CharQueenRegent.Cape
+CharQueenRegent.Foot0
+CharQueenRegent.Foot1
+CharQueenRegent.Hand0
+CharQueenRegent.Hand1
+CharQueenRegent.Head
+CharQueenRegent.Held
+CharQueenRegent.Leg0
+CharQueenRegent.Leg1
+CharQueenRegent.Panel0
+CharQueenRegent.Panel1
+CharQueenRegent.Shin0
+CharQueenRegent.Shin1
