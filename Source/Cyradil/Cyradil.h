@@ -8,6 +8,7 @@
 #include "Training.h"
 #include "Cyradil.generated.h"
 
+class AWildWolf;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
@@ -138,6 +139,7 @@ private:
     float SmokeTime = 0;
     int32 SmokeStep = 0;
     void Smoke(float Delta);
+    void SmokeWolves(float Delta);
     enum ETab { CharacterTab, EquipmentTab, StatsTab };
     ETab Tab = CharacterTab;
     int32 Health = Training::BaseHealth;
@@ -172,6 +174,15 @@ private:
     int32 Line = 0;
     bool bReturning[3] = {};
     float WorkTime[3] = {};
+    UPROPERTY() TArray<TObjectPtr<AWildWolf>> Pack;
+    UPROPERTY() TObjectPtr<AWildWolf> WolfTarget;
+    FString CombatNote;
+    float NoteTime = 0;
+    void BuildPack();
+    void ClearCombat();
+    AWildWolf* NearestWolf() const;
+    void ResolveWolfAttack(const Training::FSkill& Skill);
+    void TickPack(float Delta);
     void BuildVillage();
     void TickVillage(float Delta);
     int32 NearbyDoor() const;

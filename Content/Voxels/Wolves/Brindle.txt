@@ -1,0 +1,23 @@
+30 97 21 37 25 53
+Brindle.body
+Brindle.earL
+Brindle.earR
+Brindle.foreLLower
+Brindle.foreLPaw
+Brindle.foreLUpper
+Brindle.foreRLower
+Brindle.foreRPaw
+Brindle.foreRUpper
+Brindle.head
+Brindle.hindLHock
+Brindle.hindLLower
+Brindle.hindLPaw
+Brindle.hindLUpper
+Brindle.hindRHock
+Brindle.hindRLower
+Brindle.hindRPaw
+Brindle.hindRUpper
+Brindle.jaw
+Brindle.neck
+Brindle.tail
+Brindle.tip
