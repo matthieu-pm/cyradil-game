@@ -67,9 +67,9 @@ def ground(x, y):
 COLORS = {
     "bed": ["4b4035", "524536", "463b31"],
     "plaza": palette["paving"],
-    "street": ["8f8678", "9a907f", "857c70", "a39885", "7d756b"],
+    "street": ["a47c51", "ae895a", "b08a5a", "ad8258"],
     "quay": ["745044", "795547", "714941"],
-    "road": ["7a5a40", "84634a", "8c6a4c", "765640"],
+    "road": ["a47c51", "ae895a", "b08a5a", "ad8258", "9c774f"],
     "rampart": ["6b5a46", "736049", "5f5040"],
     "terrace": ["a99c86", "b4a485", "9d917c", "aea08a"],
     "steps": ["b4ae98", "a89d89"],
@@ -93,6 +93,12 @@ def grid():
             else:
                 tint = rng.choice(colors)
             cells[i, j] = (h, kind, tint)
+    # Packed dirt spills unevenly into the grass beside paths, as in Briarwell.
+    for (i, j), (h, kind, tint) in cells.items():
+        if kind in ("yard", "meadow", "bank") and rng.random() < 0.35 and any(
+                cells.get((i + di, j + dj), (0, ""))[1] in ("street", "road", "plaza")
+                for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            cells[i, j] = (h, kind, rng.choice(COLORS["road"]))
     return cells
 
 
@@ -230,6 +236,49 @@ def forest(cells, taken):
 
     for x, y in [(1780, 1070), (2190, 1140), (2530, 1090), (3530, 1150), (3920, 1160), (4400, 1180)]:
         yield "Alder", x, y, height(x, y), rng.randrange(90), round(rng.uniform(0.86, 1.18), 2)
+
+
+# Paving stones by ground kind: how many of the running-bond slots hold a stone, and their colours. Briarwell's
+# paths use the same stone sizes and colours over packed dirt.
+STONES = {
+    "street": (0.9, ["bca985", "b5a080", "a89b81", "c6b592", "a99c86", "b4a485"]),
+    "plaza": (0.94, ["bca985", "b5a080", "a89b81", "c6b592", "a99c86", "b4a485", "9e9282"]),
+    "quay": (0.9, ["8d8273", "978b7a", "857a6c", "a09381", "7f7466"]),
+    "terrace": (0.94, ["cfc5b2", "d8cdb9", "c3b9a6", "bdb29e"]),
+    "road": (0.5, ["bca985", "b5a080", "a89b81", "c6b592", "a99c86"]),
+}
+
+
+def paving(cells, solids, box):
+    """Raised paving stones in staggered rows over the streets, plaza, quay, terrace and roads, clear of solid props."""
+    rng = Random(2027)
+    covered = set()
+    for sx, sy, _, w, d, _ in solids:
+        x0, y0, x1, y1 = sx - w / 2, sy - d / 2, sx + w / 2, sy + d / 2
+        for i in range(int((x0 - 20 - WEST) // CELL), int((x1 + 20 - WEST) // CELL) + 1):
+            for j in range(int((y0 - 20 - SOUTH) // CELL), int((y1 + 20 - SOUTH) // CELL) + 1):
+                covered.add((i, j))
+    for row in range(int((NORTH - SOUTH) / 46)):
+        y = SOUTH + 23 + row * 46
+        for slot in range(int((EAST - WEST) / 68)):
+            x = WEST + 34 + slot * 68 + (row % 2) * 34
+            ci, cj = int((x - WEST) // CELL), int((y - SOUTH) // CELL)
+            h, kind, _ = cells.get((ci, cj), (0, "bed", ""))
+            if kind not in STONES or (ci, cj) in covered:
+                continue
+            density, tints = STONES[kind]
+            # A stone straddling a step or a cell of another kind would poke out; at a paving edge, stones thin out.
+            footprint = {(int((x + dx - WEST) // CELL), int((y + dy - SOUTH) // CELL))
+                         for dx in (-32, 32) for dy in (-21, 21)}
+            neighbours = [cells.get(c, (BED, "bed", "")) for c in footprint]
+            if any(n[0] != h for n in neighbours):
+                continue
+            if any(n[1] != kind for n in neighbours):
+                density *= 0.45
+            if rng.random() > density:
+                continue
+            t = rng.uniform(4, 9)
+            box(x + rng.uniform(-2, 2), y, h + t / 2 - 2, rng.uniform(56, 65), rng.uniform(35, 44), t, rng.choice(tints))
 
 
 def dressing(cells, taken, box):

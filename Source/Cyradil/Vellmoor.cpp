@@ -535,8 +535,8 @@ void ACyradilController::TickVellmoor(float Delta)
             Batch->GetInstanceTransform(Id,Pose);
             const auto Gap = Here-Pose.GetLocation();
             const double Width = Crown.GetExtent().Size2D()*Scales[Id]+70;
-            const double Reach = (Crown.Max.Z*Scales[Id]-Gap.Z)*.87+Width;
-            const bool Hide = !Indoors && FMath::Abs(Gap.Y)<Width && Gap.X>-Width && Gap.X<Reach;
+            const double Shade = (Crown.Max.Z*Scales[Id]-Gap.Z)*.87+Width;
+            const bool Hide = !Indoors && FMath::Abs(Gap.Y)<Width && Gap.X>-Width && Gap.X<Shade;
             if (Hide == (Pose.GetScale3D().Z<.01)) continue;
             Pose.SetScale3D(FVector(Hide ? .001f : Scales[Id]));
             Batch->UpdateInstanceTransform(Id,Pose,false,true,true);

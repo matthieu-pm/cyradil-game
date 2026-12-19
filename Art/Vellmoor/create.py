@@ -19,7 +19,7 @@ from export import export
 from plan import EAST, NORTH, SOUTH, WEST
 from props import TOOLS, props
 from rooms import rooms
-from terrain import chunks, dressing, forest, grid, water_barriers, water_sheet
+from terrain import chunks, dressing, forest, grid, paving, water_barriers, water_sheet
 from town import ROUTES, Town
 
 scene.name = "Vellmoor"
@@ -145,6 +145,7 @@ surface.links.new(sparkle.outputs[0], mirror.inputs["Emission Strength"])
 surface.links.new(ripples.outputs["Fac"], bump.inputs["Height"])
 surface.links.new(bump.outputs["Normal"], mirror.inputs["Normal"])
 
+paving(cells, town.solid, box)
 dressing(cells, town.taken, box)
 land.objects.link(mesh("Dressing"))
 scene.collection.objects.unlink(land.objects["Dressing"])
