@@ -13,7 +13,7 @@
 
 namespace
 {
-const Training::FItem& BaseItem(int32 Slot, int32 Base)
+Training::FItem BaseItem(int32 Slot, int32 Base)
 {
     switch (Slot)
     {
@@ -22,7 +22,9 @@ const Training::FItem& BaseItem(int32 Slot, int32 Base)
     case Loot::Torso: return Training::Torso[Base];
     case Loot::Hands: return Training::Hands[Base];
     case Loot::Feet: return Training::Feet[Base];
-    default: return Training::Weapon[Base];
+    default:
+        const auto& Weapon = Training::Weapon[Base];
+        return {Weapon.Name,Weapon.Power,Weapon.Haste,Weapon.Speed,Weapon.Tier};
     }
 }
 
@@ -174,7 +176,7 @@ void UHeirSave::Outfit(int32 Slot, int32 Base)
         return;
     }
     int32 Index = Items.IndexOfByPredicate([Slot,Base](const FHeirItem& Item) {
-        return Item.Kind == Loot::Gear && Item.Type == Slot && Item.Base == Base && Item.Rarity == Loot::Common;
+        return Item.Kind == Loot::Gear && Item.Type == Slot && Item.Base == Base && Item.Rarity == Loot::Tier(Slot,Base);
     });
     if (Index == INDEX_NONE) Index = Items.Add(FHeirItem::From(Loot::FItem::Make(Slot,Base)));
     Wear(Index);

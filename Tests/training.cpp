@@ -2,15 +2,49 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <set>
+#include <string>
+
+template<class T, int N>
+void CheckCatalog(const T (&Items)[N], int First, const char* Slot)
+{
+    // Every slot gains 32 items after its starters: 8 per tier, in tier order.
+    assert(N-First == 32);
+    std::set<std::string> Names;
+    for (int I = 0; I < N; ++I)
+    {
+        const auto& Item = Items[I];
+        assert(Item.Name && std::strlen(Item.Name) > 0 && std::strlen(Item.Name) <= 24);
+        assert(Names.insert(Item.Name).second);
+        if (I >= First) assert(Item.Tier == (I-First)/8);
+    }
+    std::printf("%s: %d items\n", Slot, N);
+}
 
 int main()
 {
     constexpr int Allowed[5][2] = {{0,2},{1,3},{2,0},{3,4},{4,3}};
     constexpr float Ranges[] = {740,210,550,170,900};
     constexpr int Weapons = Training::WeaponCount;
-    static_assert(Weapons == 12 && Training::FirstLegendary == 5);
+    CheckCatalog(Training::Head,4,"Head");
+    CheckCatalog(Training::Cape,4,"Cloak");
+    CheckCatalog(Training::Torso,3,"Torso");
+    CheckCatalog(Training::Hands,3,"Hands");
+    CheckCatalog(Training::Feet,3,"Feet");
+    // Starters (index = kind), then the legendary swords, then 32 of each kind in tier order.
+    static_assert(Training::FirstLegendary == 5 && Training::LegendaryCount == 7 && Weapons == 12+5*32);
+    std::set<std::string> WeaponNames;
+    for (int Id=0; Id<Weapons; ++Id)
+    {
+        const auto& Item = Training::Weapon[Id];
+        assert(WeaponNames.insert(Item.Name).second);
+        if (Id < 5) assert(Item.Kind == Id && Item.Tier == Training::Common);
+        else if (Id < 12) assert(Training::IsLegendary(Id) && Item.Kind == Training::Longsword && Item.Tier == Training::Epic);
+        else assert(Item.Kind == (Id-12)/32 && Item.Tier == (Id-12)%32/8 && Item.Glow == 0 && !Training::IsLegendary(Id));
+    }
     auto Wields = [&](int Job, int Held) {
-        return Held == Allowed[Job][0] || Held == Allowed[Job][1] || (Job == 1 && Held >= 5 && Held < Weapons);
+        return Held >= 0 && Held < Weapons && (Training::Form(Held) == Allowed[Job][0] || Training::Form(Held) == Allowed[Job][1]);
     };
     for (int Job=0; Job<5; ++Job)
     {
@@ -35,10 +69,33 @@ int main()
             }
             assert(Held == Primary);
         }
-        assert(Seen == (Job == 1 ? 8 : 1));
-        if (Job != 1) assert(Training::NextWeapon(Job,Primary,1) == Alternate);
+        assert(Seen == (Job == 1 ? 72 : 65));
     }
-    assert(Training::NextWeapon(1,Training::Dirk,1) == 5 && Training::NextWeapon(1,Training::Longsword,-1) == 11);
+    // The extremes of every slot must still leave a playable hero.
+    for (int Job=0; Job<5; ++Job)
+    for (int Sign : {-1,1})
+    {
+        auto Best = [Sign](const auto& Items, auto Score)
+        {
+            int Pick = 0;
+            for (int I=0; I<int(std::size(Items)); ++I)
+                if (Sign*Score(Items[I]) > Sign*Score(Items[Pick])) Pick = I;
+            return Pick;
+        };
+        auto Haste = [](const auto& Item) { return Item.Haste; };
+        auto Speed = [](const auto& Item) { return Item.Speed; };
+        int Fastest = Training::ClassWeapons[Job][0];
+        for (int Id=0; Id<Weapons; ++Id)
+            if (Training::CanWield(Job,Id) && Sign*Training::Weapon[Id].Haste > Sign*Training::Weapon[Fastest].Haste) Fastest = Id;
+        Training::FLoadout Quick(Job,Best(Training::Head,Haste),Best(Training::Cape,Haste),Best(Training::Torso,Haste),
+                                 Best(Training::Hands,Haste),Best(Training::Feet,Haste),Fastest);
+        assert(Quick.Skill.Recovery > .1f && Quick.Skill.Recovery > Quick.Skill.Delay);
+        Training::FLoadout Light(Job,Best(Training::Head,Speed),Best(Training::Cape,Speed),Best(Training::Torso,Speed),
+                                 Best(Training::Hands,Speed),Best(Training::Feet,Speed),Job);
+        assert(Light.Speed > .4f && Light.Speed < 2.f);
+    }
+    assert(Training::NextWeapon(1,Training::Dirk,1) == 5 && Training::NextWeapon(1,11,1) == 44);
+    assert(Training::NextWeapon(1,Training::Longsword,-1) == 139 && Training::NextWeapon(0,Training::Staff,1) == Training::Scepter);
     int Count = 0;
     for (int Job=0; Job<5; ++Job)
     for (int Hood=0; Hood<4; ++Hood)
@@ -50,10 +107,10 @@ int main()
     {
         Training::FLoadout Gear(Job,Hood,Cape,Coat,Gloves,Boots,Weapon);
         const int Id = Wields(Job,Weapon) ? Weapon : Allowed[Job][0];
-        const int Form = Id >= 5 ? Training::Longsword : Id;
+        const int Form = Training::Form(Id);
         const bool Magic = Job == 0 || Job == 2;
         assert(Gear.Skill.Name == Training::Skills[Magic ? Job : Form].Name);
-        assert(Gear.Skill.Color == (Id >= 5 ? Training::Weapon[Id].Glow : Training::Skills[Job].Color));
+        assert(Gear.Skill.Color == (Training::IsLegendary(Id) ? Training::Weapon[Id].Glow : Training::Skills[Job].Color));
         assert(Gear.Skill.Reach == Ranges[Form]);
         Training::FLoadout Expected(Job,Hood,Cape,Coat,Gloves,Boots,Id);
         assert(Gear.Skill.Damage == Expected.Skill.Damage && Gear.Skill.Recovery == Expected.Skill.Recovery);
@@ -105,7 +162,7 @@ int main()
     static_assert(StatPoints(1) == 5 && StatPoints(2) == 10 && StatPoints(0) == 5);
     static_assert(DamageStat(Staff) == Intelligence && DamageStat(Scepter) == Intelligence);
     static_assert(DamageStat(Longsword) == Strength && DamageStat(Dirk) == Strength && DamageStat(Bow) == Agility);
-    for (int Id=FirstLegendary; Id<WeaponCount; ++Id)
+    for (int Id=FirstLegendary; Id<FirstLegendary+LegendaryCount; ++Id)
     {
         assert(DamageStat(Id) == Strength && Weapon[Id].Glow != 0);
         // Every legendary sword out-hits the longsword it fights as.

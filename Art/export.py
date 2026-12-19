@@ -3,6 +3,20 @@ import struct
 from pathlib import Path
 
 
+def save(obj, folder):
+    mesh = obj.data
+    colors = mesh.color_attributes['Pigment'].data
+    with (folder / (obj.name + '.vxm')).open('wb') as stream:
+        stream.write(b'VXM2')
+        mesh.calc_loop_triangles()
+        for face in mesh.loop_triangles:
+            rgb = colors[face.loops[0]].color
+            points = [mesh.vertices[v].co for v in face.vertices]
+            stream.write(struct.pack('<9f4B',
+                *(c for x, y, z in points for c in (y, x, z)),
+                *(round(c * 255) for c in rgb)))
+
+
 def wolf_motion(scene, folder):
     markers = sorted(scene.timeline_markers, key=lambda marker: marker.frame)
     assert [m.name for m in markers] == ['Idle', 'Run', 'Attack', 'Hit', 'Death']
@@ -44,17 +58,7 @@ def export(scene, folder):
     for obj in scene.objects:
         if obj.type != 'MESH' or obj.instance_type == 'VERTS' or obj.get('preview'):
             continue
-        mesh = obj.data
-        colors = mesh.color_attributes['Pigment'].data
-        with (folder / (obj.name + '.vxm')).open('wb') as stream:
-            stream.write(b'VXM2')
-            mesh.calc_loop_triangles()
-            for face in mesh.loop_triangles:
-                rgb = colors[face.loops[0]].color
-                points = [mesh.vertices[v].co for v in face.vertices]
-                stream.write(struct.pack('<9f4B',
-                    *(c for x, y, z in points for c in (y, x, z)),
-                    *(round(c * 255) for c in rgb)))
+        save(obj, folder)
     if scene.name == 'Wolves':
         wolf_motion(scene, folder)
         return

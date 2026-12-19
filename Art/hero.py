@@ -90,6 +90,8 @@ for style in range(4):
         loft([(165,5,6,0,16),(172,11,10,0,19),(180,6,7,0,20)],['dfc4a1',white])
     part('Hair'+str(style),show=style==0,tint=hair)
 
+exec((here / 'hair.py').read_text(), dict(globals()))
+
 for gear in range(3):
     if gear != 1:
         base,mid,edge = (pine,sage,fern) if gear==0 else (ink,'462e4b','834357')
@@ -254,6 +256,13 @@ for job in range(5):
              [gilt,hide,bark,honey,bark,honey,gilt],8)
         box(0,-7.7,28,2,.8,9,honey)
         part('Scabbard'+str(job),show=False)
+GEAR_SLOTS = ('head','cloak','torso','hands','feet','staff','longsword','scepter','dirk','bow')
+for slot in globals().get('GEAR_ONLY') or GEAR_SLOTS:
+    source = here / 'gear' / (slot + '.py')
+    if source.exists():
+        # A private namespace keeps each slot's palette and helpers from leaking into the next.
+        exec(compile(source.read_text(), str(source), 'exec'), dict(globals()))
+        assert not verts, f'{slot} left unexported geometry'
 for name in ['Thigh','Foot0','Boot0','Glove0','Sleeve0']:
     obj = bpy.data.objects[name].copy()
     scene.collection.objects.link(obj)

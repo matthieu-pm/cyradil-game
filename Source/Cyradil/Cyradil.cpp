@@ -95,12 +95,12 @@ void ACyradilController::SetupInputComponent()
 
 void ACyradilController::Forward(float Value)
 {
-    if (Hero && !Hero->bCreating && !Busy()) Hero->AddMovementInput(FVector::ForwardVector,Value);
+    if (Hero && !Hero->bCreating && !Busy() && Dying <= 0) Hero->AddMovementInput(FVector::ForwardVector,Value);
 }
 
 void ACyradilController::Right(float Value)
 {
-    if (Hero && !Hero->bCreating && !Busy()) Hero->AddMovementInput(FVector::RightVector,Value);
+    if (Hero && !Hero->bCreating && !Busy() && Dying <= 0) Hero->AddMovementInput(FVector::RightVector,Value);
 }
 
 void ACyradilController::Zoom(float Value)
@@ -129,7 +129,7 @@ int32 ACyradilController::ClosestTarget() const
 
 void ACyradilController::Attack()
 {
-    if (!Hero || Hero->bCreating || RoomIndex > 0 || Busy() || Target.Recovery>0) return;
+    if (!Hero || Hero->bCreating || RoomIndex > 0 || Busy() || Target.Recovery>0 || Dying>0) return;
     const auto Skill = Look->Gear().Skill;
     const FVector Position = Hero->GetActorLocation();
     if (RoomIndex == INDEX_NONE)
@@ -155,6 +155,19 @@ void ACyradilController::PlayerTick(float Delta)
 #if !UE_BUILD_SHIPPING
     if (Slot == TEXT("CyradilSmoke")) Smoke(Delta);
 #endif
+    if (Dying > 0 && (Dying -= Delta) <= 0)
+    {
+        Dying = 0;
+        Hero->Rise();
+        if (RoomIndex == INDEX_NONE)
+        {
+            Travel(0);
+            Health = Look->Effective().MaxHealth();
+            CombatNote = TEXT("Defeated    ·    HP restored");
+            NoteTime = 4;
+        }
+        else Revive();
+    }
     auto* Move = Hero->GetCharacterMovement();
     Move->MaxWalkSpeed = Look->Gear().Speed * (IsInputKeyDown(EKeys::LeftShift) ? 485 : 270) *
         (Look->Burdened() ? Loot::BurdenSpeed : 1.f);
@@ -188,8 +201,9 @@ void ACyradilController::PlayerTick(float Delta)
     const FVector Bullseye = AttackId == INDEX_NONE ? Post+FVector(-40,0,117) :
         Goblins[AttackId].Position()+FVector(0,0,76);
     const FVector AimPoint = WolfTarget ? WolfTarget->GetActorLocation() : Bullseye;
-    const bool Bow = Look->Held == Training::Bow;
-    const bool Magic = Look->Held == Training::Staff || Look->Held == Training::Scepter;
+    const auto Kind = Training::Form(Look->Held);
+    const bool Bow = Kind == Training::Bow;
+    const bool Magic = Kind == Training::Staff || Kind == Training::Scepter;
     const bool Flying = Phase >= 1.f;
     Arrow->SetVisibility(Bow && bCasting && Phase > .28f);
     Bolt->SetVisibility(Magic && bCasting);
@@ -267,17 +281,23 @@ void ACyradilController::TickPack(float Delta)
     for (auto& Wolf : Pack)
     {
         const int32 Damage = Wolf->Update(Delta,RoomIndex==INDEX_NONE ? Hero.Get() : nullptr);
-        if (Damage<=0) continue;
+        if (Damage<=0 || Dying>0) continue;
         Health = FMath::Max(0, Health-Damage);
         if (Health == 0)
         {
-            Travel(0);
-            Health = Look->Effective().MaxHealth();
-            CombatNote = TEXT("Defeated    ·    HP restored");
-            NoteTime = 4;
+            Collapse();
             return;
         }
+        Hero->Flinch();
     }
+}
+
+void ACyradilController::Collapse()
+{
+    Dying = 2;
+    Hero->GetCharacterMovement()->StopMovementImmediately();
+    Hero->ConsumeMovementInputVector();
+    Hero->Fall();
 }
 
 void ACyradilController::Revive()
@@ -299,6 +319,7 @@ void ACyradilController::Edit()
     Hero->bCreating = true;
     Hero->bOutside = false;
     Hero->bTalking = false;
+    Dying = 0;
     RoomIndex = 0;
     Speaker = INDEX_NONE;
     Hero->Dress(*Look);

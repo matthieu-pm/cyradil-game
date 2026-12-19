@@ -7,6 +7,7 @@
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ProceduralMeshComponent.h"
 
 void ACyradilController::Smoke(float Delta)
 {
@@ -29,7 +30,8 @@ void ACyradilController::Smoke(float Delta)
     {
         const int32 Id = SmokeStep/Training::AttackCount;
         const int32 Move = SmokeStep%Training::AttackCount;
-        if (Id == Training::WeaponCount)
+        // The starters and legendary swords; the rest share their forms and are covered by the wardrobe pass.
+        if (Id == Training::FirstLegendary+Training::LegendaryCount)
         {
             UE_LOG(LogTemp,Display,TEXT("CYRADIL ATTACKS PASS"));
             FPlatformMisc::RequestExit(false);
@@ -48,6 +50,8 @@ void ACyradilController::Smoke(float Delta)
                 Hero->Dress(*Look);
                 Hero->Distance = 690;
                 Hero->bCreating = false;
+                // Goblins stand closer than the dummy, so take them out of the way.
+                for (auto& Enemy : Goblins) Enemy.Fighter.Health = 0;
                 SetOverlay(Hud());
                 const bool Melee = Training::Form(Id) == Training::Longsword || Id == Training::Dirk;
                 Hero->SetActorLocation(Melee ? FVector(198,199,102) : FVector(241,62,102));
@@ -97,8 +101,10 @@ void ACyradilController::Smoke(float Delta)
         Look->Held = Training::Longsword;
         Look->Level = 1;
         Look->Xp = 40;
+        Look->Hair = UHeirSave::HairStyles.Num()-1;
         Look->Stats = {0,0,Training::StartingPoints,0,0,0};
         Look->Validate();
+        check(Look->Hair == UHeirSave::HairStyles.Num()-1);
         check(Look->Gear().Skill.Damage == (Training::FLoadout(4,Look->Hood,Look->Cloak,Look->Coat,Look->Gloves,Look->Boots,Training::Bow).Skill.Damage*115+50)/100);
         check(Look->Held == Training::Bow);
         Look->Race = 2;
@@ -175,16 +181,16 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 13:
         Key(EKeys::C,IE_Released);
-        for (int32 I = 0; I < Training::WeaponCount; ++I)
+        for (int32 I = 0; I < Training::FirstLegendary+Training::LegendaryCount; ++I)
         {
-            Look->Hood = I%4;
+            Look->Hood = I < UHeirSave::HairStyles.Num() ? Training::NoHead : I%3;
             Look->Cloak = I%4;
             Look->Held = I;
             Look->Coat = Look->Boots = Look->Gloves = I%3;
             Look->Body = I%2;
             Look->Job = Training::IsLegendary(I) ? Training::Warrior : I;
             Look->Race = I%5;
-            Look->Hair = I%4;
+            Look->Hair = I%UHeirSave::HairStyles.Num();
             Hero->Dress(*Look);
             check(Hero->IsWeaponStowed());
             TArray<FVector> Contacts;
@@ -207,6 +213,32 @@ void ACyradilController::Smoke(float Delta)
             checkf(Hero->IsWeaponStowed(),TEXT("Weapon %d failed to stow"),Look->Held);
             const auto* Model = CastChecked<USceneComponent>(Hero->GetDefaultSubobjectByName(TEXT("Model")));
             checkf(FMath::IsNearlyEqual(Model->GetComponentScale().Z, 1.0), TEXT("Unexpected height scale for race %d"), Look->Race);
+        }
+        {
+            // Wear every catalog piece once, through ownership, so empty or missing meshes fail here.
+            const auto Owned = Look->Items;
+            for (int32 I = 0; I < Training::WeaponCount; ++I)
+            {
+                Look->Job = Training::Form(I);
+                const int32 Pieces[Loot::SlotCount] = {I%Training::HeadCount,I%Training::CapeCount,I%Training::TorsoCount,
+                    I%Training::HandsCount,I%Training::FeetCount,I};
+                for (int32 Part = 0; Part < Loot::SlotCount; ++Part) Look->Outfit(Part,Pieces[Part]);
+                Look->Body = I%2;
+                Look->Hair = I%UHeirSave::HairStyles.Num();
+                check(Look->Held == I && Look->Hood == Pieces[Loot::Head] && Look->Coat == Pieces[Loot::Torso]);
+                Hero->Dress(*Look);
+                TArray<UProceduralMeshComponent*> Parts;
+                Hero->GetComponents(Parts);
+                for (const auto* Mesh : Parts)
+                    checkf(Mesh->GetNumSections() > 0,TEXT("Gear set %d has an empty mesh"),I);
+                Hero->DrawWeapon(I%Training::AttackCount);
+                for (int32 Frame = 0; Frame <= 32; ++Frame) Hero->Animate(1.f/60,Frame/16.f);
+                check(!Hero->WeaponPoint().ContainsNaN());
+                for (int32 Frame = 0; Frame < 120; ++Frame) Hero->Animate(1.f/60,2);
+                checkf(Hero->IsWeaponStowed(),TEXT("Weapon %d failed to stow"),I);
+            }
+            Look->Items = Owned;
+            Look->Refit();
         }
         check(Hero->bCreating && Target.Health == 100);
         // Continue as the archer the loop ended with before legendary swords joined it.
@@ -401,7 +433,7 @@ void ACyradilController::Smoke(float Delta)
 
 void ACyradilController::SmokeWolves(float Delta)
 {
-    SmokeTime += Delta;
+    SmokeTime = Dying > 0 ? 0 : SmokeTime+Delta;
     if (SmokeTime < (SmokeStep==0 ? 3.f : 1.f)) return;
     SmokeTime = 0;
     switch (SmokeStep++)
@@ -494,7 +526,10 @@ void ACyradilController::SmokeCombat(float Delta)
     auto& Thorn = Goblins[0];
     auto& Bog = Goblins[1];
     auto& Elite = Goblins[2];
-    SmokeTime += Delta;
+    if (Dying > 0 && Dying <= .8f && Dying+Delta > .8f)
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatFall.png"),true,false);
+    // Hold the script while the heir falls; steps resume a second after they wake.
+    SmokeTime = Dying > 0 ? 0 : SmokeTime+Delta;
     if (SmokeTime < (SmokeStep == 0 ? 2.f : 1.f)) return;
     SmokeTime = 0;
     switch (SmokeStep++)
