@@ -2,9 +2,9 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots you own. Equipment changes attack damage, recovery and movement speed.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed.
 
-Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. They all arrive as loot.
+Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. You can choose these in the creator or find them as loot.
 
 | Class | Default weapon | Alternate weapon |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Warriors can also wield the seven legendary swords below. Changing class keeps y
 
 Each basic attack randomly picks one of five motions for the equipped weapon: library sword cuts for the longsword, thrusts, hooks and slashes for the dirk, and throws, chops, thrusts and sweeps for the staff and scepter. The bow keeps its five hand-made draws. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. Everything else comes from loot. Guild management, quests, jobs and recruitment are future work.
+A new heir starts with the class's default weapon, Hunting leathers, Bracers and Trail boots, and no headgear or cloak. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
 
 ## Legendary swords
 
@@ -92,7 +92,7 @@ Gear drops are random pieces from any slot, including weapons for other classes.
 | Rare | Blue | 2 | 2–4 |
 | Epic | Purple | 3 | 3–6 |
 
-Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. The right column lists your pack, with **Equip**, **Drink** and **Drop** buttons. Dropping puts the item in a loot bag at your feet. Worn items can't be dropped. The **Equipment** tab of the creator cycles through owned gear only.
+Press **I** to open the inventory. The left column shows what you wear. Head and cloak can be removed. The right column lists your pack, with **Equip**, **Drink** and **Drop** buttons. Dropping puts the item in a loot bag at your feet. Worn items can't be dropped. Press **C** and open **Equipment** to browse the full armor catalog and every weapon your class can wield. Click an item name for the list, or use the arrows. The list includes individual copies of gear you own. Entering the hall keeps your final choices, including previously unowned pieces at their base tier. Browsing alone adds nothing to your pack.
 
 You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
 
@@ -248,6 +248,27 @@ Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). Th
 [Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
+
+### Ember
+
+Choose **Character → Appearance → Ember** with any class. Change headgear, cloak, torso, gloves, boots and weapon in **Equipment** or from your inventory. Ember keeps her face, hair, horns and tail. **Restore Ember outfit** removes headgear and restores her tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively. Custom characters display the equivalent standard pieces.
+
+Run `Tools/mac.sh play -EmberEquipment` to open the creator on Ember’s Equipment tab. Entering the hall saves the selected character and gear.
+
+[Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Cape on and off](Art/Ember/Cape.png) · [Cloaks in game](Art/Ember/CapesInGame.png) · [Blender model](Art/Ember/Ember.blend)
+
+Ember uses the supplied Meshy model with an 18-bone rig, 87,774 triangles and the original 4K base color texture. The creator displays the original pose with the full outfit and a resting pose with mixed gear. The Blender rig has separate material slots for the body, tunic, boots, cuffs and cape. The cape has its own mesh island. Only the torso and cape bones move it, so swapping cloaks leaves the hair and tail intact. The raised hand was fused to the coat, so a mirrored copy of the free sleeve and hand takes its place during play. The heir's motion clips and weapon targets drive the rig.
+
+The game loads the assets in `Content/Art/Ember`. After editing `Art/Ember/Ember.blend`, run these commands from the project root on Mac to update them.
+
+```sh
+blender -b -Y Art/Ember/Ember.blend --python-exit-code 1 -P Art/Ember/export_ember.py
+editor="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Ember/import_ember.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke -Ember -unattended
+```
+
+To rebuild the rig from the original unrigged Meshy file, run `blender -b -Y "$MESHY_BLEND" --python-exit-code 1 -P Art/Ember/create.py` before exporting. This replaces edits in `Ember.blend`. Append `-- --neutral` to write a gameplay pose to `.artifacts/meshy/Neutral.blend` instead.
 
 ### Character motion
 

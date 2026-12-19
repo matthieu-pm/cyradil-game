@@ -8,6 +8,7 @@
 #include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/PoseableMeshComponent.h"
 
 void ACyradilController::Smoke(float Delta)
 {
@@ -96,8 +97,11 @@ void ACyradilController::Smoke(float Delta)
     switch (SmokeStep++)
     {
     case 0:
+        Look->Appearance = FParse::Param(FCommandLine::Get(),TEXT("Ember")) ? 1 : 0;
         Look->HeirName = TEXT("Rowan");
         Look->Job = 4;
+        Look->StartKit();
+        if (Look->IsEmber()) Look->RestoreEmber();
         Look->Held = Training::Longsword;
         Look->Level = 1;
         Look->Xp = 40;
@@ -113,25 +117,121 @@ void ACyradilController::Smoke(float Delta)
         SetOverlay(Creator());
         break;
     case 1:
+        if (Look->IsEmber())
+        {
+            auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+            check(Skin && Skin->GetMaterial(0) && Skin->GetBoneIndex(TEXT("Head")) != INDEX_NONE);
+            check(Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero());
+            check(!Skin->GetBoneScaleByName(TEXT("Portrait"),EBoneSpaces::ComponentSpace).IsNearlyZero());
+        }
         FScreenshotRequest::RequestScreenshot(TEXT("Creator.png"),true,false);
+        if (Look->IsEmber()) SmokeStep = 100;
+        break;
+    case 100:
+        Hero->PreviewYaw = 180;
+        Tab = EquipmentTab;
+        SetOverlay(Creator());
+        break;
+    case 101:
+    case 103:
+    case 105:
+    {
+        auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+        check(Skin && Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(TEXT("EmberBody")),0));
+        check(Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(TEXT("EmberCape")),0) == Look->EmberPiece(Loot::Cloak));
+        const TCHAR* Shot = Look->EmberPiece(Loot::Cloak) ? TEXT("EmberCape.png") :
+            Look->Cloak == Training::NoCape ? TEXT("EmberBare.png") : TEXT("EmberMantle.png");
+        FScreenshotRequest::RequestScreenshot(Shot,true,false);
+        break;
+    }
+    case 102:
+        Look->CycleGear(Loot::Cloak,-1);
+        check(Look->Cloak == Training::NoCape);
+        Hero->Dress(*Look);
+        SetOverlay(Creator());
+        break;
+    case 104:
+        Look->CycleGear(Loot::Cloak,3);
+        check(Look->Cloak == 1);
+        Hero->Dress(*Look);
+        SetOverlay(Creator());
+        break;
+    case 106:
+        Look->RestoreEmber();
+        Hero->Dress(*Look);
+        SmokeStep = 2;
         break;
     case 2:
         checkf(Hero->IsWeaponStowed(),TEXT("Weapon drawn in creator"));
         Hero->PreviewYaw = 155;
+        if (Look->IsEmber())
+        {
+            const int32 Count = Look->Items.Num();
+            for (int32 Part = 0; Part < Loot::SlotCount; ++Part)
+            {
+                const auto Choices = Look->GearChoices(Part);
+                TSet<int32> Seen;
+                for (int32 I=0; I<Choices.Num(); ++I)
+                {
+                    Look->CycleGear(Part,1);
+                    const int32 Index = Look->Worn(Part);
+                    if (Index != INDEX_NONE) Seen.Add(Look->Items[Index].Base);
+                    check(Training::CanWield(Look->Job,Look->Held));
+                    check(Look->Items.Num() <= Count+1);
+                }
+                for (int32 Base = 0; Base < Loot::Bases[Part]; ++Base)
+                    if (Base != Loot::Nothing(Part) && (Part != Loot::Weapon || Loot::Usable(Look->Job,Base)))
+                        check(Seen.Contains(Base));
+            }
+            check(Look->Items.Num() == Count);
+            Look->ChangeClass(Training::Warrior);
+            check(Training::CanWield(Look->Job,Look->Held));
+            Look->ChangeClass(4);
+            check(Look->Held == Training::Bow && Look->Items.Num() == Count);
+            Look->RestoreEmber();
+            for (int32 Part = 0; Part < Loot::Weapon; ++Part)
+            {
+                const auto Choices = Look->GearChoices(Part);
+                Look->ChooseGear(Choices[Choices.Num()-5]);
+            }
+            Hero->PreviewYaw = 18;
+            Hero->Dress(*Look);
+        }
         Tab = EquipmentTab;
         SetOverlay(Creator());
         break;
     case 3:
+        if (Look->IsEmber())
+        {
+            auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+            check(Skin && Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(TEXT("EmberBody")),0));
+            for (const TCHAR* Name : {TEXT("EmberGloves"),TEXT("EmberCape"),TEXT("EmberBoots"),TEXT("EmberCoat")})
+                check(!Skin->IsMaterialSectionShown(Skin->GetMaterialIndex(Name),0));
+        }
         FScreenshotRequest::RequestScreenshot(TEXT("Equipment.png"),true,false);
         break;
     case 4:
+        if (Look->IsEmber())
+        {
+            Look->RestoreEmber();
+            Look->CycleGear(Loot::Feet,1);
+            Look->CycleGear(Loot::Feet,1);
+            Hero->Dress(*Look);
+        }
         EnterHall();
         break;
     case 5:
     {
         const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
-        checkf(Saved && Saved->Job == 4 && Saved->Race == 2 && Saved->HeirName == TEXT("Rowan") &&
+        checkf(Saved && Saved->Appearance == Look->Appearance && Saved->Job == 4 && Saved->Race == 2 && Saved->HeirName == TEXT("Rowan") &&
             Saved->Stats[Training::Agility] == Training::StartingPoints && Saved->Xp == 40,TEXT("Save failed"));
+        if (Look->IsEmber())
+        {
+            check(Saved->EmberPiece(Loot::Torso) && Saved->EmberPiece(Loot::Cloak));
+            check(Saved->Boots == 1 && !Saved->EmberPiece(Loot::Feet));
+            check(Saved->Items.Num() == Look->Items.Num() && Saved->Items.Num() == 8);
+            check(!Saved->Items.ContainsByPredicate([](const FHeirItem& Item) { return Item.bCatalogPreview; }));
+        }
         checkf(Health == Training::BaseHealth,TEXT("Health not restored"));
         checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
         FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
@@ -150,6 +250,12 @@ void ACyradilController::Smoke(float Delta)
         Key(EKeys::SpaceBar,IE_Released);
         checkf(Target.Health == 100-Look->Gear().Skill.Damage,TEXT("Attack failed"));
         checkf(!Hero->IsWeaponStowed(),TEXT("Attack failed to draw weapon"));
+        if (Look->IsEmber())
+        {
+            auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+            check(Skin && Skin->GetBoneScaleByName(TEXT("Portrait"),EBoneSpaces::ComponentSpace).IsNearlyZero());
+            check(!Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero());
+        }
         FScreenshotRequest::RequestScreenshot(TEXT("Attack.png"),true,false);
         Key(EKeys::LeftMouseButton,IE_Pressed);
         break;
@@ -215,6 +321,7 @@ void ACyradilController::Smoke(float Delta)
             checkf(FMath::IsNearlyEqual(Model->GetComponentScale().Z, 1.0), TEXT("Unexpected height scale for race %d"), Look->Race);
         }
         {
+            Look->Appearance = 0;
             // Wear every catalog piece once, through ownership, so empty or missing meshes fail here.
             const auto Owned = Look->Items;
             for (int32 I = 0; I < Training::WeaponCount; ++I)
@@ -227,6 +334,7 @@ void ACyradilController::Smoke(float Delta)
                 Look->Hair = I%UHeirSave::HairStyles.Num();
                 check(Look->Held == I && Look->Hood == Pieces[Loot::Head] && Look->Coat == Pieces[Loot::Torso]);
                 Hero->Dress(*Look);
+                check(!Hero->FindComponentByClass<UPoseableMeshComponent>());
                 TArray<UProceduralMeshComponent*> Parts;
                 Hero->GetComponents(Parts);
                 for (const auto* Mesh : Parts)
