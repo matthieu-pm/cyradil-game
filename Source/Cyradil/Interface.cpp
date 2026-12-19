@@ -17,6 +17,7 @@ const FLinearColor Brass(.89,.59,.22);
 const FLinearColor Parchment(.98,.89,.73);
 const FLinearColor Muted(.61,.65,.68);
 const FLinearColor Field(.05,.074,.092);
+const FLinearColor Tiers[] = {Parchment,FLinearColor(.42,.7,1),FLinearColor(.78,.52,1),FLinearColor(1,.5,.13)};
 const TArray<FString> Classes = {TEXT("Mage"),TEXT("Warrior"),TEXT("Priest"),TEXT("Assassin"),TEXT("Archer")};
 const TArray<FString> Races = {TEXT("Human"),TEXT("Elf"),TEXT("Dwarf"),TEXT("Demonic"),TEXT("Dark elf")};
 
@@ -66,10 +67,10 @@ TSharedRef<SWidget> ACyradilController::Creator()
         + SHorizontalBox::Slot().FillWidth(1)
         [Button(TEXT("Equipment"),[this] { bGear=true; SetOverlay(Creator()); }, bGear)]
     ];
-    auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values) {
+    auto Choice = [this,Rows](const FString& Label, int32* Index, TArray<FString> Values, TArray<int32> Tier = {}) {
         auto Cycle = [this,Index,Count=Values.Num()](int Direction) {
             if (Index == &Look->Held)
-                Look->Held = Training::OtherWeapon(Look->Job,Look->Held);
+                Look->Held = Training::CycleWeapon(Look->Job,Look->Held,Direction);
             else
                 *Index = (*Index+Direction+Count)%Count;
             if (Index == &Look->Job)
@@ -83,7 +84,8 @@ TSharedRef<SWidget> ACyradilController::Creator()
             + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("‹"),[Cycle]{ Cycle(-1); }) ]
             + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).HAlign(HAlign_Center)
             [
-                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)).ColorAndOpacity(Parchment)
+                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",12))
+                .ColorAndOpacity_Lambda([Tier,Index]{ return FSlateColor(Tier.IsValidIndex(*Index) ? Tiers[Tier[*Index]] : Parchment); })
                 .Text_Lambda([Values,Index]{ return FText::FromString(Values[*Index]); })
             ]
             + SHorizontalBox::Slot().AutoWidth()[ Button(TEXT("›"),[Cycle]{ Cycle(1); }) ]
@@ -114,8 +116,13 @@ TSharedRef<SWidget> ACyradilController::Creator()
     {
         auto Items = [&Choice](const TCHAR* Label, int32* Index, const auto& Options) {
             TArray<FString> Names;
-            for (const auto& Item : Options) Names.Add(UTF8_TO_TCHAR(Item.Name));
-            Choice(Label,Index,Names);
+            TArray<int32> Tier;
+            for (const auto& Item : Options)
+            {
+                Names.Add(UTF8_TO_TCHAR(Item.Name));
+                Tier.Add(Item.Tier);
+            }
+            Choice(Label,Index,Names,Tier);
         };
         Items(TEXT("Head"),&Look->Hood,Training::Head);
         Items(TEXT("Cloak"),&Look->Cloak,Training::Cape);

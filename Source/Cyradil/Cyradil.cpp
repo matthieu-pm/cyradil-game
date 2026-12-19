@@ -115,7 +115,7 @@ void ACyradilController::PlayerTick(float Delta)
     const auto Skill = Look->Gear().Skill;
     Target.Tick(Skill,Delta);
     const bool bCasting = Target.Impact > 0;
-    const float Phase = Target.MotionPhase(Skill,Look->Held);
+    const float Phase = Target.MotionPhase(Skill,Training::KindOf(Look->Held));
     Hero->Animate(Delta,Phase);
     if (Hero->bCreating) return;
     if (RoomIndex == INDEX_NONE) TickVillage(Delta);
@@ -123,8 +123,9 @@ void ACyradilController::PlayerTick(float Delta)
     const bool bHit = Target.Flash > 0;
     Dummy->SetRelativeRotation(FRotator(bHit ? -9*Target.Flash/.22f : 0,0,0));
     Dummy->SetRelativeScale3D(FVector(1,1,Target.Reset>0 ? .32 : 1));
-    const bool Bow = Look->Held == Training::Bow;
-    const bool Magic = Look->Held == Training::Staff || Look->Held == Training::Scepter;
+    const auto Kind = Training::KindOf(Look->Held);
+    const bool Bow = Kind == Training::Bow;
+    const bool Magic = Kind == Training::Staff || Kind == Training::Scepter;
     const bool Flying = Phase >= 1.f;
     Arrow->SetVisibility(Bow && bCasting && Phase > .28f);
     Bolt->SetVisibility(Magic && bCasting);

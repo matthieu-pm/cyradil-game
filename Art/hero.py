@@ -254,6 +254,13 @@ for job in range(5):
              [gilt,hide,bark,honey,bark,honey,gilt],8)
         box(0,-7.7,28,2,.8,9,honey)
         part('Scabbard'+str(job),show=False)
+GEAR_SLOTS = ('head','cloak','torso','hands','feet','staff','longsword','scepter','dirk','bow')
+for slot in globals().get('GEAR_ONLY') or GEAR_SLOTS:
+    source = here / 'gear' / (slot + '.py')
+    if source.exists():
+        # A private namespace keeps each slot's palette and helpers from leaking into the next.
+        exec(compile(source.read_text(), str(source), 'exec'), dict(globals()))
+        assert not verts, f'{slot} left unexported geometry'
 for name in ['Thigh','Foot0','Boot0','Glove0','Sleeve0']:
     obj = bpy.data.objects[name].copy()
     scene.collection.objects.link(obj)

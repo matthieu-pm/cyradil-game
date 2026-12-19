@@ -116,7 +116,8 @@ void ACyradilController::BuildVillage()
         Clothes->Body = I == 2 ? 0 : 1;
         Clothes->Color = I == 0 ? 3 : I == 1 ? 1 : 4;
         Clothes->Hair = I == 0 ? 2 : I == 1 ? 3 : 0;
-        Clothes->Hood = Clothes->Cloak = 3;
+        Clothes->Hood = Training::NoHead;
+        Clothes->Cloak = Training::NoCape;
         Clothes->Coat = I;
         Clothes->Tone = I == 2 ? 1 : 2;
         Local->Dress(*Clothes);

@@ -4,6 +4,8 @@ An angled top-down fantasy RPG about inheriting a guild hall from a grandfather 
 
 The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Pick a body, race, class, hair style, hair color and skin tone. Every class can wear any headgear, cloak, torso piece, gloves and boots. Equipment changes attack damage, recovery and movement speed.
 
+Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. New gear comes in four tiers, eight items each: common, rare, epic and legendary. The Equipment tab colors item names by tier: parchment, blue, violet and orange.
+
 | Class | Default weapon | Alternate weapon |
 | --- | --- | --- |
 | Mage | Ash staff | Sun scepter |
@@ -12,7 +14,7 @@ The first scene lets you create an heir and practice attacks inside the abandone
 | Assassin | Dirk | Yew bow |
 | Archer | Yew bow | Dirk |
 
-Changing class keeps your equipped weapon when the new class can use it. Otherwise the game selects the default shown above. The same rule applies to older saves.
+The weapon arrows step through every staff, sword, scepter, dirk or bow your class can use, starting with the default kind. Changing class keeps your equipped weapon when the new class can use its kind. Otherwise the game selects the default shown above. The same rule applies to older saves.
 
 Each basic attack randomly picks one of five motions for the equipped weapon. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
@@ -73,6 +75,18 @@ Save edits and export with `blender -b Art/Cyradil.blend --python-exit-code 1 -P
 Running `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- --preview` **replaces the Blender file** from the original generation scripts, exports the geometry, and renders the [room](Art/Hall.png) and [character](Art/Hero.png).
 
 To render the three-view sheet from the saved model, run `blender -b Art/Cyradil.blend --python-exit-code 1 -P Art/turnaround.py`.
+
+### Gear
+
+Each slot's extra gear lives in its own script under [Art/gear](Art/gear): `head`, `cloak`, `torso`, `hands`, `feet`, `staff`, `longsword`, `scepter`, `dirk` and `bow`. `hero.py` runs every script, so `create.py` builds them with the rest of the hero. Stats and names live in matching `Source/Cyradil/Gear/*.inl` files, one line per item in mesh order. An item's position in its list is also its mesh number, so add new items at the end only.
+
+To rebuild a single slot, export its meshes and render its contact sheet, run:
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Art/gear/sheet.py -- head
+```
+
+The sheet is saved as `Art/gear/head.png`, one tier per row. Add `--focus 12` to render item 12 from three angles into `/tmp/cyradil-gear` without exporting. For torso pieces, add `--body 1` to preview the female body.
 
 ## Development
 

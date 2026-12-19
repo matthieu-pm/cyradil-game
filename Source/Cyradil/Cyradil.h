@@ -86,6 +86,7 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> CapeTrain;
     FTransform StowedPose;
     int32 WeaponId = 0;
+    int32 WeaponKind = 0;
     float DrawAmount = 0;
     float DrawRemaining = 0;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Strings;

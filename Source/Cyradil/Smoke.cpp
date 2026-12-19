@@ -6,6 +6,7 @@
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ProceduralMeshComponent.h"
 
 void ACyradilController::Smoke(float Delta)
 {
@@ -183,6 +184,29 @@ void ACyradilController::Smoke(float Delta)
             checkf(Hero->IsWeaponStowed(),TEXT("Weapon %d failed to stow"),Look->Held);
             const auto* Model = CastChecked<USceneComponent>(Hero->GetDefaultSubobjectByName(TEXT("Model")));
             checkf(FMath::IsNearlyEqual(Model->GetComponentScale().Z, 1.0), TEXT("Unexpected height scale for race %d"), I);
+        }
+        for (int32 I = 0; I < Training::WeaponCount; ++I)
+        {
+            Look->Held = I;
+            Look->Job = Training::KindOf(I);
+            Look->Hood = I%Training::HeadCount;
+            Look->Cloak = I%Training::CapeCount;
+            Look->Coat = I%Training::TorsoCount;
+            Look->Gloves = I%Training::HandsCount;
+            Look->Boots = I%Training::FeetCount;
+            Look->Body = I%2;
+            Look->Validate();
+            check(Look->Held == I);
+            Hero->Dress(*Look);
+            TArray<UProceduralMeshComponent*> Parts;
+            Hero->GetComponents(Parts);
+            for (const auto* Part : Parts)
+                checkf(Part->GetNumSections() > 0,TEXT("Gear set %d has an empty mesh"),I);
+            Hero->DrawWeapon(I%Training::AttackCount);
+            for (int32 Frame = 0; Frame <= 32; ++Frame) Hero->Animate(1.f/60,Frame/16.f);
+            check(!Hero->WeaponPoint().ContainsNaN());
+            for (int32 Frame = 0; Frame < 120; ++Frame) Hero->Animate(1.f/60,2);
+            checkf(Hero->IsWeaponStowed(),TEXT("Weapon %d failed to stow"),I);
         }
         check(Hero->bCreating && Target.Health == 100);
         Look->Race = 1;
