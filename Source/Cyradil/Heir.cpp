@@ -22,8 +22,20 @@ void UHeirSave::Validate()
     Coat = FMath::Clamp(Coat,0,2);
     Gloves = FMath::Clamp(Gloves,0,2);
     Boots = FMath::Clamp(Boots,0,2);
-    Held = Training::Equip(Job,Held);
     Tone = FMath::Clamp(Tone,0,4);
+    if (Version < 1)
+    {
+        const int32 Old[Loot::SlotCount] = {Hood,Cloak,Coat,Gloves,Boots,Training::Equip(Job,Held)};
+        Items.Reset();
+        for (int32 Slot = 0; Slot < Loot::SlotCount; ++Slot)
+            if (Old[Slot] != Loot::Nothing(Slot))
+                Items.Add_GetRef(FHeirItem::From(Loot::FItem::Make(Slot,Old[Slot]))).bWorn = true;
+        Version = 1;
+    }
+    Gold = FMath::Max(Gold,0);
+    for (auto& Item : Items) Item.Bonus.SetNumZeroed(Training::StatCount);
+    Items.RemoveAll([](const FHeirItem& Item) { return !Item.Rule().Valid(); });
+    Refit();
     Level = FMath::Clamp(Level,1,Training::MaxLevel);
     Xp = FMath::Clamp(Xp,0,FMath::Max(0,Training::XpToNext(Level)-1));
     auto Fitted = Attributes();

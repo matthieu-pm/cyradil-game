@@ -89,6 +89,8 @@ void ACyradilController::HitGoblin(int32 Id, const Training::FSkill& Skill)
     const int32 Reward = Enemy.Fighter.Hit(Skill.Damage);
     if (!Reward) return;
     Enemy.Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    DropLoot(Enemy.Fighter.Kind == Goblin::EKind::Knuckle ? Loot::ESource::EliteGoblin : Loot::ESource::Goblin,
+        Enemy.Fighter.Attributes.Level,Enemy.Position());
     const int32 Previous = Look->Level;
     Training::GainXp(Look->Level,Look->Xp,Reward);
     Notice = Enemy.Name + TEXT(" defeated");

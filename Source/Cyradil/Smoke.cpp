@@ -20,6 +20,11 @@ void ACyradilController::Smoke(float Delta)
         SmokeWolves(Delta);
         return;
     }
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilLoot")))
+    {
+        SmokeLoot(Delta);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilAttacks")))
     {
         const int32 Id = SmokeStep/Training::AttackCount;
@@ -495,12 +500,14 @@ void ACyradilController::SmokeCombat(float Delta)
     switch (SmokeStep++)
     {
     case 0:
-        Look->Job = Look->Held = Training::Bow;
+        Look->Job = Training::Bow;
         Look->Level = 1;
         Look->Xp = 85;
         Look->Stats = {2,0,0,0,0,0};
-        Look->Hood = Look->Coat = Look->Cloak = Look->Boots = Look->Gloves = 0;
+        for (int32 Part = 0; Part < Loot::SlotCount; ++Part)
+            Look->Outfit(Part,Part == Loot::Weapon ? Training::Bow : 0);
         Look->Validate();
+        check(Look->Hood == 0 && Look->Cloak == 0 && Look->Held == Training::Bow);
         Hero->Dress(*Look);
         EnterHall();
         Hero->Distance = 1350;
@@ -569,7 +576,9 @@ void ACyradilController::SmokeCombat(float Delta)
         FScreenshotRequest::RequestScreenshot(TEXT("CombatRevive.png"),true,false);
         break;
     case 12:
-        Look->Held = Look->Job = Training::Longsword;
+        Look->Job = Training::Longsword;
+        Look->Outfit(Loot::Weapon,Training::Longsword);
+        check(Look->Held == Training::Longsword);
         Hero->Dress(*Look);
         Elite.Fighter = Goblin::FFighter(Goblin::EKind::Knuckle,4);
         Hero->SetActorLocation(Elite.Home+FVector(-125,0,103));
@@ -597,6 +606,130 @@ void ACyradilController::SmokeCombat(float Delta)
         UE_LOG(LogTemp,Display,TEXT("CYRADIL GOBLIN COMBAT PASS"));
         FPlatformMisc::RequestExit(false);
         break;
+    }
+}
+void ACyradilController::SmokeLoot(float Delta)
+{
+    auto& Thorn = Goblins[0];
+    SmokeTime += Delta;
+    if (SmokeTime < (SmokeStep == 0 ? 2.f : 1.f)) return;
+    SmokeTime = 0;
+    const auto Index = [this](int32 Kind, int32 Type) {
+        return Look->Items.IndexOfByPredicate([Kind,Type](const FHeirItem& Item) { return Item.Kind == Kind && Item.Type == Type; });
+    };
+    switch (SmokeStep++)
+    {
+    case 0:
+    {
+        auto* Old = NewObject<UHeirSave>(this);
+        Old->Job = 1;
+        Old->Held = Training::Dirk;
+        Old->Hood = 1;
+        Old->Cloak = 3;
+        Old->Coat = 2;
+        Old->Validate();
+        check(Old->Version == 1 && Old->Items.Num() == 5 && Old->Held == Training::Dirk && Old->Hood == 1 && Old->Cloak == 3);
+        check(Old->Coat == 2 && Old->Worn(Loot::Cloak) == INDEX_NONE && Old->Items[Old->Worn(Loot::Torso)].Base == 2);
+
+        Look = NewObject<UHeirSave>(this);
+        Look->Job = 4;
+        Look->StartKit();
+        Look->Validate();
+        check(Look->Items.Num() == 4 && Look->Hood == 3 && Look->Cloak == 3 && Look->Held == Training::Bow && Look->Gold == 0);
+        Look->Job = 1;
+        Look->Refit();
+        check(Look->Held == Training::Longsword && Look->Items.Num() == 5 && Look->Worn(Loot::Weapon) == 4);
+        Look->Job = 4;
+        Look->Refit();
+        check(Look->Held == Training::Bow);
+        Hero->Dress(*Look);
+        EnterHall();
+        Thorn.Fighter = Goblin::FFighter(Goblin::EKind::Thorn,1);
+        Hero->SetActorLocation(Thorn.Home+FVector(-145,95,103));
+        Attack();
+        break;
+    }
+    case 1:
+    {
+        check(!Thorn.Fighter.Health && Bags.Num() == 1);
+        auto& Bag = Bags[0];
+        check(Bag.Gold > 0 && Bag.Items[0].Kind == Loot::Material && Bag.Items[0].Type == Loot::GoblinTooth);
+        auto Plate = Loot::FItem::Make(Loot::Torso,2,Loot::Rare);
+        Plate.Bonus[Training::Strength] = 3;
+        Plate.Bonus[Training::Vitality] = 2;
+        Bag.Items.Add(FHeirItem::From(Plate));
+        Bag.Items.Add(FHeirItem::From(Loot::FItem::Stack(Loot::Potion,Loot::Minor,2)));
+        LightBag(Bag);
+        Hero->SetActorLocation(Bag.Position+FVector(0,-130,103));
+        Hero->Distance = 690;
+        break;
+    }
+    case 2:
+        check(Prompt() == TEXT("E   Open loot bag"));
+        break;
+    case 3:
+        FScreenshotRequest::RequestScreenshot(TEXT("LootDrop.png"),true,false);
+        break;
+    case 4:
+        Use();
+        check(OpenBag == 0 && Busy() && Look->Gold > 0 && !Bags[0].Gold);
+        break;
+    case 5:
+        FScreenshotRequest::RequestScreenshot(TEXT("LootBag.png"),true,false);
+        break;
+    case 6:
+    {
+        Use();
+        check(Bags.IsEmpty() && OpenBag == INDEX_NONE && !Busy());
+        check(Index(Loot::Material,Loot::GoblinTooth) != INDEX_NONE && Look->Count(Loot::Potion,Loot::Minor) >= 2);
+        const int32 Plate = Look->Items.IndexOfByPredicate([](const FHeirItem& Item) { return Item.Rarity == Loot::Rare; });
+        check(Plate != INDEX_NONE);
+        ToggleInventory();
+        check(bInventory);
+        EquipItem(Plate);
+        check(Look->Coat == 2 && Look->Effective().Value[Training::Strength] == 3 && Look->Effective().MaxHealth() == 110);
+        check(Look->Capacity() == 530 && !Look->Burdened());
+        break;
+    }
+    case 7:
+        FScreenshotRequest::RequestScreenshot(TEXT("Inventory.png"),true,false);
+        Look->Add(FHeirItem::From(Loot::FItem::Stack(Loot::Material,Loot::AlphaPelt,12)));
+        check(Look->Burdened());
+        ShowPanel(Inventory());
+        break;
+    case 8:
+    {
+        const auto* Move = Hero->GetCharacterMovement();
+        check(FMath::IsNearlyEqual(Move->MaxWalkSpeed,Look->Gear().Speed*270*Loot::BurdenSpeed,.1f));
+        FScreenshotRequest::RequestScreenshot(TEXT("Burdened.png"),true,false);
+        break;
+    }
+    case 9:
+        DropItem(Index(Loot::Material,Loot::AlphaPelt));
+        check(!Look->Burdened() && Bags.Num() == 1 && Bags[0].Items[0].Count == 12);
+        check(Look->Remove(Look->Worn(Loot::Torso)).Count == 0);
+        break;
+    case 10:
+        check(FMath::IsNearlyEqual(Hero->GetCharacterMovement()->MaxWalkSpeed,Look->Gear().Speed*270,.1f));
+        Back();
+        check(!Busy());
+        Look->Items.RemoveAll([](const FHeirItem& Item) { return Item.Kind == Loot::Potion && Item.Type == Loot::Greater; });
+        Health = 40;
+        QuickDrink();
+        check(Health == 73 && PotionTime > 0 && Look->Count(Loot::Potion,Loot::Minor) >= 1);
+        QuickDrink();
+        check(Health == 73);
+        break;
+    case 11:
+    {
+        const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Saved && Saved->Gold == Look->Gold && Saved->Items.Num() == Look->Items.Num() && Saved->Coat == 2);
+        check(Saved->Items[Saved->Worn(Loot::Torso)].Bonus[Training::Strength] == 3);
+        UGameplayStatics::DeleteGameInSlot(Slot,0);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL LOOT PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
+    }
     }
 }
 #endif
