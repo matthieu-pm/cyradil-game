@@ -10,6 +10,7 @@
 #include "GoblinCombat.h"
 #include "GoblinModel.h"
 #include "Loot.h"
+#include "Briarwell.h"
 #include "Cyradil.generated.h"
 
 class AWildWolf;
@@ -55,12 +56,36 @@ struct FGearChoice
 
 FLinearColor RarityColor(int32 Rarity);
 
+USTRUCT()
+struct FBriarwellSave
+{
+    GENERATED_BODY()
+
+    Briar::FState State;
+    bool operator==(const FBriarwellSave&) const = default;
+    bool Serialize(FArchive& Ar)
+    {
+        auto& G=State;
+        for (auto& Site : G.Site) Ar << Site.Kind << Site.Level << Site.Style << Site.Work;
+        for (auto& Member : G.People) Ar << Member.Home << Member.Job;
+        for (auto& Value : G.Stock) Ar << Value;
+        Ar << G.Size << G.Reputation << G.Time << G.Kills << G.Orders << G.Funded;
+        return true;
+    }
+};
+
+template<> struct TStructOpsTypeTraits<FBriarwellSave> : public TStructOpsTypeTraitsBase2<FBriarwellSave>
+{
+    enum { WithSerializer=true, WithIdenticalViaEquality=true };
+};
+
 UCLASS()
 class UHeirSave : public USaveGame
 {
     GENERATED_BODY()
 
 public:
+    UPROPERTY() FBriarwellSave Village;
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Appearance = 0;
     UPROPERTY() bool bTriedEmber = false;
@@ -321,7 +346,7 @@ private:
     float PotionTime = 0;
     bool Busy() const
     {
-        return Speaker != INDEX_NONE || bInventory || bSpellbook || bWorldMap || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
+        return bPlanning || Speaker != INDEX_NONE || bInventory || bSpellbook || bWorldMap || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
     }
     void DropLoot(Loot::ESource Source, int32 Level, FVector Where);
     int32 PlaceBag(FVector Where);
@@ -437,6 +462,37 @@ private:
     static const FVector Square;
     static FVector Inside(int32 Id);
     TArray<FBox> Plots;
+    UPROPERTY() TObjectPtr<USceneComponent> VillageRoot;
+    UPROPERTY() TArray<TObjectPtr<AHeir>> Walkers;
+    TArray<int32> WalkerIds;
+    TMap<int32,USceneComponent*> Facades;
+    USceneComponent* Suite = nullptr;
+    USceneComponent* HallDetails = nullptr;
+    int32 SuiteSite = -1;
+    float VillageClock = 0;
+    bool bPlanning = false;
+    int32 LedgerTab = 0, Selection = 0, BlueprintKind = 1, Design = 0, Worker = 0, Moving = -1;
+    bool bRemoving = false;
+    FString Report;
+    FString SiteName(int32 Id) const;
+    FString WorkerName(int32 Id) const;
+    FVector Front(int32 Id) const;
+    void ReadSites();
+    void UpdateSite(int32 Id);
+    void UpdateHall();
+    void Furnish(int32 Id);
+    void TickSettlement(float Delta);
+    void WalkVillage(float Delta);
+    void OpenLedger();
+    void Ledger();
+    void Record(bool Success);
+    bool AtTable() const;
+    bool InAnnex() const;
+    int32 AnnexSite() const;
+    void VisitAnnex(int32 Id);
+    void UseService();
+    void SmokeBriarwell(float Delta);
+
     int32 CurrentPlot() const;
     int32 RoomIndex = 0;
     int32 Speaker = INDEX_NONE;

@@ -386,6 +386,7 @@ void ACyradilController::Changed()
 
 void ACyradilController::DropLoot(Loot::ESource Source, int32 Level, FVector Where)
 {
+    if (!Town) ++Look->Village.State.Kills;
     Where += (Hero->GetActorLocation()-Where).GetSafeNormal2D()*55;
     Loot::FRandom Random(FMath::Rand32());
     const auto Drop = Loot::Roll(Source,Level,Look->Effective().Value[Training::Luck],Random);
@@ -587,7 +588,7 @@ void ACyradilController::QuickDrink()
 void ACyradilController::ToggleInventory()
 {
     if (!Hero || Hero->bCreating || Speaker != INDEX_NONE) return;
-    if (bInventory || bSpellbook || bWorldMap)
+    if (bPlanning || bInventory || bSpellbook || bWorldMap)
     {
         ClosePanels();
         return;
@@ -610,7 +611,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
         + SOverlay::Slot()
         [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(0,0,0,(bInventory || bSpellbook || bWorldMap) ? .65f : 0))
+            .BorderBackgroundColor(FLinearColor(0,0,0,(bPlanning || bInventory || bSpellbook || bWorldMap) ? .65f : 0))
         ]
         + SOverlay::Slot()[Panel]);
     bShowMouseCursor = true;
@@ -620,6 +621,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
 void ACyradilController::ClosePanels()
 {
     if (!Busy() || Speaker != INDEX_NONE) return;
+    bPlanning = false;
     bWorldMap = false;
     bSpellbook = false;
     bInventory = bBoard = false;

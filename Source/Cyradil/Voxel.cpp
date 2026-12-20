@@ -3,7 +3,8 @@
 #include "Engine/StaticMesh.h"
 #include "MeshDescriptionBuilder.h"
 #include "StaticMeshAttributes.h"
-#include "ProceduralMeshComponent.h"
+#include "WalkableVoxel.h"
+#include "Hash/xxhash.h"
 #include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
@@ -45,17 +46,19 @@ T* Attach(USceneComponent* Parent, FVector Offset)
 UProceduralMeshComponent* Voxel::Add(USceneComponent* Parent, const FString& Name,
     FVector Offset, FColor Tint, bool bWalkable)
 {
-    auto* Part = NewObject<UProceduralMeshComponent>(Parent->GetOwner());
+    const auto Data = LoadFaces(Name);
+    auto* Terrain = bWalkable ? NewObject<UWalkableVoxel>(Parent->GetOwner()) : nullptr;
+    auto* Part = Terrain ? Terrain : NewObject<UProceduralMeshComponent>(Parent->GetOwner());
     Part->SetupAttachment(Parent);
     Part->SetRelativeLocation(Offset);
-    if (bWalkable)
+    if (Terrain)
     {
+        Terrain->GeometryId=LexToString(FXxHash64::HashBuffer(Data.GetData(),Data.Num()).Hash);
         Part->bUseComplexAsSimpleCollision = true;
         Part->SetCollisionProfileName(TEXT("BlockAll"));
     }
     else Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Part->RegisterComponent();
-    const auto Data = LoadFaces(Name);
     if (Data.IsEmpty()) return Part;
     TArray<FVector> Vertices, Normals;
     TArray<int32> Indices;
