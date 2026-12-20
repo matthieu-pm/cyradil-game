@@ -1580,34 +1580,34 @@ void ACyradilController::SmokeBriarwell(float Delta)
         Travel(0);
         Look->Gold=6000;
         G.Stock[Lumber]=1500;
-        G.Stock[Mine]=900;
+        G.Stock[Briar::Mine]=900;
         for (int Level=1; Level<=3; ++Level)
         {
             for (int I=0; I<Sites; ++I)
             {
-                if (I==Guild || G.Site[I].Level>=Level) continue;
+                if (I==Briar::Guild || G.Site[I].Level>=Level) continue;
                 const int Kind=I>=Parcels ? G.Site[I].Kind : I>=16 || I==0 ? House : I+1;
                 check(G.Start(I,Kind,I%8,Look->Gold));
             }
             TickSettlement(30);
         }
         Travel(INDEX_NONE);
-        Hero->SetActorLocation(Square+Front(Guild)+FVector(-130,0,103));
+        Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(-130,0,103));
         Hero->Distance=3100;
         break;
     }
     case 13:
     {
         const int Next=G.Rank()+1;
-        check(G.Start(Guild,Hall,0,Look->Gold));
-        if (Next==5) Hero->SetActorLocation(Square+Front(Guild)+FVector(658,1230,103));
+        check(G.Start(Briar::Guild,Hall,0,Look->Gold));
+        if (Next==5) Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(658,1230,103));
         TickSettlement(53);
         check(NearbyDoor()==0);
         check(G.Rank()==Next);
         for (int Side : {-1,1})
         {
             FHitResult Hit;
-            const auto Ground=Square+Front(Guild)+FVector(658,Side*1230.,0);
+            const auto Ground=Square+Front(Briar::Guild)+FVector(658,Side*1230.,0);
             const bool Found=GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,900),Ground+FVector(0,0,100),ECC_Visibility);
             check(Found==(Next>=5));
             if (Found) check(FMath::IsNearlyEqual(Hit.Location.Z-Ground.Z,Next>=7 ? 736. : 420.,1.));
@@ -1647,17 +1647,17 @@ void ACyradilController::SmokeBriarwell(float Delta)
             Use();
             check(RoomIndex==-1);
         }
-        Hero->SetActorLocation(Square+Front(Guild)+FVector(-160,0,103));
+        Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(-160,0,103));
         check(NearbyDoor()==0);
-        Hero->SetActorLocation(Square+Front(Guild)+FVector(1160,1230,103));
+        Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(1160,1230,103));
         break;
     case 18:
-        check(!Facades.FindChecked(Guild)->IsVisible());
+        check(!Facades.FindChecked(Briar::Guild)->IsVisible());
         break;
     case 19:
         Travel(0);
         Hero->SetActorLocation({-633,0,103});
-        check(AnnexSite()==Guild);
+        check(AnnexSite()==Briar::Guild);
         Use();
         check(InAnnex());
         break;
