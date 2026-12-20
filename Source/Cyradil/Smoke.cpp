@@ -448,7 +448,7 @@ void ACyradilController::Smoke(float Delta)
     auto CheckAppearance = [this] {
         auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
         check(Skin);
-        const bool Single = Look->IsEmber() && Look->EmberCostume != 0;
+        const bool Single = !Look->HasBodyVariants() && Look->OutfitModel()!=Look->AppearanceName();
         for (const TCHAR* Part : {TEXT("Body"),TEXT("Coat"),TEXT("Gloves"),TEXT("Boots"),TEXT("Cape")})
         {
             const int32 SlotIndex = Skin->GetMaterialIndex(FName(*(Look->OutfitModel()+Part)));
@@ -521,7 +521,7 @@ void ACyradilController::Smoke(float Delta)
                 }
             }
         }
-        Look->EmberCostume = 0;
+        Look->EmberCostume = Look->AshCostume = 0;
         Look->Appearance = FParse::Param(FCommandLine::Get(),TEXT("Elf")) ? 4 :
             FParse::Param(FCommandLine::Get(),TEXT("Human")) ? 3 :
             FParse::Param(FCommandLine::Get(),TEXT("Ash")) ? 2 :
@@ -1487,33 +1487,41 @@ void ACyradilController::SmokeCostumes(float Delta)
         checkf(Button,TEXT("Missing control %s"),Name);
         Button->SimulateClick();
     };
-    const int32 Index = SmokeStep / 6;
+    const int32 Number = SmokeStep / 6;
     const int32 Phase = SmokeStep++ % 6;
-    if (Index == UHeirSave::EmberCostumes.Num())
+    const bool Ash = Number >= UHeirSave::EmberCostumes.Num();
+    const int32 Index = Ash ? Number - UHeirSave::EmberCostumes.Num() : Number;
+    if (Ash && Index == UHeirSave::AshCostumes.Num())
     {
         Click(TEXT("NextCostume"));
-        check(Look->EmberCostume == 0);
+        check(Look->OutfitModel() == TEXT("AshBasic"));
         Click(TEXT("PreviousCostume"));
-        check(Look->EmberCostume == Index-1);
-        Click(TEXT("Ash"));
+        check(Look->AshCostume == Index-1);
+        Click(TEXT("Human"));
         check(!FindControl(Overlay.ToSharedRef(),TEXT("NextCostume")));
         Click(TEXT("Ember"));
-        check(Look->EmberCostume == Index-1);
-        Look->EmberCostume = Index;
+        check(Look->EmberCostume == UHeirSave::EmberCostumes.Num()-1);
+        Click(TEXT("NextCostume"));
+        check(Look->OutfitModel() == TEXT("Ember"));
+        Click(TEXT("Ash"));
+        check(Look->AshCostume == Index-1);
+        Look->AshCostume = -1;
+        Look->EmberCostume = UHeirSave::EmberCostumes.Num();
         Look->Validate();
-        check(Look->OutfitModel()==TEXT("Ember"));
+        check(Look->AshCostume == 0 && Look->EmberCostume == 0);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL COSTUMES PASS"));
         FPlatformMisc::RequestExit(false);
         return;
     }
     if (Phase == 0)
     {
-        if (Index == 0)
+        if (Number == 0)
         {
             StartHeir();
             Click(TEXT("Ember"));
             Click(TEXT("Archer"));
         }
+        else if (Index == 0) Click(TEXT("Ash"));
         else
         {
             const int32 Items = Look->Items.Num(), Weapon = Look->Held;
@@ -1521,9 +1529,9 @@ void ACyradilController::SmokeCostumes(float Delta)
             check(Look->Items.Num()==Items && Look->Held==Weapon);
         }
     }
-    check(Look->IsEmber() && Look->EmberCostume==Index);
+    check((Ash ? Look->IsAsh() : Look->IsEmber()) && Look->CostumeIndex()==Index);
     auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-    const FString Model = UHeirSave::EmberCostumes[Index].Model;
+    const FString Model = Look->Costumes()[Index].Model;
     check(Skin && Skin->GetMaterialIndex(FName(*(Model+TEXT("Body")))) != INDEX_NONE);
     if (Phase == 1) FScreenshotRequest::RequestScreenshot(Model+TEXT("Creator.png"),true,false);
     if (Phase == 2) Click(TEXT("Close-up"));
@@ -1533,6 +1541,7 @@ void ACyradilController::SmokeCostumes(float Delta)
         if (bConfirmReplacement) Click(TEXT("Replace and enter"));
         auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
         check(!Hero->bCreating && Saved && Saved->OutfitModel()==Model && Saved->Held==Look->Held);
+        check(Saved->EmberCostume==Look->EmberCostume && Saved->AshCostume==Look->AshCostume);
         Hero->Distance = 400;
         Attack();
     }

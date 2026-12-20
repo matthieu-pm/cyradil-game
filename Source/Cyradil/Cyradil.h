@@ -89,12 +89,14 @@ public:
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Appearance = 0;
     UPROPERTY() int32 EmberCostume = 0;
+    UPROPERTY() int32 AshCostume = 0;
     struct FCostume
     {
         const TCHAR* Label;
         const TCHAR* Model;
     };
     static const TArray<FCostume> EmberCostumes;
+    static const TArray<FCostume> AshCostumes;
     UPROPERTY() bool bTriedEmber = false;
     UPROPERTY() bool bTriedAsh = false;
     UPROPERTY() bool bTriedHuman = false;
@@ -107,11 +109,11 @@ public:
     bool IsElf() const { return Appearance == 4; }
     bool HasBodyVariants() const { return IsHuman() || IsElf(); }
     bool HasOriginalCape() const { return IsEmber() || IsAsh(); }
-    FString OutfitModel() const
-    {
-        if (IsEmber()) return EmberCostumes[EmberCostume].Model;
-        return HasBodyVariants() ? AppearanceName() + (Body ? TEXT("Female") : TEXT("Male")) : AppearanceName();
-    }
+    const TArray<FCostume>& Costumes() const { return IsAsh() ? AshCostumes : EmberCostumes; }
+    int32 CostumeIndex() const { return IsAsh() ? AshCostume : EmberCostume; }
+    void CycleCostume(int32 Step);
+    FString ModelForAppearance(int32 Id) const;
+    FString OutfitModel() const { return ModelForAppearance(Appearance); }
     const FString& AppearanceName() const { return Appearances[Appearance-1]; }
     bool& TriedOutfit() { return IsElf() ? bTriedElf : IsHuman() ? bTriedHuman : IsAsh() ? bTriedAsh : bTriedEmber; }
     void SelectAppearance(int32 Next);

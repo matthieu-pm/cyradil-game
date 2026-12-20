@@ -5,12 +5,12 @@ import unreal as ue
 animated = globals().get('showcase', False)
 stage = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())) / '.artifacts' / ('showcase' if animated else 'meshy')
 name = globals()['character']
-costume = name in ('EmberWayfarer', 'EmberCelestial', 'EmberSwimwear')
+costume = not animated and name.startswith(('Ember', 'Ash')) and name not in ('Ember', 'Ash')
 assert animated or costume or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
 appearance = 'Showcase' if animated else name.removesuffix('Female').removesuffix('Male')
 if costume:
-    appearance = 'Ember'
+    appearance = 'Ember' if name.startswith('Ember') else 'Ash'
 folder = f'/Game/Art/{appearance}'
 assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 tools = ue.AssetToolsHelpers.get_asset_tools()

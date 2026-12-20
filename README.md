@@ -422,7 +422,7 @@ Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -Female -unattended
 
 ### Ash and Ember
 
-Choose **Appearance → Ash** or **Ember** with any class. Use **Equipment** to browse the full catalog, including items you haven't looted. Class restrictions apply to weapons. Entering the hall saves the gear you're wearing. During play, change gear from your inventory.
+Choose **Appearance → Ash** or **Ember** with any class. Use the **Costume** arrows to switch looks without changing gear, stats or class. **Enter hall** saves each character’s choice separately. Use **Equipment** to browse the full catalog, including items you haven't looted. Class restrictions apply to weapons. Entering the hall saves the gear you're wearing. During play, change gear from your inventory.
 
 **Reset Ash gear** and **Reset Ember gear** restore the original armor stats and remove headgear while keeping the weapon. The original armor uses the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape. Changing armor leaves the character’s costume visible.
 
@@ -430,15 +430,25 @@ Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to 
 
 #### Ash
 
-[Creator](Art/Ash/Creator.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Blender model](Art/Ash/Ash.blend)
+[Original creator view](Art/Ash/Creator.png) · [Bow attack](Art/Ash/Attack.png) · [Portrait](Art/Ash/Ash.png) · [Face](Art/Ash/Face.png) · [Turnaround](Art/Ash/Turnaround.png) · [T-pose](Art/Ash/TPose.png) · [Blender model](Art/Ash/Ash.blend)
 
-Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 triangles and no texture coordinates. The fitting script transfers the UVs and 4K base color from the matching textured remesh. The finished Blender model has 438,430 triangles and keeps both original arms and hands. The creator and gameplay use the same 17-bone rig and Cyradil’s movement, combat and weapon targets. The collar belongs to the coat. Equipping items leaves Ash’s original clothing, hair, horns and tail intact.
+**Basic Adventurer** is the default for new and existing Ash saves without a costume selection. It has a single curved tail. Select **Original** for Ash’s previous outfit.
+
+| Costume | Source | Triangles |
+| --- | --- | ---: |
+| [Basic Adventurer](Art/Ash/AshBasicCreator.png) | Costume 1 | 536,513 |
+| [Apprentice Adventurer](Art/Ash/AshApprenticeCreator.png) | Costume 2 | 539,999 |
+| [Original](Art/Ash/Creator.png) | Voxel Elf | 438,430 |
+| [Divine Angel](Art/Ash/AshDivineCreator.png) | Costume 4 | 540,000 |
+| [Arcane Sovereign](Art/Ash/AshArcaneCreator.png) | Costume 5 | 540,779 |
+
+Ash’s original outfit uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 triangles and no texture coordinates. The fitting script transfers the UVs and 4K base color from the matching textured remesh. The finished Blender model has 438,430 triangles and keeps both original arms and hands. The creator and gameplay use the same 17-bone rig and Cyradil’s movement, combat and weapon targets. The collar belongs to the coat. Equipping items leaves Ash’s original clothing, hair, horns and tail intact.
 
 #### Ember
 
 [Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Blender model](Art/Ember/Ember.blend)
 
-Choose **Appearance → Ember** and use the **Costume** arrows to switch looks. **Enter hall** saves the selection. Changing costumes keeps the same equipment, stats and class. Older Ember saves start with **Angel Elf**.
+**Angel Elf** remains the default. Existing Ember costume selections are preserved.
 
 | Costume | Source | Triangles |
 | --- | --- | ---: |
@@ -446,8 +456,9 @@ Choose **Appearance → Ember** and use the **Costume** arrows to switch looks. 
 | [Wayfarer](Art/Ember/EmberWayfarerCreator.png) | Costume 1 | 539,999 |
 | [Celestial](Art/Ember/EmberCelestialCreator.png) | Costume 5 | 539,999 |
 | [Swimwear](Art/Ember/EmberSwimwearCreator.png) | Bikini Short Hair | 540,000 |
+| [Adventurer](Art/Ember/EmberAdventurerCreator.png) | Adventurer T-pose | 539,999 |
 
-All four models share a 17-bone rig and use their original 4K base colors. Angel Elf has rebuilt shoulders and one pair of ears. The Celestial bell sleeves follow the arms and the central embroidery moves with both legs.
+All five models share a 17-bone rig and use their original 4K base colors. Angel Elf has rebuilt shoulders and one pair of ears. The Celestial bell sleeves follow the arms and the central embroidery moves with both legs.
 
 #### Updating the character assets
 
@@ -473,14 +484,14 @@ For a gameplay pose in `.artifacts/meshy`, append `--neutral` to either command.
 
 The Ember build reduces the source mesh to keep `SK_Ember.uasset` below GitHub’s 100 MiB file limit. Append `--full` to the Ember command to save the fitted full-resolution model in `.artifacts/meshy/full/Ember.blend`. This local master stays outside Git.
 
-To refit an additional costume, set `source` to its original textured Meshy Blender file and run the first command with the matching model name. To reimport the three tracked rigs, run the loop and the Unreal command with `editor` set as above.
+To refit an additional costume, set `source` to its original textured Meshy Blender file and run the first command with the matching model name. To reimport all eight additional costumes, run the loop and the Unreal command with `editor` set as above.
 
 ```sh
-blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ember/costumes.py -- EmberWayfarer "$source"
-for model in EmberWayfarer EmberCelestial EmberSwimwear; do
-    blender -b -Y "Art/Ember/$model.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Heir/costumes.py -- EmberWayfarer "$source"
+for model in Art/Ash/Ash{Basic,Apprentice,Divine,Arcane} Art/Ember/Ember{Wayfarer,Celestial,Swimwear,Adventurer}; do
+    blender -b -Y "$model.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
 done
-"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Ember/import_costumes.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Heir/import_costumes.py" -AllowCommandletRendering -unattended -nop4 -nosplash
 Tools/mac.sh play -CyradilSmoke -CostumeCheck -RenderOffscreen -unattended -benchmark -fps=30
 Tools/mac.sh play -CyradilSmoke -Ember -ZoomCheck -RenderOffscreen -unattended -benchmark -fps=30
 ```
