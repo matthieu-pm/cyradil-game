@@ -1,0 +1,161 @@
+0 295 261 home 1–7 0|Briarwell|Your grandfather’s abandoned hall stands north of the covered well. Meet Alden southwest of the market, then skirt the hall for Brindle. Survey the village for all four shallow crossings.
+0 302 259 village 3–9 3|Pipfold|Cider growers float empty barrels down the Mere to find broken fish weirs. Follow one upstream at dusk for the missing cooper.
+0 284 245 town 5–13 3|Hurdle Mill|A sawmill above the flood line. Bring a straight axle back to the market or help the sawyers keep it for their own winter stock.
+0 288 255 monster 4–10 3|Tallow Copse|Timbers bed among candles left for dead woodcutters. Watch the wind for an Elite white muzzle guarding a buried charter.
+0 314 249 dungeon 8–17 3|Deepbell Mine|Mine preview placement. Ride the ore cart past the flooded siding. A brake shoe from the mill opens a second descent for silver at level 46.
+0 309 270 ruin 9–18 3|Hollow Stile|A stone fence climbs a vanished hill. Press its lowest rung with a loaded apple cart to reveal the old stair.
+0 316 283 secret 63–77 3|Underorchard|A hidden village below fossil roots. Find the orchard deeds etched in stone and decide who may plant above the vaults.
+0 295 282 capital 8–23 1|Wickbarrow|Three grain markets share the confluence. Win a weighmaster’s seal to move guild timber toll free. Proposed home for the medieval town preview.
+0 300 360 port 10–26 1|Pearmouth|A raised quay inside the drowned Mere valley. Salvage a bell buoy to call cutters from Vesk. Harbor kit candidate.
+0 193 269 fort 18–30 2|Stag Turn|A bent stream protects three walls of this border fort. Take its ungarrisoned goat path for a cut of the wool toll.
+0 232 218 dungeon 24–39 2|Elder Ricks|Forest vault. Ancient coppice stools grow new rooms each pruning. Rescue the last keeper before the next cut.
+0 256 159 pass 30–47 2|The Hook Stair|Pack ponies turn sideways on the old glacier trail. A buried relay of bronze whistles can guide caravans in fog.
+0 250 406 shrine 44–59 2|House of Windfalls|Under the vine terraces a floor of old fruit stones records the first migration. Stake out an Elite vintner for Fate of the Wanderer lore.
+0 117 152 secret 80–94 2|The Lost Acre|A storm island drawn only at equinox. A missing survey party farms one square of warm earth. Their maps show a second door into winter.
+1 485 145 capital 40–62 1|Isken|The cold basin’s ice cellars store summer heat as crown debt. Trade charcoal for a night under thawed rafters.
+1 392 126 fort 35–48 2|Isvar Watch|Signal tower built on the moving ice divide. Climb through the bell trap to loosen the Crown’s monopoly on weather reports.
+1 564 114 boss 85–100 2|Court of Still Noon|An unpaid solstice repeats inside the royal glacier. Break the Rime Auditor’s tally on the shadow stroke. Aurora Radiance memorial.
+1 517 80 ruin 67–82 2|The White Census|Empty stone beds in numbered rows. Follow breath rising from one to the winter capital buried by its own decree.
+1 431 214 port 26–42 2|Ismel|Steam vents keep one harbour ice free on the inland Sea of Names. Carry the treaty tablets south before the brine freezes.
+1 713 181 monster 58–72 2|Red Fir Taiga|Antler beetles gnaw copper from trees above lost ore bodies. Track the metallic flight of an Elite queen to a new seam.
+2 548 289 capital 22–39 1|Tor Oss|A city on the dry lip of a buried reservoir. The riders pay for every claimed well and double for every dry one proved fraudulent.
+2 490 333 pass 29–45 2|Needle Yoke|Drill holes in a suspended ridge whistle as its stones rise with the rain. Cross on foot in drought or swing under it on mine chains.
+2 615 313 dungeon 47–65 2|The Watchers’ Vault|Bridge and vault preview placement. An ancient inspection post still checks travellers for a river that changed course. Find the sealed downstream exit.
+2 521 423 boss 71–90 2|The Unmoored Fell|A mountainside rises when its pumice fills with rain. Hunt the ballast-eating Kite Mother beneath the hanging springs.
+2 588 379 guild 18–37 2|Flood Ledger|Surveyors keep two doorways, one for each river height. Restore their float gauge to redirect the mail in flood season.
+2 603 397 port 14–32 1|Sedgewick|Sea barges meet shallow punts among the reed bars. Pilots will carry letters to Namarra for a jar of lamp oil.
+2 656 359 fort 41–57 2|Tithe Cut|A disputed causeway where toll receipts count as currency. Smuggle refugees under a cart of stamped clay.
+3 764 348 port 16–39 1|Latch|Twin capstans lift the chain between the harbour teeth. Hire divers or bid against the pilots for a captured dispatch.
+3 824 331 fort 40–56 2|Last Pin|A lighthouse garrison taxes even the wrecks. Reach the storm lantern before the false beacon lures another cutter ashore.
+3 841 410 secret 74–91 2|Unwritten Isle|Reefs grow across every written bearing. Sail by a memorised tune to reach the Freeholds’ hidden mint. Its two-sided dies show the Twilight Blade.
+3 747 416 monster 33–49 2|Salt Rookery|Wingless gulls steal brass from divers. The Elite nest contains a master key to the harbour chain.
+4 1141 220 capital 24–41 1|Ensu|Snow courts hear petitions in order of thaw. Lead the paper makers across the ridge to challenge a forged spring edict.
+4 1224 131 dungeon 66–83 2|Enrai Steps|Mountain trial. Cut a stair out of wind-packed snow to reach the suspended drum. Its skin is a chart of avalanches.
+4 1366 269 town 30–44 2|Enso|A lacquer town beside iron-red water. Carry saplings up the warm slope and choose which valley inherits next season’s resin.
+4 1453 351 secret 64–80 2|Cradle of Ink|A hidden raft settlement rings an extinct caldera. Match blue reef tattoos to find the Ink Divers’ submerged school.
+4 1303 242 shrine 55–74 2|Nine Dry Bells|Paper bells ring only as storms leave. The ninth records a duel over the Tear of the Divine Dragon.
+5 1156 353 capital 23–42 1|Ur Nahal|A spiral of mudbrick cools a river bend. Auditors measure shade by the handspan and auction the best hours to caravans.
+5 1052 321 port 14–31 1|Ur Adesh|A cistern quay feeds foreign crews from overland clay pipes. Sign on for the night convoy or trace the pipe thieves alone.
+5 1074 375 dungeon 34–55 2|The Empty Aqueduct|Desert vault. Walk inside a pressure pipe while the great pump sleeps. The Elite sand mason has sealed a second exit.
+5 1116 433 guild 21–38 2|Ur Pel|A dyers’ lodge above the alluvial farms. Salvage a windlass to house the first permanent guild envoy in Sairu.
+5 1192 305 fort 38–54 2|Brass Measure|Frontier tower threatened by a shifting channel. Hammer the flood pins in before either army moves the border.
+5 1106 484 port 18–36 2|Ur Sel|River spices dry on sailcloth. Fish for lost guild medallions in the outgoing tide or ship them west to the Nai.
+6 1373 427 capital 26–50 1|Mizukai|Canal wards sit on mats of interlaced roots. Compete for a pilot’s licence in the pole schools. Canal and dojo kit proposal.
+6 1410 415 port 19–35 2|Tokai|Tidal warehouses trade resin for grain. Help the reed fleet break a blockade through the mangrove alleys.
+6 1307 446 wild 40–58 2|Lantern Fen|Bacteria light up around spoken promises. Silent ferrymen steer by last night’s bargains. Follow a dying glow to find a debtor.
+6 1234 483 pass 45–64 2|The Backfall|Water climbs the lift shaft of an overturned shrine. Lash two rafts together to climb the divide without paying the lancers.
+6 1258 567 boss 82–100 1|Rain Without Ground|The monsoon hangs above a ruined pump field. Fight the Cloud Ray on alternating rafts before its shadow floods the causeway.
+6 1330 591 secret 70–88 2|Nekai|Only the reef remains at high water. Salvage the old Confederacy keel and a witness account of the pump disaster.
+6 1192 540 mine 36–54 2|Shukai|Basalt cutters terrace a wet ravine. Defend the sluice for blue stone or follow a seam under the ridge.
+7 550 674 capital 21–40 1|Amat Oru|Floodplain grain banks run by rival aunts. Stake the guild’s first harvest against a convoy and share its escort risk.
+7 470 724 port 13–28 1|Amat Te|Sweeping sandbars change the dock every year. Bargain with the sounding crews for the Vesk crossing.
+7 580 576 port 15–35 1|Amat Ilu|A cliff port with rope lifts for sheep and sap. Pay the house levy in labour and ride the empty cages into the caves.
+7 621 620 mine 28–48 2|Saffron Quarries|Ochre veins were once public calendars. Escort the miners who refuse to sell the last century of the drought.
+7 643 660 fort 42–60 2|House of Weights|Half fort, half granary. The high road is open to anyone who can outbid a starving army. Try the rat tunnels.
+7 600 693 monster 37–56 2|The Running Tables|Savanna grazers shelter under walking slabs of shale. Separate an Elite calf from the herd to free a trapped field crew.
+7 544 802 secret 70–92 2|Aunt Below|In a blue cave an exile keeps seed jars for a crop extinct on the mainland. Swim out on the slack tide.
+8 776 650 capital 27–49 1|Nai Vara|The capital’s glass arbors carry distant arguments. Convince three listeners to release a lost expedition’s last words.
+8 865 606 port 17–36 1|Nai Olo|A harbour in a shattered quartz bowl. Listen to the jetties before boarding. The highest note marks a clear channel.
+8 807 603 wild 46–68 2|The Ringing Wood|Crystal trees record bootfalls and repeat them at dawn. Lay a false trail for glass stags or track yesterday’s guide.
+8 716 626 pass 37–55 2|Choir Gap|A singing notch choked by rival caravans. Smuggle grain by walking in the resonant silence behind a wagon.
+8 702 732 dungeon 58–81 2|The Index of Sleep|Tomb vault. Shelves of sealed dreams turn when their owners wake. Recover the damaged folio of the Sword of Forgotten Dreams.
+8 751 806 boss 89–100 1|The Unheard Mile|A cold steppe where echoes arrive a day early. Learn tomorrow’s attack from the sound of the hunting Archivore.
+8 957 632 secret 74–88 2|Blank Leaf|A forbidden printing colony. Follow a mirrored kite to the only uncensored survey of the old southern road.
+8 726 685 guild 32–51 2|Last Audience|The last warm guesthouse rents bunks by the song. Help the keeper reopen a winter route through the Index.
+9 286 560 capital 12–30 1|Sula Vel|Salt houses stand on stone boats to ride the tremors. Crews vote with carved oars. Win a vote by delivering medicine before the ash falls.
+9 195 524 port 9–25 1|Sula Ni|A sheltered spice anchorage behind the lava lip. The ferry master counts returning passengers twice since the shore broke.
+9 150 550 mine 21–40 2|Sula Or|A green copper camp above the basalt terraces. An Elite pit goblin has stolen the regulator for the steam drills.
+9 315 549 shrine 39–55 2|Chapel of Pumice|A sanctuary rebuilt after every eruption from the island’s floating stones. Recover the record of Revenge of the Phoenix.
+9 381 615 secret 61–80 2|Third Sister|Only two lights are charted. Follow the third through coral to the free divers who broke the Admiralty census.
+9 84 518 monster 30–51 2|Boiling Garden|Orchids bloom in sulphur eddies. Smoke out the ash wasps to collect heatproof silk for an expedition cloak.
+10 195 676 capital 32–55 1|Keld Arn|The council heats a ring of slate houses with one long bronze pipe. The coldest house gets first say in a strike.
+10 207 620 fort 25–45 2|Keld Tor|A customs fort straddling a split fissure. Run the exposed rope bridge during a tremor or pay a guide below.
+10 246 702 port 18–34 1|Keld Eyr|A black sand cove where the mail sloops winter. Carry warm stones to stranded families before taking passage east.
+10 158 634 dungeon 45–67 2|Flue Nine|Mine vault. Douse one of three steam hammers to open a different tunnel. Each choice cuts heat to a different street.
+10 282 756 ruin 62–85 2|The Split Kiln|The vanished founders fired the whole coast as one pot. Compare matching shards from both sides of the strait for Voidblade lore.
+10 338 789 boss 86–100 1|The Long Break|The molten seam opens with each king tide. Strike the exposed rivets of the Walking Kiln before the sea hardens its feet.
+10 264 837 secret 93–100 2|South of Sound|No sounding lead touches bottom. Recover the unmarked last page of the family atlas from a frozen boat.
+10 179 711 guild 34–58 2|Coalpost|A relay hut rents heat by the handful. Restore a bathhouse to turn exhausted runners into dependable couriers.
+0 341 267 village 12–24 2|Alder Ford|Basket makers pole through a braid of the eastern tributary. Replant their living footbridge for a shortcut to the ice ports.
+4 1187 233 guild 24–43 2|Enri|The first paper hostel burns a copy of every map at dawn. Bring a clay stamp from Briarwell to secure a permanent register.
+8 744 673 village 28–46 2|Nai Sen|An orchard of mute trees shelters families fleeing the listening taxes. Carry grafts north to silence the palace doors.
+
+0 290 266 quest 2–5 3|Bramble Kiln|Potter Fen has six cracked pitchers and a line of thirsty harvesters. Bring back blue clay before firing the last kiln. Spend the spare clay on a guild water filter or give it to the mill.
+0 282 269 mine 3–6 3|Swallow Pit|Cut blue clay along the pale seam beneath the nesting bank. Leave the nest pillars standing and the swallows reveal a second pocket after the rain.
+0 279 261 monster 3–7 3|Crock Meadow|Kiln crabs wear broken jugs. Roll a whole pot down the furrows to draw them off the footpath. The Elite carries a glazed handle stamped with Fen’s mark.
+0 284 257 dungeon 5–9 3|The Buried Oven|Crawl through three cold furnaces, opening flues in the order of the potter’s stamps. The last chimney brings you out above the pack.
+
+0 171 296 quest 14–23 2|Skein Fair|Wool factor Annet needs proof that a flock crossed the border alive. Recover the shepherd’s lead seals. Challenging the fort in public costs its protection on the way home.
+0 142 267 monster 16–25 2|Burr Hollow|Barbed sheepdogs run the old droving circuit without their shepherd. Take the bells off the leader to collect the flock or follow it to a concealed toll gate.
+0 158 235 mine 17–27 2|Spindle Lead|Lead and zinc thread the limestone. The sealed third winch bears the shepherd’s name. Load its cage with waste rock to lift the missing ledger.
+0 182 246 dungeon 20–31 2|Fold of Knots|A shepherd court sinks one storey whenever a lie is spoken. Retry the last trial with the lead seals to free the clerk immured below the pens.
+
+1 257 121 quest 34–45 2|Isren|A thaw keeper wants to recover seven children’s names erased from the ice rolls. Carry a warm slate into the caves. Every inscription saved melts a little more of the road.
+1 288 87 mine 37–49 2|Blue Wick|Glacier pressure has squeezed cobalt ore into thin ribbons. Work on the quiet beat between cracks and save one ribbon for the keeper’s copying ink.
+1 271 151 monster 39–51 2|Milkstone Run|Pale lynxes leap between snow bridges. Their whiskers ice up above warm cavities. Track the oldest female to a buried school door.
+1 225 145 dungeon 43–56 2|Seven Desks|Water rises one bench at a time through the sunken school. Align chalk suns to throw daylight onto the roll. A full record makes Isren a winter refuge.
+
+2 457 272 quest 48–61 2|The Pennant Yard|An injured chain walker offers the guild her crossing licence if it finds where the ridge drops its anchors. She insists one chain must stay loose.
+2 473 305 mine 50–64 2|Feather Lode|Pumice full of lifting cells tears free in rain. Anchor a basket below the vein to catch the falling iron cores when the sky clears.
+2 534 321 monster 52–66 2|The Empty Leashes|Chain kites trail steel hooks through the grass. Their Elite matriarch dives at loose metal. Use a weighted chain as bait to pull a sky stair within reach.
+2 559 362 dungeon 58–72 2|Counterweight Abbey|The monks carved two cloisters on opposite sides of a slab. Shift the ballast to walk both ceilings. Leaving the last tether slack reveals a moving shortcut back to the Yoke.
+
+1 671 174 quest 69–82 2|Isdal|A beekeeper’s winter hives are humming in the voices of surveyors. Deliver a wax cylinder to their families or return it to the hive for a second, stranger message.
+1 640 144 mine 73–85 2|Honey Amber|Excavate fossil resin from a seam above the cedar line. Cold tools keep the voices intact. Heated tools yield more resin for sealing guild charts.
+1 738 165 monster 76–89 2|The Listening Swarm|Needle bees fly toward echoes and ignore their source. Shout across the ravine to split the swarm before its queens learn the trick.
+1 773 181 dungeon 82–96 2|Comb of the Missing|Walk the surveyors’ last bearings across a wax floor. Every wrong turn seals a cell. The surviving voices reveal a false depth on the route to the Lost Acre.
+
+5 1083 293 quest 15–24 2|Ur Tesh|A cistern boy has a water ration for a house that vanished yesterday. Recover the family’s well key to keep its neighbours from taking on the debt.
+5 1102 337 mine 17–27 2|White Throat|Salt blocks preserve the silhouettes of doors. Wet a single block to trace an old lintel, then follow it into a gypsum seam. Flooding the cut dissolves the evidence.
+5 1063 355 monster 19–29 2|The Lapping Dunes|Blind sand skates follow jars by the sound of sloshing. Walk with full skins or scatter a few half-empty cups to make the pack turn.
+5 1084 399 dungeon 21–34 2|House Beneath Salt|A salt slide carried an entire courtyard below street level. Match kitchen drains to the well shaft to find the survivors before the pump starts.
+
+4 1190 263 quest 30–42 2|Enmei|A bookbinder is accused of selling court maps that erase themselves. Prove the fault lies in the ink and she will bind a waterproof copy of the guild charter.
+4 1141 248 monster 33–44 2|Paperwing Wood|Moths strip the letters from wet paper. Their brood imitates yesterday’s road signs. Navigate by the shadows of the cedars and catch a powder-blue specimen.
+4 1096 210 mine 35–47 2|The Black Nib|Graphite flakes fill the grain of petrified wood. Take rubbings of the original mill marks before the miners shave them away for pencil stock.
+4 1103 237 dungeon 39–53 2|Rain Press|The drowned printing works stamps a new floor plan at every turn of the wheel. Jam the roller with a blank plate to hold the archive corridor open.
+
+6 1319 487 quest 46–58 2|Akekai|Diver Nao hears the village warning gong a tide too late. Find its missing bronze tongue. A second strike could wake the abandoned locks under the lagoon.
+6 1282 500 mine 48–63 2|Verdigris Pocket|Green copper blooms inside an old spillway. Mine the dry ceiling by raft. The lower bands are richer but each blow sends a warning through the water.
+6 1270 460 monster 50–65 2|Bellmouth Pools|Resonant frogs stun their prey in concert. Break the rhythm with the bronze tongue or lure the Elite bass into a reed pen for the pole school.
+6 1288 420 dungeon 55–70 2|The Ninth Lock|A flooded staircase breathes with the tide. Ring the gong in alternating chambers to move the air pocket. Reopening the lock gives fish a route back to Akekai.
+
+4 1376 239 quest 65–78 2|Ensai|An exiled judge needs a witness who can remember a coastline before the Break. Carry an empty lacquer mask down the old cliff road and bring it back occupied.
+4 1418 262 monster 68–83 2|Painted Eyries|Mirror hawks hunt their own reflections on polished stone. Tilt a shield toward the cliff and follow the hungry shadow to a nest of stolen court masks.
+4 1393 291 mine 72–87 2|Ochre Lung|Iron pigment settles in thin annual layers. Cut a complete section through the red years to date the landslide. A broken sample can still dye a guild standard.
+4 1357 304 dungeon 78–95 2|Court of Masks|Seat the empty masks in order of age. Their overlapping testimony builds a walkable memory of the headland, including the hidden exit used by the last judge.
+
+7 531 700 quest 14–25 2|Amat Uri|Aunt Uri has paid three crews to carry the same sack. Trace its red stitching to discover which family is feeding the refugees under the tax house.
+7 502 675 monster 16–28 2|The Husk Beds|Seed ticks ride on the backs of long-legged plovers. Approach against the breeze and scatter decoy grain to expose the giant nesting female.
+7 559 651 mine 18–30 2|Red Needle Cut|An ochre dig yields the red iron dust used to mark seed sacks. Sift the newest spoil for a broken bone needle and its owner’s house mark.
+7 590 668 dungeon 22–35 2|The Borrowed Granary|Offset ladders pass through hollow grain bins. Weigh a sack against a person to reach the refuge. Sign the guild as guarantor to stop the searches.
+
+8 817 562 quest 27–39 2|Nai Telo|A tide reader has heard a shipwreck that has yet to happen. Carry the sound inland and learn which of two identical ships must turn back.
+8 853 544 mine 30–44 2|Prism Shelf|Veins of clear quartz lie parallel to the surf. Split them with water wedges for paired lenses. Their flaws repeat on opposite faces.
+8 900 545 monster 32–47 2|Twinwake Strand|Double-finned shore drakes leave convincing false trails. Wet the prints to find which set fills from below and where the young are penned.
+8 837 580 dungeon 36–49 2|Mirror Anchorage|Two halves of a dry dock occupy the same space. Close one eye behind a prism to step between them. Switch the ballast tags to save the real vessel.
+
+8 854 665 quest 47–60 2|Nai Ume|A bell caster has gone deaf in just one ear. Find the missing half of her apprentice’s last song. She can cast it into a warning bell for Last Audience.
+8 817 653 monster 49–64 2|The Low Choir|Hollow-backed boars stamp in time to distant hammers. Muffle a bridge with rushes to cross unseen or drum a challenge for the tusked soloist.
+8 746 603 mine 53–67 2|Quiet Tin|A soft tin vein runs through stone that swallows sound. Watch a candle for falling dust. A clean ingot silences one side of a bell.
+8 707 581 dungeon 57–73 2|The Half Theatre|The two galleries remember different halves of a performance. A pair of weighted seats keeps both playing long enough to cross the moving stage.
+
+8 746 737 quest 70–83 2|Nai Leth|A widower wants to walk beside his wife’s last footsteps before the ice goes out. Find a path that does not overwrite the prints with your own.
+8 715 770 mine 73–88 2|Inkstone Drift|Blue slate fractures into paper-thin sheets. Lay them across the fragile snow to spread weight or trade them to the map printers at Blank Leaf.
+8 694 816 monster 79–92 2|The Following Snow|Six-legged snow hounds appear in the tracks of whoever walks last. Send a rolling spool downhill to draw them out. The alpha leaves human footprints.
+8 731 837 dungeon 86–100 2|Afterstep Tomb|A second party copies every movement one room behind. Leave doors open for it to reach the counterweights, then race its leader for the chamber of names.
+
+9 218 551 quest 10–21 2|Sula Ma|A ferry cook is losing one passenger from each night crossing. Count the bowls returned at dawn and take the chipped one to the inland steam vents.
+9 247 540 mine 13–23 2|Green Spoon|Malachite grows in the curves of old kitchen moulds. Take a copper impression of the passenger seal without cracking the hot crust.
+9 271 571 monster 15–26 2|Soupstone Flats|Broth slimes swallow heat and swell around campfires. Lay a trail of cooling stones to lead them away from a half-buried ferry roof.
+9 227 576 dungeon 18–31 2|The Inland Ferry|The lost boat travels between two steam pockets. Move all the hot bowls to one side to tilt the deck and release the passengers below.
+
+10 125 616 quest 34–46 2|Keld Fen|A pipe fitter has been blamed for a week of cold baths. Find the illegal tap. The stolen heat may be the only thing keeping a hatchery alive.
+10 148 591 mine 37–51 2|Black Thread|A thin magnetite seam pulls loose tools from the carts. Follow a dangling nail to the buried pipe joint and salvage magnetic grit for the guild smith.
+10 161 667 monster 40–54 2|The Warm Cracks|Glass newts hide in the district heating mains. Open a relief valve to coax them out without killing the brood. The largest wears a brass collar.
+10 177 688 dungeon 44–59 2|The Second Bath|Steam lifts the floors of a buried bathhouse. Arrange the tubs as a heat exchanger to feed both streets, or isolate the hatchery for a faster escape.
+
+10 227 738 quest 63–77 2|Keld Oth|A coastal runner has been delivering letters marked with dates after her death. Find the machine still stamping her route and decide whether the mail should stop.
+10 259 737 monster 66–81 2|Stamping Ground|Iron-billed gulls hammer the postmarks off old lead. Throw a blank disc into the flock and track the bird that refuses to strike it.
+10 304 781 mine 72–85 2|Dead Letter Seam|Fused iron envelopes lie inside the cooling basalt. A cold chisel preserves their contents. Smelting the lot yields enough metal for a new relay stove.
+10 330 773 dungeon 77–94 2|Return to Sender|The sorting hall sends every unsealed traveller back to its first room. Collect three border stamps to reach the postmaster and recover the last undelivered route.

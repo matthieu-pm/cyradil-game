@@ -1051,6 +1051,21 @@ void ACyradilController::Smoke(float Delta)
         FScreenshotRequest::RequestScreenshot(TEXT("MissionBoard.png"),true,false);
         break;
     case 86:
+        Key(EKeys::M,IE_Pressed);
+        break;
+    case 87:
+        Key(EKeys::M,IE_Released);
+        check(bWorldMap && Busy());
+        Use();
+        check(bWorldMap && RoomIndex==0);
+        FScreenshotRequest::RequestScreenshot(TEXT("WorldMap.png"),true,false);
+        break;
+    case 88:
+        Key(EKeys::Escape,IE_Pressed);
+        break;
+    case 89:
+        Key(EKeys::Escape,IE_Released);
+        check(!bWorldMap && !Busy());
         UGameplayStatics::DeleteGameInSlot(Slot,0);
         UE_LOG(LogTemp, Display, TEXT("CYRADIL SMOKE PASS"));
         FPlatformMisc::RequestExit(false);

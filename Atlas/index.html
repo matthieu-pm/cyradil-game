@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cyradil · The Guild Atlas</title>
+  <link rel="stylesheet" href="atlas.css" />
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 56 56" width="50" fill="none" stroke="currentColor">
+        <path
+          d="M28 52Q6 39 13 10L28 5L43 10Q50 39 28 52ZM28 48Q10 37 16 12L28 8L40 12Q46 37 28 48Z"
+        />
+        <path
+          fill="currentColor"
+          d="M28 11L30 23L39 26L30 28L28 43L26 28L17 26L26 23Z"
+        />
+        <path
+          id="laurel"
+          d="M21 49Q4 40 4 17M6 29Q0 24 2 20ZM9 36Q1 32 2 29ZM14 43Q5 41 5 38ZM6 28L9 21L9 26ZM9 35L10 30L12 34Z"
+        />
+        <use href="#laurel" transform="translate(56) scale(-1 1)" />
+      </svg>
+      <div>CYRADIL<small>THE GUILD ATLAS</small></div>
+    </div>
+    <div id="finder">
+      <span data-icon="search"></span
+      ><input
+        aria-label="Search locations and routes"
+        placeholder="Search the atlas…"
+        autocomplete="off"
+      /><kbd>/</kbd>
+      <section id="results" hidden></section>
+    </div>
+    <div id="tools">
+      <button data-panel="layers" title="Layers">
+        <span data-icon="layers"></span><b>Layers</b>
+      </button>
+      <button data-panel="legend" title="Legend">
+        <span data-icon="book"></span><b>Legend</b>
+      </button>
+      <button data-panel="prints" title="Export illustrated maps">
+        <span data-icon="export"></span><b>Export</b>
+      </button>
+    </div>
+  </header>
+  <main>
+    <canvas
+      tabindex="0"
+      aria-label="Map of Cyradil. Drag or use arrow keys to pan. Plus and minus zoom. Search with slash."
+    ></canvas>
+    <div id="frame"></div>
+    <div id="scale"></div>
+    <nav aria-label="Map views"></nav>
+    <div class="controls">
+      <button id="fit" title="Fit map" data-icon="fit"></button
+      ><button id="plus" title="Zoom in">+</button
+      ><button id="minus" title="Zoom out">−</button>
+    </div>
+    <section id="panel" hidden></section>
+    <div id="tip" hidden></div>
+  </main>
+  <script src="world.js"></script>
+  <script src="village.js"></script>
+  <script src="atlas.js"></script>
+</html>

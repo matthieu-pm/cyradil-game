@@ -121,6 +121,7 @@ void ACyradilController::SetupInputComponent()
     InputComponent->BindKey(EKeys::E,IE_Pressed,this,&ACyradilController::Use);
     InputComponent->BindKey(EKeys::Escape,IE_Pressed,this,&ACyradilController::Back);
     InputComponent->BindKey(EKeys::I,IE_Pressed,this,&ACyradilController::ToggleInventory);
+    InputComponent->BindKey(EKeys::M,IE_Pressed,this,&ACyradilController::ToggleWorldMap);
     InputComponent->BindKey(EKeys::K,IE_Pressed,this,&ACyradilController::ToggleSpellbook);
     const FKey Keys[] = {EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five};
     for (int32 Key = 0; Key < Spells::Slots; ++Key)

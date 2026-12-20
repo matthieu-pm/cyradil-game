@@ -587,7 +587,7 @@ void ACyradilController::QuickDrink()
 void ACyradilController::ToggleInventory()
 {
     if (!Hero || Hero->bCreating || Speaker != INDEX_NONE) return;
-    if (bInventory || bSpellbook)
+    if (bInventory || bSpellbook || bWorldMap)
     {
         ClosePanels();
         return;
@@ -610,7 +610,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
         + SOverlay::Slot()
         [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(0,0,0,(bInventory || bSpellbook) ? .65f : 0))
+            .BorderBackgroundColor(FLinearColor(0,0,0,(bInventory || bSpellbook || bWorldMap) ? .65f : 0))
         ]
         + SOverlay::Slot()[Panel]);
     bShowMouseCursor = true;
@@ -620,6 +620,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
 void ACyradilController::ClosePanels()
 {
     if (!Busy() || Speaker != INDEX_NONE) return;
+    bWorldMap = false;
     bSpellbook = false;
     bInventory = bBoard = false;
     OpenBag = Shop = INDEX_NONE;

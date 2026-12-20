@@ -315,10 +315,13 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> Stage;
     int32 OpenBag = INDEX_NONE;
     bool bInventory = false;
+    bool bWorldMap = false;
+    void ToggleWorldMap();
+    void ShowWorldMap(int32 Selected);
     float PotionTime = 0;
     bool Busy() const
     {
-        return Speaker != INDEX_NONE || bInventory || bSpellbook || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
+        return Speaker != INDEX_NONE || bInventory || bSpellbook || bWorldMap || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
     }
     void DropLoot(Loot::ESource Source, int32 Level, FVector Where);
     int32 PlaceBag(FVector Where);

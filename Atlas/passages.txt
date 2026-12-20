@@ -1,0 +1,55 @@
+road|Cider road|Hurdle Mill>282 250>Tallow Copse>291 258>Briarwell>Pipfold>308 255>Deepbell Mine|A west-bank cart road, then east over the stone arch. A daylight patrol keeps the barrel carts moving.
+road|Drovers’ lane|Briarwell>293 267>300 274>Wickbarrow>307 306 296 326 307 342>Pearmouth|Turn at the split beech for the ferry. Follow the white orchard walls south for the tide stairs.
+trail|Apple thieves’ cut|Pipfold>305 265>Hollow Stile>300 274|A steep scramble above the toll rope joins Drovers’ lane at the split beech. Moss hides the loose rungs.
+under|Root gallery|Deepbell Mine>318 264>Underorchard>Hollow Stile|Use a low cart on the abandoned siding. Fit the mill brake to return uphill.
+road|Stag road|Hurdle Mill>263 251 241 264>Stag Turn>222 239>Elder Ricks>The Hook Stair|Cross the western brook by the timber weir or hire a hunter to avoid the coppice.
+road|The Vintage|Wickbarrow>268 310 252 320 244 362>House of Windfalls|A sunken lane. The dry terraces give shelter in summer.
+road|Winter tithes|The Hook Stair>315 171 360 160>Isvar Watch>437 136>Isken>512 133>Court of Still Noon|Climb by the split ridge. Refuge bells alternate with decoy bells.
+trail|Census stair|Isken>500 116>The White Census>Court of Still Noon|A sled route on blue ice. Ropes carry an extra rider.
+road|Reed road|Isken>449 163 419 182>Ismel>419 249 442 288>Needle Yoke>516 306>Tor Oss>The Watchers’ Vault>Flood Ledger>Sedgewick|Follow shore cairns around the inland sea. At the Yoke a dry ford bypasses the suspension chains.
+road|Parchment road|Wickbarrow>327 271>Alder Ford>361 287 391 263 419 249>Ismel|The old paper courier circuit crosses a ford haunted by red deer.
+road|Salt levy|Flood Ledger>621 363>Tithe Cut>673 332 691 306 737 316>Latch>793 337>Last Pin|Pay both receipts or follow the customs patrol on its return.
+trail|Dropping trail|Needle Yoke>519 375>The Unmoored Fell|A single overnight trail to the tether roots.
+under|Bell duct|The Watchers’ Vault>646 327>Tithe Cut|A dry outfall. Speak softly near the bronze grate.
+trail|Queen’s run|Court of Still Noon>602 146 663 172>Red Fir Taiga|The beetle tracks lead away from soft snow.
+sea|The Cider Packet|Pearmouth>321 428 251 472>Sula Ni|Short western packet. Carry orchard scions out and fever bark back.
+sea|Summer Sound|Pearmouth>365 398 406 480 522 548>Amat Ilu|Two nights of open swell. Cut east before the cliff lifts disappear in morning mist.
+sea|Reed shuttle|Sedgewick>588 477 600 535>Amat Ilu|Float out with the river bar. Grain ships take passengers on the return.
+sea|The Chain Run|Latch>771 370 848 376 949 326>Ur Adesh|Sail east under the watch light. Late crews risk the mint reef.
+sea|Ink passage|Nai Olo>985 588 1018 539 1106 511>Ur Sel|Night crossing. Helm by echoes until the spice lanterns appear.
+sea|Mail sloop|Keld Eyr>251 692 349 688 409 735>Amat Te|Fast against the winter westerlies only on the outward run. Look for red steam offshore.
+sea|Long monsoon|Nai Olo>921 598 995 607 1015 703 1297 688 1428 542 1464 448>Tokai|A seasonal deep-water alternative to desert taxes.
+sea|Ash circuit|Sula Ni>110 454 43 437 21 573 68 770 202 876 411 869 426 695 288 675>Keld Eyr|Outer patrol with no safe landing on the western leg.
+road|Water auction|Ur Adesh>1090 322 1137 330>Ur Nahal>1155 389>Ur Pel>Ur Sel|Tally shaded rest stops at the toll sticks. Escort a travelling school.
+trail|Dry pipe|Ur Adesh>1073 326 1072 353>The Empty Aqueduct>1110 385>Ur Nahal|A night march avoided by imperial surveyors.
+under|Sand siphon|The Empty Aqueduct>1103 389>Ur Pel|Follow chisel marks under the dunes.
+road|Court circuit|Ur Nahal>Brass Measure>1158 267>Ensu>Enri>1259 225>Nine Dry Bells>Enso|Papermakers hire bodyguards for the last three blind turns.
+trail|White drum|Ensu>1151 174>Enrai Steps|Read the snow flags before climbing.
+road|Poles and pipes|Ur Pel>1179 447 1202 438>The Backfall>1269 462>Lantern Fen>Mizukai>Tokai|Swap pack frames for rafts at the overturned shrine.
+road|Blue quarry track|The Backfall>1206 512>Shukai>1224 552>Rain Without Ground|A wet freight road marked by worn blue steps.
+road|The Aunts’ road|Amat Te>508 694>Amat Oru>583 649>Saffron Quarries>586 593>Amat Ilu|Quarry wagons run on alternate days. Empty wagons will take guards.
+trail|The shale hunt|Amat Oru>The Running Tables>House of Weights|Crouch in the shelter of the herd to evade the tax scouts.
+road|Listener way|Saffron Quarries>House of Weights>687 641>Choir Gap>754 643>Nai Vara>The Ringing Wood>831 584>Nai Olo|A double switchback avoids the loudest groves.
+road|Winter audience|Nai Vara>Nai Sen>Last Audience>The Index of Sleep>732 761>The Unheard Mile|A chain of refuges with one day of cold exposure.
+under|Sleepwalk|Choir Gap>706 665>The Index of Sleep|The sky is audible through the rock. Use a listener to find the return ladder.
+road|The Oar Vote|Boiling Garden>116 530>Sula Or>Sula Ni>233 551>Sula Vel>Chapel of Pumice|Salt crews carry oars overland after a shore break.
+road|Warm post|Sula Vel>246 577>Keld Tor>196 648>Keld Arn>Keld Eyr|Keep to the steam markers when the sea fog rolls in.
+under|Copper lung|Sula Or>170 598>Flue Nine>Keld Arn|Old exhaust galleries. Travel against the hot draught to stay conscious.
+road|The cracked road|Keld Eyr>Coalpost>225 735>The Split Kiln>314 767>The Long Break|Mail runners mark stable lava with white pebbles.
+
+trail|Six Broken Pitchers|Briarwell>Bramble Kiln>Swallow Pit>Crock Meadow>The Buried Oven>Tallow Copse|Follow the kiln smoke west of the Mere. Bring blue clay back to Fen or keep climbing to the mill with the recovered handle.
+trail|A Flock on Paper|Stag Turn>Skein Fair>Burr Hollow>Spindle Lead>Fold of Knots>Stag Turn|Count the flock at market, then loop north to recover the seals. The fort buys silence. Annet offers winter wool for the truth.
+trail|Names on Ice|The Hook Stair>Isren>Blue Wick>Milkstone Run>Seven Desks>Isren|The keeper lends a heated slate at the first thaw. Protect the inscriptions on the return to earn a bunk for every guild courier.
+trail|A Chain Left Loose|Ismel>419 232>The Pennant Yard>Feather Lode>The Empty Leashes>Counterweight Abbey>Needle Yoke|Take the dry shore south, cross on a kite chain and descend through the cloister. The walker’s licence covers a whole caravan.
+trail|Winter in the Hive|Red Fir Taiga>Isdal>Honey Amber>The Listening Swarm>Comb of the Missing>Red Fir Taiga|Keep the wax cold all the way east. Deliver the voices for a survey escort or return the cylinder for an uncharted sounding.
+trail|The Vanished Address|Ur Adesh>Ur Tesh>White Throat>The Lapping Dunes>House Beneath Salt>The Empty Aqueduct|The debt collector follows the public road. Cut through the salt beds and return the key before the next water auction.
+trail|The Fading Writ|Ensu>Enmei>Paperwing Wood>The Black Nib>Rain Press>Ensu|Begin at the bookbinder’s bench. Match moth dust to a mill mark and the original plate to settle the forgery case.
+trail|One Tide Late|Mizukai>Akekai>Verdigris Pocket>Bellmouth Pools>The Ninth Lock>Lantern Fen|A shallow pole route between the fishing wards. Use the receding tide to free the gong. Follow the first returning fish to the fen.
+trail|Testimony in Red|Enso>Ensai>Painted Eyries>Ochre Lung>Court of Masks>Enso|Trade lacquer for an empty mask, climb by the hawk nests and date its testimony against the landslide before returning to court.
+trail|The Third Sack|Amat Oru>Amat Uri>The Husk Beds>Red Needle Cut>The Borrowed Granary>Amat Oru|Trace the seed diversion quietly. Back the refugee households with guild credit to make the granary a safe stop.
+trail|A Wreck Tomorrow|Nai Olo>Nai Telo>Prism Shelf>Twinwake Strand>Mirror Anchorage>Nai Olo|The tide reader gives you until the next high water to tell the hulls apart. The saved crew offers passage to Sairu.
+trail|A Bell for One Ear|Nai Olo>841 622>Nai Ume>The Low Choir>Quiet Tin>The Half Theatre>Choir Gap|Carry the blank bell inland and tune it to the missing part. The toll keeper can send it south or install it at the pass.
+trail|Walking Beside Her|The Index of Sleep>Nai Leth>Inkstone Drift>The Following Snow>Afterstep Tomb>The Unheard Mile|Take the slate traverse to preserve the footprints. The widower will guide future parties across the final mile if both sets survive.
+trail|One Bowl Short|Sula Ni>Sula Ma>Green Spoon>Soupstone Flats>The Inland Ferry>Sula Ma|Follow the galley seal inland. A rescue gives the ferry cook a full table and the guild a crew willing to sail at night.
+trail|The Heat Thief|Flue Nine>Keld Fen>Black Thread>The Warm Cracks>The Second Bath>Keld Arn|Track the leak through warm rock. Return with a shared heating plan for the council or claim the fitter’s posted bounty.
+trail|Posthumous Post|Coalpost>Keld Oth>Stamping Ground>Dead Letter Seam>Return to Sender>The Long Break|Gather marks on the seaward path. Restart the post for the outlying families or take the machine apart to outfit the southern expedition.
