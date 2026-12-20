@@ -300,6 +300,7 @@ void ACyradilController::SmokeSpells(float Delta)
 
 void ACyradilController::Smoke(float Delta)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("BriarwellCheck"))) return SmokeBriarwell(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilSpells")))
     {
         SmokeSpells(Delta);
@@ -825,7 +826,7 @@ void ACyradilController::Smoke(float Delta)
         Hero->Distance = 1500;
         break;
     case 18:
-        check(Hero->GetActorLocation().X < Square.X+1000);
+        check(Hero->GetActorLocation().X < Square.X+2100);
         check(Hero->IsWeaponStowed());
         Key(EKeys::R,IE_Pressed);
         Key(EKeys::R,IE_Released);
@@ -842,14 +843,14 @@ void ACyradilController::Smoke(float Delta)
     case 21:
         check(Family[0]->GetActorLocation().X>Square.X+400);
         check(Family[1]->GetActorLocation().X>Square.X-100);
-        check(Family[2]->GetActorLocation().Y>-1660);
+        check(Family[2]->GetActorLocation().Y>-2460);
         [[fallthrough]];
     case 23: case 25: case 27:
     {
         if (RoomIndex != INDEX_NONE) Use();
         check(RoomIndex==INDEX_NONE);
         const int32 Id = (SmokeStep-20)/2;
-        const FVector Thresholds[] = {{953,-1540,103},{953,1540,103},{-298,-1530,103},{-1390,1240,103}};
+        const FVector Thresholds[] = {{1153,-1840,103},{1773,1540,103},{-298,-2330,103},{-1390,2050,103}};
         Hero->SetActorLocation(Square+FVector(-174,0,0)+Thresholds[Id-1]);
         checkf(NearbyDoor()==Id,TEXT("Missing exterior %d"),Id);
         Use();
@@ -883,14 +884,15 @@ void ACyradilController::Smoke(float Delta)
         FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Family%d.png"),Speaker),true,false);
         break;
     case 36:
-        check(Plots.Num()==120 && Crowns.Num()==4);
+        check(Plots.Num()==Briar::West && Crowns.Num()==4);
         check(Water && WaterLevel==-78 && Droplets.Num()==24);
-        for (const FBox& Plot : Plots)
+        for (int Id=0; Id<Briar::Parcels; ++Id)
         {
+            const FBox& Plot=Plots[Id];
             FHitResult Hit;
             const auto Ground = Square+Plot.GetCenter();
             check(GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,350),Ground-FVector(0,0,50),ECC_Visibility));
-            checkf(FMath::Abs(Hit.Location.Z-Ground.Z)<1,TEXT("Plot height mismatch %s"),*Ground.ToString());
+            checkf(FMath::Abs(Hit.Location.Z-Ground.Z)<1,TEXT("Plot height mismatch %s hit %s on %s"),*Ground.ToString(),*Hit.Location.ToString(),*GetNameSafe(Hit.GetComponent()));
         }
         Hero->SetActorLocation(Square+FVector(635,2450,103));
         Hero->Distance = 1500;
@@ -945,12 +947,12 @@ void ACyradilController::Smoke(float Delta)
         Hero->SetActorLocation(Square+Plots[5].GetCenter()+FVector(0,0,103));
         break;
     case 62:
-        check(CurrentPlot()==5 && Prompt().Contains(TEXT("10 × 10 m")));
+        check(CurrentPlot()==5 && Prompt().Contains(TEXT("12 × 12 m")));
         FScreenshotRequest::RequestScreenshot(TEXT("HillPlot.png"),true,false);
         break;
     case 63:
         Resources = {};
-        Hero->SetActorLocation(Square+FVector(8800,-12700,572));
+        Hero->SetActorLocation(Square+FVector(8800,-12700,718));
         Key(EKeys::Up,IE_Pressed);
         Key(EKeys::LeftShift,IE_Pressed);
         break;
@@ -967,8 +969,8 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 69:
         Key(EKeys::Right,IE_Released);
-        check(FMath::IsNearlyEqual(Hero->GetActorLocation().Y,5233.,3.));
-        Hero->SetActorLocation(Square+FVector(2640,0,103));
+        check(Hero->GetActorLocation().Y>5230 && Hero->GetCharacterMovement()->IsMovingOnGround());
+        Hero->SetActorLocation(Square+FVector(3640,-500,103));
         break;
     case 70:
         check(!Buildings[0]->IsVisible());
@@ -1031,7 +1033,7 @@ void ACyradilController::Smoke(float Delta)
         check(RoomIndex==INDEX_NONE && NearbyDoor()==5 && Hero->GetActorLocation().Z>129);
         check(FVector::Dist2D(Family[3]->GetActorLocation(),Square+FVector(-1990,-1870,0))<5);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL TOWN HALL PASS"));
-        Hero->SetActorLocation(Square+FVector(1278,0,103));
+        Hero->SetActorLocation(Square+FVector(2278,-500,103));
         Use();
         break;
     case 83:
@@ -1047,7 +1049,7 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 85:
         Key(EKeys::E,IE_Released);
-        check(NoticeTime>0 && Notice==TEXT("No missions available") && !Busy());
+        check(NoticeTime>0 && Notice.Contains(TEXT("planning table")) && !Busy());
         FScreenshotRequest::RequestScreenshot(TEXT("MissionBoard.png"),true,false);
         break;
     case 86:
@@ -1431,6 +1433,221 @@ TSharedPtr<SButton> FindControl(const TSharedRef<SWidget>& Root,FName Name)
         if (auto Found = FindControl(Children->GetChildAt(I),Name)) return Found;
     return {};
 }
+}
+
+void ACyradilController::SmokeBriarwell(float Delta)
+{
+    using namespace Briar;
+    SmokeTime+=Delta;
+    if (SmokeTime<(SmokeStep==0 ? 2.f : .8f)) return;
+    SmokeTime=0;
+    auto Click=[this](FString Name){
+        auto Button=FindControl(Overlay.ToSharedRef(),FName(*Name));
+        checkf(Button,TEXT("Missing planning button %s"),*Name);
+        Button->SimulateClick();
+    };
+    auto& G=Look->Village.State;
+    switch (SmokeStep++)
+    {
+    case 0:
+        StartHeir();
+        bConfirmReplacement=true;
+        EnterHall();
+        Travel(INDEX_NONE);
+        for (int I=0; I<Parcels; ++I)
+        {
+            FHitResult Hit;
+            const auto Ground=Square+Plots[I].GetCenter();
+            const bool Found=GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,350),Ground-FVector(0,0,50),ECC_Visibility);
+            checkf(Found && FMath::Abs(Hit.Location.Z-Ground.Z)<1,TEXT("Ground mismatch at plot %d, hit %s"),I,*Hit.Location.ToString());
+        }
+        Travel(0);
+        Hero->SetActorLocation({186,-720,103});
+        break;
+    case 1:
+        check(AtTable());
+        FScreenshotRequest::RequestScreenshot(TEXT("Charter.png"),true,false);
+        break;
+    case 2:
+        Use();
+        check(bPlanning && Look->Gold==90);
+        break;
+    case 3:
+        FScreenshotRequest::RequestScreenshot(TEXT("Plan.png"),true,false);
+        break;
+    case 4:
+    {
+        Click(TEXT(">"));
+        Click(TEXT("Build"));
+        auto* Loaded=Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Loaded && Loaded->Village.State.Site[0].Work==10 && Loaded->Village.State.Site[0].Style==1);
+        check(Loaded->Gold==78 && !G.Recruit());
+        Selection=1;
+        Ledger();
+        Click(TEXT("Farm"));
+        Click(TEXT("Build"));
+        Selection=Parcels;
+        Ledger();
+        Click(TEXT("Repair home"));
+        TickSettlement(11);
+        check(G.Site[Parcels].Beds()==2 && G.Beds()==2);
+        Click(TEXT("Members"));
+        Click(TEXT("Recruit   /   Kit Moss"));
+        Click(TEXT("Farmer"));
+        check(G.People[0].Job==Farm);
+        break;
+    }
+    case 5:
+        FScreenshotRequest::RequestScreenshot(TEXT("Roster.png"),true,false);
+        break;
+    case 6:
+        Back();
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+Front(0)+FVector(-205,0,103));
+        Hero->Distance=1420;
+        break;
+    case 7:
+        check(NearbyDoor()==6 && Walkers.Num()>0);
+        FScreenshotRequest::RequestScreenshot(TEXT("Willow1.png"),true,false);
+        break;
+    case 8:
+        Use();
+        check(RoomIndex==6);
+        Hero->SetActorLocation(Inside(6)+FVector(-400,0,103));
+        break;
+    case 9:
+        check(Hero->GetCharacterMovement()->IsMovingOnGround());
+        FScreenshotRequest::RequestScreenshot(TEXT("Beds.png"),true,false);
+        break;
+    case 10:
+        Travel(0);
+        Hero->SetActorLocation({186,-720,103});
+        Use();
+        Click(TEXT("Village plan"));
+        Selection=0;
+        Ledger();
+        Click(TEXT("Upgrade"));
+        TickSettlement(20);
+        check(G.Site[0].Level==2 && G.Beds()==4);
+        Back();
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+Front(0)+FVector(-205,0,103));
+        Hero->Distance=1420;
+        break;
+    case 11:
+        FScreenshotRequest::RequestScreenshot(TEXT("Willow2.png"),true,false);
+        break;
+    case 12:
+    {
+        Travel(0);
+        Look->Gold=6000;
+        G.Stock[Lumber]=1500;
+        G.Stock[Mine]=900;
+        for (int Level=1; Level<=3; ++Level)
+        {
+            for (int I=0; I<Sites; ++I)
+            {
+                if (I==Guild || G.Site[I].Level>=Level) continue;
+                const int Kind=I>=Parcels ? G.Site[I].Kind : I>=16 || I==0 ? House : I+1;
+                check(G.Start(I,Kind,I%8,Look->Gold));
+            }
+            TickSettlement(30);
+        }
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+Front(Guild)+FVector(-130,0,103));
+        Hero->Distance=3100;
+        break;
+    }
+    case 13:
+    {
+        const int Next=G.Rank()+1;
+        check(G.Start(Guild,Hall,0,Look->Gold));
+        if (Next==5) Hero->SetActorLocation(Square+Front(Guild)+FVector(658,1230,103));
+        TickSettlement(53);
+        check(NearbyDoor()==0);
+        check(G.Rank()==Next);
+        for (int Side : {-1,1})
+        {
+            FHitResult Hit;
+            const auto Ground=Square+Front(Guild)+FVector(658,Side*1230.,0);
+            const bool Found=GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,900),Ground+FVector(0,0,100),ECC_Visibility);
+            check(Found==(Next>=5));
+            if (Found) check(FMath::IsNearlyEqual(Hit.Location.Z-Ground.Z,Next>=7 ? 736. : 420.,1.));
+        }
+        break;
+    }
+    case 14:
+        FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Guild%d.png"),G.Rank()),true,false);
+        if (G.Rank()<10) SmokeStep=13;
+        break;
+    case 15:
+    {
+        Travel(0);
+        while (G.Recruit()) {}
+        for (int Job=Farm; Job<=Market; ++Job) check(G.Assign(Job,Job));
+        check(G.Size==48 && G.Rank()==10);
+        TickSettlement(60);
+        check(G.Stock[Tailor]>0 && G.Stock[Apothecary]>0);
+        check(Save());
+        const auto* Full=Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Full && G==Full->Village.State);
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+Front(0)+FVector(-205,0,103));
+        Hero->Distance=1420;
+        break;
+    }
+    case 16:
+        FScreenshotRequest::RequestScreenshot(TEXT("Willow3.png"),true,false);
+        break;
+    case 17:
+        for (int Id=0; Id<West; ++Id)
+        {
+            Hero->SetActorLocation(Square+Front(Id)+FVector(-180,0,103));
+            checkf(NearbyDoor()==6+Id,TEXT("Missing site %d"),Id);
+            Use();
+            check(RoomIndex==6+Id && NearbyDoor()==RoomIndex);
+            Use();
+            check(RoomIndex==-1);
+        }
+        Hero->SetActorLocation(Square+Front(Guild)+FVector(-160,0,103));
+        check(NearbyDoor()==0);
+        Hero->SetActorLocation(Square+Front(Guild)+FVector(1160,1230,103));
+        break;
+    case 18:
+        check(!Facades.FindChecked(Guild)->IsVisible());
+        break;
+    case 19:
+        Travel(0);
+        Hero->SetActorLocation({-633,0,103});
+        check(AnnexSite()==Guild);
+        Use();
+        check(InAnnex());
+        break;
+    case 20:
+    {
+        Use();
+        check(RoomIndex==0);
+        check(G.Swap(0,4) && G.Swap(1,19));
+        for (int I : {0,1,4,19}) UpdateSite(I);
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+FVector(700,3800,204));
+        bool Crossed=false;
+        for (G.Time=0; G.Time<54; ++G.Time)
+        {
+            WalkVillage(.016f);
+            const int Index=WalkerIds.Find(0);
+            if (Index==INDEX_NONE) continue;
+            const auto Gap=Walkers[Index]->GetActorLocation()-Square;
+            if (FMath::Abs(Gap.Y-3800)>500) continue;
+            check(FMath::Abs(Gap.X-700)<170 && Gap.Z>150);
+            Crossed=true;
+        }
+        check(Crossed);
+        UGameplayStatics::DeleteGameInSlot(Slot,0);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL BRIARWELL PASS"));
+        FPlatformMisc::RequestExit(false);
+    }
+    }
 }
 
 void ACyradilController::SmokeGuildkeeper(float Delta)

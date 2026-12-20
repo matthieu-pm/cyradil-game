@@ -70,7 +70,9 @@ void ACyradilController::BeginPlay()
         BeginVellmoor();
         return;
     }
+    ReadSites();
     Voxel::BuildRoom(Root);
+    Voxel::Add(Root,TEXT("Village/Plan"),FVector(316,-732,94));
     Dummy = Voxel::Add(Root,TEXT("Dummy"),Post);
     BuildGoblins(Root);
     Hero = GetWorld()->SpawnActor<AHeir>(Spawn,FRotator::ZeroRotator);
@@ -146,7 +148,7 @@ void ACyradilController::Right(float Value)
 void ACyradilController::Zoom(float Value)
 {
     if (Hero && !Hero->bCreating)
-        Hero->Distance = FMath::Clamp(Hero->Distance-Value*80,690.f,1500.f);
+        Hero->Distance = FMath::Clamp(Hero->Distance-Value*80,690.f,Hero->bOutside && !Town ? 3100.f : 1500.f);
 }
 
 int32 ACyradilController::ClosestTarget() const
@@ -270,6 +272,7 @@ void ACyradilController::PlayerTick(float Delta)
     }
     if (Casting != INDEX_NONE && Target.Recovery <= 0) Casting = INDEX_NONE;
     if (Hero->bCreating) return;
+    if (!Town) TickSettlement(Delta);
     if (Town) TickVellmoor(Delta);
     else if (RoomIndex == INDEX_NONE) TickVillage(Delta);
     const bool bHit = Target.Flash > 0;
@@ -458,6 +461,11 @@ void ACyradilController::EnterHall()
 void ACyradilController::ResumeHall()
 {
     bConfirmReplacement = bNewDraft = false;
+    Selection=Worker=LedgerTab=0;
+    VillageClock=0;
+    UpdateHall();
+    if (VillageRoot)
+        for (int I=0; I<Briar::Sites; ++I) UpdateSite(I);
     Resources = {};
     Health = Look->Effective().MaxHealth();
     Hero->bCreating = false;
@@ -482,5 +490,6 @@ void ACyradilController::EndPlay(const EEndPlayReason::Type Reason)
     if (Overlay.IsValid() && GetWorld()->GetGameViewport())
         GetWorld()->GetGameViewport()->RemoveViewportWidgetContent(Overlay.ToSharedRef());
     Overlay.Reset();
+    if (!Town && Look && Hero && !Hero->bCreating && Look->Village.State.Funded && Slot!=TEXT("CyradilSmoke")) Save();
     Super::EndPlay(Reason);
 }

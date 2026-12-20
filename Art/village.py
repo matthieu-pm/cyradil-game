@@ -367,13 +367,20 @@ def guildhall():
             box(side*883,1514+i*50,49,46,49,97,rng.choice(rock))
             box(i*93-837,1960+side*473,49,92,44,97,rng.choice(rock))
     mesh('GuildBase')
+    guild_front(False)
+    with decoration(8219):
+        guild_front(True)
+    block(0,1424,504,102,360)
+
+
+def guild_front(restored):
     box(0,1960,227,1800,982,452,'6c6766')
     for i in range(-10,11):
         for j in range(9):
             box(i*85+(j%2)*20,1465,j*47+24,84,38,46,pick(rock))
     for s in sides:
         x = 660*s
-        roof(x,1950,467,470,988,tile,1 if s==1 else 0)
+        roof(x,1950,467,470,988,tile,1 if s==1 and not restored else 0)
         box(x,1462,485,470,41,131,beamwood)
         for dx in [-99,99]:
             window(x+dx,1429,214,True)
@@ -391,12 +398,15 @@ def guildhall():
             length=238-abs(i)*15-rand(0,29)
             box(s*332+i*21,1345,490-length/2,22,10,length,teal if abs(i)<3 else brass)
         crest(s*332,1335,391,14)
-        rubble(552*s,1304,14,79)
+        if restored:
+            planter(552*s,1304,232,3)
+        else:
+            rubble(552*s,1304,14,79)
     box(0,1970,507,820,1030,174,beamwood)
     for i in range(-9,10):
         height = 49+int(9-abs(i))*32
         box(i*44,1970,581+height/2,44,1060,height,cream if i%3 else beamwood)
-    roof(0,1960,580,822,1070,tile,1)
+    roof(0,1960,580,822,1070,tile,0 if restored else 1)
     for s in sides:
         beam((0,1408,579),(360*s,1408,802),32,beamwood)
     box(0,1405,500,864,56,39,timber[0])
@@ -406,8 +416,7 @@ def guildhall():
     for s in sides:
         box(s*90,1355,423,59,12,7,brass)
     entrance(0,1422)
-    block(0,1424,504,102,360)
-    mesh('Guild')
+    mesh('GuildRenewed' if restored else 'Guild',hidden=restored)
 
 
 def fence(x,y,count,dx,dy):
@@ -466,11 +475,27 @@ def well():
         mesh('Canopy10')
 
 
-guildhall()
-cottage(-1540,953,'West',2)
-cottage(1540,953,'Home',0)
-cottage(-1530,-298,'Forge',0,True)
-cottage(1240,-1390,'South',1)
+
+@contextmanager
+def district(east,north):
+    start=len(scene.objects)
+    yield
+    for obj in list(scene.objects)[start:]:
+        if obj.type=='MESH':
+            for vertex in obj.data.vertices:
+                vertex.co.x+=east
+                vertex.co.y+=north
+        else:
+            obj.location.x+=east
+            obj.location.y+=north
+
+
+with district(-500,1000):
+    guildhall()
+cottage(-1840,1153,'West',2)
+cottage(1540,1773,'Home',0)
+cottage(-2330,-298,'Forge',0,True)
+cottage(2050,-1390,'South',1)
 well()
 
 
@@ -527,18 +552,19 @@ for i in [-2,-1,1,2]:
             box(x+dx,y+dy,22,25,24,rand(14,32),pick(leaves))
         box(x,y,36,32,32,26,pick(['acbb4e','7ca847','e3a042']))
 mesh('Garden')
-box(-1828,-500,37,93,82,73,timber[0])
-for z,w in [(78,94),(93,54),(114,123)]:
-    box(-1828,-500,z,w,59,20,iron)
-box(-1753,-500,118,43,35,14,iron)
-block(-1828,-500,113,92,124)
-for i in range(4):
-    box(-1260,-418,24+32*i,197-i*26,92,31,pick(rock))
-box(-1260,-418,158,150,84,24,coal)
-for i in range(19):
-    box(-1260+rand(-66,66),-418+rand(-34,34),174,18,16,rand(7,28),pick(['f48a2a','ed5223','ffbd55',coal]))
-block(-1260,-418,198,100,172)
-mesh('Anvil')
+with district(-800,0):
+    box(-1828,-500,37,93,82,73,timber[0])
+    for z,w in [(78,94),(93,54),(114,123)]:
+        box(-1828,-500,z,w,59,20,iron)
+    box(-1753,-500,118,43,35,14,iron)
+    block(-1828,-500,113,92,124)
+    for i in range(4):
+        box(-1260,-418,24+32*i,197-i*26,92,31,pick(rock))
+    box(-1260,-418,158,150,84,24,coal)
+    for i in range(19):
+        box(-1260+rand(-66,66),-418+rand(-34,34),174,18,16,rand(7,28),pick(['f48a2a','ed5223','ffbd55',coal]))
+    block(-1260,-418,198,100,172)
+    mesh('Anvil')
 
 for x,y in [(-655,480),(573,488)]:
     bench(x,y)
@@ -590,13 +616,13 @@ with decoration(1721):
 
 def path(x,y):
     radius=math.hypot(x,y)
-    road=min(abs(x)-164,abs(y-691)-131,
+    road=min(abs(x)-164 if y<1150 else abs(x+min(500,(y-1058)*.68))-168,abs(y-691)-131,
              abs(y+526)-133 if x<0 else 999,
              abs(y+495)-131 if x>0 else 999,
-             abs(x-1240)-118 if y<-500 else 999,
-             abs(x+1140)-150 if y<-450 else 999,
+             abs(x-2050)-118 if y<-500 else 999,
+             abs(x+1810)-145 if y>720 else abs(x+1140)-150 if y<-450 else 999,
              abs(x-1480)-95 if -469<y<760 else 999)
-    return min(radius-488,road)
+    return min(radius-488,road,abs(x-1540)-128 if y>700 else 999)
 
 
 def market_path(x,y):
@@ -953,7 +979,7 @@ for x,y in [(-815,1148),(795,1176),(-937,244),(944,239),(-1799,812),(2031,469),(
             (-167,-1637),(310,-1685),(1802,-1596),(-2132,1232),(2127,-265),(-390,147)]:
     thicket(x,y,20)
 mesh('Shrubs')
-for index,(x,y) in enumerate([(-911,1191),(918,1204),(-2066,1308),(2068,1330),(-2320,-1528),(2050,-1569)],2):
+for index,(x,y) in enumerate([(-911,1191),(918,1204),(-2470,1308),(2068,1330),(-2320,-1528),(1480,-1569)],2):
     tree(x,y,rand(389,531))
     block(x,y,71,71,380)
     mesh(f'Canopy{index}')
@@ -987,12 +1013,12 @@ for s in sides:
 block(-437,-889,224,174,103)
 rubble(-422,-1026,24,97)
 for x in [1889,2180]:
-    box(x,735,103,13,13,206,beamwood)
-    block(x,735,14,14,212)
-beam((1889,735,194),(2180,735,194),4,cream)
+    box(x,1010,103,13,13,206,beamwood)
+    block(x,1010,14,14,212)
+beam((1889,1010,194),(2180,1010,194),4,cream)
 for i in range(5):
     h=rand(64,106)
-    box(1932+i*52,735,194-h/2,43,9,h,[cream,teal,'9e4640',cream,cream][i])
+    box(1932+i*52,1010,194-h/2,43,9,h,[cream,teal,'9e4640',cream,cream][i])
 mesh('Overgrowth')
 
 town_hall(-1560,-1870)
@@ -1004,7 +1030,25 @@ for s in sides:
 box(0,13,0,12,4,34,oak[0])
 mesh('Tool3',hidden=True)
 
+with decoration(775):
+    for i,(x,y) in enumerate([(-1103,2046),(868,1570),(2257,1364),(2829,-984),(-1112,1575),(854,2266)]):
+        blossom_tree(x,y,11+i)
+    for x,y in [(-1083,1836),(790,1815),(2799,1119),(-1132,1396)]:
+        bench(x,y)
+        planter(x-151,y,90)
+        planter(x+151,y,90)
+    for x,y in [(-994,2216),(232,2136),(2754,-451),(2847,1567)]:
+        lamp(x,y)
+    for x in (-1025,27):
+        for j in range(3):
+            planter(x,2330+j*45,301)
+    for x,y in [(-934,1647),(28,1730),(2424,1443),(2131,1015),(712,2053)]:
+        flowers(x,y,0,45,98)
+    pennants(-994,2216,232)
+    mesh('Court')
 highlands.build(beam,lantern,market_path)
+import renewal
+renewal.make(globals())
 
 scene.world = bpy.data.worlds.new('Briarwell')
 scene.world.color=(.36,.44,.55)
@@ -1019,9 +1063,9 @@ scene.collection.objects.link(camera)
 scene.camera = camera
 camera.data.clip_end = 120000
 camera.data.type = 'ORTHO'
-camera.data.ortho_scale = 12100
-camera.location=(1700,-16100,18750)
-camera.rotation_euler=(Vector((1700,160,40))-camera.location).to_track_quat('-Z','Y').to_euler()
+camera.data.ortho_scale = 30200
+camera.location=(0,-16100,21750)
+camera.rotation_euler=(Vector((0,1000,40))-camera.location).to_track_quat('-Z','Y').to_euler()
 scene.render.engine='CYCLES'
 scene.cycles.samples=4
 scene.render.resolution_x=1440

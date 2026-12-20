@@ -125,10 +125,25 @@ public:
         {
             for (const auto& Wolf : P->Pack)
             {
+                if (!Wolf->CanSee(P->Hero)) continue;
                 const bool Elite = Wolf->Rank==Wolves::ERank::Elite;
                 const auto& Combat = Wolf->Combat;
                 Overhead(Wolf->GetActorLocation()+FVector(0,0,98),Elite ? TEXT("Alpha wolf") : TEXT("Wolf"),
                     Combat.Stats.Level,Combat.Health,Combat.Stats.Health,Blood,Elite);
+            }
+            TArray<FVector2D,TInlineAllocator<12>> Names;
+            for (int32 I=0; I<P->Walkers.Num(); ++I)
+            {
+                const auto At=P->Walkers[I]->GetActorLocation();
+                if (FVector::Dist2D(At,P->Hero->GetActorLocation())>550) continue;
+                const int Id=P->WalkerIds[I];
+                FVector2D Point;
+                if (!Project(At+FVector(0,0,148),Point)) continue;
+                if (Names.ContainsByPredicate([&](FVector2D N){
+                    return FMath::Abs(N.X-Point.X)<105 && FMath::Abs(N.Y-Point.Y)<24;
+                })) continue;
+                Names.Add(Point);
+                Label(P->WorkerName(Id),Point.X,Point.Y,14,Id<Briar::Members ? Green : Gold,100);
             }
             for (int32 I=0; I<P->Family.Num(); ++I)
             {

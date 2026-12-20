@@ -7,7 +7,14 @@ folder = Path(__file__).resolve().parents[1] / 'Content/Voxels/Village'
 buildings = ['West','Home','Forge','South','Guild','TownHall']
 assets = buildings + [name+'Base' for name in buildings] + [
     'Ground','Hills','Survey','Bridge','Deck','River','Banks','Droplet','Square','Commons','Garden','Well','Market','Anvil','Overgrowth',
-    'Stall','Shrubs','HallDoor','Broken','Hearth','Smithy','Bakery','Council','Tool0','Tool1','Tool2','Tool3'] + [f'Canopy{i}' for i in range(11)]
+    'Stall','Shrubs','HallDoor','Broken','Hearth','Smithy','Bakery','Council','Tool0','Tool1','Tool2','Tool3'] + [f'Canopy{i}' for i in range(17)]
+assets += ['Lanes','Scaffold','Plan','Restored','GuildRenewed','Court','WingDoor']
+assets += [f'Gable{i}_{level}' for i in range(8) for level in range(4)]
+assets += [f'Bed{i}' for i in range(8)]
+assets += [f'{prefix}{i}' for prefix in ['Shop','Bench'] for i in range(2,17)]
+assets += [f'Room{i}' for i in range(1,4)]+['GuildStandard']
+assets += ['Hall'+part for part in ('Lanterns','Entry','Storey','Roof','Balcony','Wings',
+                                    'Galleries','WingRoof','Banners','Pediment')]
 trees = []
 for row in (folder/'groves.txt').read_text().splitlines():
     name,x,y,z = row.split()
@@ -44,8 +51,9 @@ for name in assets:
 boxes = [list(map(float,row.split())) for row in (folder/'collision.txt').read_text().splitlines()]
 plots = [list(map(float,row.split())) for row in (folder/'plots.txt').read_text().splitlines()]
 assert all(len(river[x])==13 and max(river[x])-min(river[x])==1200 for x in range(-17500,17501,100))
-assert len(plots)==120 and max(ground.values())>1500
+assert len(plots)==23+11 and max(ground.values())>1500
 for index,(x,y,z,w,d) in enumerate(plots):
+    assert z==0 and w==d==600
     for a,b,_,u,v in plots[:index]:
         assert abs(a-x)>w+u or abs(b-y)>d+v
     for a in range(int(x-w),int(x+w)+1,100):
@@ -88,9 +96,9 @@ def flood(x,y):
     return seen
 
 
-outside = flood(1200,0)
-for x,y in [(1250,0),(800,-1550),(800,1550),(-475,-1525),(-1550,1250),(-2025,-1560),(-2115,-1810),
-            (250,200),(-575,-1650),(-425,1475),(175,1475),(-1075,-850)] + [p[:2] for p in plots]:
+outside = flood(2200,-500)
+for x,y in [(2250,-500),(1000,-1840),(1618,1540),(-475,-2330),(-1550,2050),(-2025,-1560),(-2115,-1810),
+            (250,200),(-575,-2450),(-425,1475),(175,1475),(-1075,-850)] + [p[:2] for p in plots]:
     assert (round(x/step),round(y/step)) in outside,(x,y)
 # Follow the paved lane south past the shared table, then west to the steps.
 assert all((x//step,-850//step) in outside for x in range(-2100,-950,step))
@@ -103,6 +111,23 @@ for x,y in ([(-2040,y) for y in range(-1050,1,50)] +
 for x,y in [(-13100,4400),(-5400,3300),(700,3800),(6700,4400),(13700,3600)]:
     assert min(river[x])+600==y and ground[x,y]<-78
     assert all((x//step,b//step) in outside for b in range(y-800,y+801,step))
+# Recheck the street network with every household restored and every guild parcel full.
+for x,y,_,_,_ in plots:
+    for i in range(int(x)-350,int(x)+351,step):
+        for j in range(int(y)-450,int(y)+451,step):
+            walls.add((i//step,j//step))
+for side in (-1,1):
+    for x in range(2700-50,3460+51,step):
+        for y in range(850,1650,step):
+            walls.add((x//step,(-500+side*y)//step))
+full = flood(2200,-500)
+for side in (-1,1):
+    assert all((x//step,(-500+side*1750)//step) in full for x in range(2500,4000,step))
+for x,y,_,_,_ in plots:
+    assert ((x-500)//step,y//step) in full,(x,y)
+for y in range(-13000,13001,step):
+    bend = round((2*math.sin((y/100+24)/11)+math.sin((y/100+24)/7))*min(1,max(0,(abs(y/100-12)-35)/12)))
+    assert ((700+bend*100)//step,y//step) in full,y
 for i in range(4):
     assert (-31800//step,i*3200//step) in flood(-32000,i*3200)
 council = flood(-31800,12800)

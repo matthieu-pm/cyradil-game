@@ -18,7 +18,7 @@ Warriors can also wield the seven legendary swords below. Changing class keeps y
 
 Each basic attack randomly picks one of five motions for the equipped weapon: library sword cuts for the longsword, thrusts, hooks and slashes for the dirk, and throws, chops, thrusts and sweeps for the staff and scepter. The bow keeps its five hand-made draws. Consecutive attacks can repeat. The weapon sets the range and the physical attack type. The class supplies base damage and recovery. Mages cast Ember bolt and priests cast Sunstrike with either magical weapon.
 
-A new heir starts with the Human outfit and the class's default weapon. The creator also lets you start with other gear. Guild management, quests, jobs and recruitment are future work.
+A new heir starts with the Human outfit and the class's default weapon. The creator also lets you start with other gear. Manage the guild at the planning table inside the hall.
 
 ## Spells and techniques
 
@@ -88,7 +88,7 @@ Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP
 
 ## Guild hall
 
-At level 0, follow the carpet north past the broken tables. Reception and the empty mission board are left of the double doors. The bar is on the right. Stand in front of the board and press **E** to check for missions.
+At level 0, follow the carpet north past the broken tables. The planning table and mission board are left of the double doors. The bar is on the right. Walk up to the table and press **E** to open the village plan.
 
 ### Combat
 
@@ -137,13 +137,36 @@ Saves made before the inventory existed keep their look. Each piece the heir was
 
 ## Briarwell
 
-From the guild hall, follow the carpet north to the double doors and press **E**. Outside, the hall stands at the north end of the square. The covered well marks its center, with benches under the flowering trees. The ruined market is southwest and the garden is east.
+Leave the hall by the double doors. The path runs south through the flowering court to the well. Turn west for the forge and the hillside lanes, east for the garden, river walk and stone bridge, or south for the ruined market and town hall. The river flows south through the 450 × 350 metre valley. Pale stones mark the four wading routes. Deep water blocks travel.
 
-Briarwell spans 450 metres east to west and 350 metres north to south. Follow the road east past the garden and cross the stone arch bridge into the apple orchards. The river also has four shallow crossings, two on either side of the bridge. Look for pale stones in the water. Deep water blocks travel. The river flows south, with foam along the banks and ripples and splashes as your boots enter the shallows.
+### Rebuild the village
 
-The lanes lead to farmland, wooded hills and 120 level building plots. Step between the teal and gold stakes to see the plot number and dimensions. Sizes range from 10 × 10 to 20 × 16 metres. Construction is reserved for a later version.
+Use **E** at the hall planning table. The charter chest grants 90 gold once, with 30 wood and 18 ore in store. Choose one of the 23 numbered sites, pick **Guild house**, cycle the eight designs with the arrows and choose **Build**. The first house takes ten seconds. Recruit a member under **Members**, then build a workplace and assign a job. New members patrol until assigned. Press **Esc** to leave the table.
 
-All six buildings have interiors. Approach the front door on the south side to enter. Use the door at the top of each room to go back out. The Vale family lives in the northeast cottage. The western cottage has lost part of its roof, the smithy is west of the well, and the abandoned bakery is in the southeast.
+- Every guild parcel is 12 × 12 metres. Houses sleep two, four or six members at levels 1, 2 and 3. Eight fully upgraded houses fit all 48 members and leave room for every workplace and the library. You can swap finished buildings and rehouse occupants when removing a surplus house.
+- C1 through C12 are civilian cottages, including the western ruin. Repair one for 6 gold, 2 wood and 1 ore. Two residents return at each level, separate from guild capacity. Members and villagers follow the streets between home and daytime destinations. A game day lasts two minutes.
+- The heir runs the guild hall. Recruitment, construction, repairs, upgrades and contracts earn reputation. The hall starts at level 0. Rank N requires 10 × N² reputation and a paid renovation. Each rank adds a gold piece per production cycle and three per contract. Look for the new wing entrance along the south wall after the first renovation. Ranks 3, 6 and 9 each raise the roof by a full storey. Both side wings open out at rank 5 and gain upper galleries at rank 7. Rank 10 crowns the entrance with the guild crest. The town hall, Vale cottage, forge and seed pantry also have upgrades.
+- Every 30 seconds the village gathers basic supplies and pays patrol income. Each staffed workshop can make one unit per worker per level per cycle if supplies allow. The storehouse buys wood and ore and sells goods in batches of up to five. Deliver four requested goods or defeat three wolves or goblins to claim a contract.
+- Press **E** at a front door to enter. Step away from the exit to use services. Rest in a house, share a meal at a stocked bakery or tavern, or bottle a tonic at the apothecary. Construction, assignments, stock, time and reputation save with the heir. Progress runs during play.
+
+| Job | Workplace | Output or benefit |
+| --- | --- | --- |
+| Farmer | Farm | Grain |
+| Baker | Bakery | Grain into bread |
+| Alchemist | Apothecary | Tonics |
+| Miner | Ore yard | Ore |
+| Smith | Smithy | Ore into tools |
+| Lumberjack | Lumberyard | Wood |
+| Builder | Builder's shop | Faster construction |
+| Jeweler | Jeweler | Ore into gems |
+| Tailor | Tailor | Hides into cloth |
+| Cook | Tavern | Fish into meals |
+| Hunter | Hunting lodge | Hides |
+| Fisherman | Fishery | Fish |
+| Enchanter | Enchanter | Gems into runes |
+| Merchant | Market | Better prices and gold income |
+
+The library improves patrol earnings. The Vale garden and pantry supply grain, Oren's forge provides ore, and the town hall improves sale prices.
 
 From the market, pass under the pennants and follow the stone path past the long table to the town hall bell tower. Press **E** beside Mayor Alden on the left of the steps to talk about the Vales. Use **E** at the double doors to explore the council room.
 
@@ -348,7 +371,7 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
-Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five smaller interiors sit south of the outdoor map in the Blender scene. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
+Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five original smaller interiors sit south of the outdoor map. [Renewal](Art/renewal.py) builds the hidden modular facades, furnishings, rooms and hall stages. Plot markers have stable numeric IDs. The first 23 belong to the guild and the next 11 hold civilian cottages. The western ruin supplies C12. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
 [Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
 
@@ -513,6 +536,8 @@ Tools/mac.sh play -CyradilGuildkeeper -CyradilSmoke -unattended
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/resources.cpp -o /tmp/cyradil-resources
 /tmp/cyradil-resources
 python3 Tests/village.py
+clang++ -std=c++20 Tests/briarwell.cpp -o /tmp/briarwell && /tmp/briarwell
+Tools/mac.sh play -CyradilSmoke -BriarwellCheck -unattended
 python3 Tests/vellmoor.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/trade.cpp -o /tmp/cyradil-trade
 /tmp/cyradil-trade

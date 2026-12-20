@@ -24,11 +24,11 @@ struct FDoor
 };
 
 const FDoor Doors[] = {
-    {TEXT("Guild hall"),TEXT("Guild"),nullptr,{1422,0,0},{685,0,0},950,1920,1030},
-    {TEXT("Roofless cottage"),TEXT("West"),TEXT("Broken"),{953,-1540,0},{-31560,0,0}},
-    {TEXT("Vale family cottage"),TEXT("Home"),TEXT("Hearth"),{953,1540,0},{-31560,3200,0}},
-    {TEXT("Old smithy"),TEXT("Forge"),TEXT("Smithy"),{-298,-1530,0},{-31560,6400,0}},
-    {TEXT("Baker's cottage"),TEXT("South"),TEXT("Bakery"),{-1390,1240,0},{-31560,9600,0}},
+    {TEXT("Guild hall"),TEXT("Guild"),nullptr,{2422,-500,0},{685,0,0},950,1920,1030},
+    {TEXT("Western cottage"),TEXT("West"),TEXT("Broken"),{1153,-1840,0},{-31560,0,0}},
+    {TEXT("Vale family cottage"),TEXT("Home"),TEXT("Hearth"),{1773,1540,0},{-31560,3200,0}},
+    {TEXT("Oren's forge"),TEXT("Forge"),TEXT("Smithy"),{-298,-2330,0},{-31560,6400,0}},
+    {TEXT("Seed pantry"),TEXT("South"),TEXT("Bakery"),{-1390,2050,0},{-31560,9600,0}},
     {TEXT("Town hall"),TEXT("TownHall"),TEXT("Council"),{-1870,-1560,30},{-31560,12800,0},550,1380,640}
 };
 
@@ -55,11 +55,11 @@ const FResident Residents[] = {
          TEXT("We ate the seed potatoes in winter. I kept the beans sewn into the hem of my coat."),
          TEXT("If they flower before the first frost, the three of us will eat well.")},
         {193,1480,102},-90,{TEXT("Plant"),TEXT("Harvest")}},
-    {TEXT("Oren"),{-581,-1740,102},-48,3,0,2,Training::NoCape,Training::NoHead,
+    {TEXT("Oren"),{-581,-2540,102},-48,3,0,2,Training::NoCape,Training::NoHead,
         {TEXT("I can mend a plough, but a cart wheel takes a wheelwright."),
          TEXT("My son was the last one here who knew how. He left to find work by the sea."),
          TEXT("Tess keeps asking when he'll be back. I keep that forge warm, just in case.")},
-        {-550,-1265,102},0,{TEXT("Hammer"),TEXT("Kneel")}},
+        {-550,-2065,102},0,{TEXT("Hammer"),TEXT("Kneel")}},
     {TEXT("Mayor Alden"),{-1990,-1870,133},155,3,0,13,2,17,
         {TEXT("Town hall's open. Mind the last bench on the right. The roof got there first."),
          TEXT("Mira Vale paid rent in beans. I marked her paid and slipped them back."),
@@ -67,23 +67,21 @@ const FResident Residents[] = {
 };
 }
 
+FVector ACyradilController::Front(int32 Id) const
+{
+    if (Id<Briar::West) return Plots[Id].GetCenter()-FVector(330,0,0);
+    constexpr int Index[]={1,0,5,2,3,4};
+    return Doors[Index[Id-Briar::West]].Outside;
+}
+
 FVector ACyradilController::Inside(int32 Id)
 {
+    if (Id>=6) return Square+FVector(-35000,0,0);
     return Doors[Id].Inside+(Id == 0 ? FVector::ZeroVector : Square);
 }
 
-void ACyradilController::BuildVillage()
+void ACyradilController::ReadSites()
 {
-    auto* World = GetWorld();
-    auto* Settlement = World->SpawnActor<AActor>();
-    auto* Root = NewObject<USceneComponent>(Settlement);
-    Settlement->SetRootComponent(Root);
-    Root->RegisterComponent();
-    Settlement->SetActorLocation(Square);
-    auto Part = [Root](const FString& Name) { return Voxel::Add(Root,TEXT("Village/")+Name); };
-    for (const TCHAR* Name : {TEXT("Village/Hills"),TEXT("Village/Deck")})
-        Voxel::Add(Root,Name,FVector::ZeroVector,FColor::White,true);
-    Voxel::Groves(Root,Crowns);
     TArray<FString> Rows;
     FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Voxels/Village/plots.txt")));
     for (const auto& Row : Rows)
@@ -94,7 +92,23 @@ void ACyradilController::BuildVillage()
         const FVector Radius(FCString::Atod(*Fields[3]),FCString::Atod(*Fields[4]),0);
         Plots.Add(FBox::BuildAABB(Center,Radius));
     }
-    for (const TCHAR* Name : {TEXT("Ground"),TEXT("Bridge"),TEXT("Banks"),TEXT("Survey"),TEXT("Square"),TEXT("Commons"),TEXT("Garden"),
+    check(Plots.Num()==Briar::West);
+}
+
+void ACyradilController::BuildVillage()
+{
+    auto* World = GetWorld();
+    auto* Settlement = World->SpawnActor<AActor>();
+    auto* Root = NewObject<USceneComponent>(Settlement);
+    VillageRoot=Root;
+    Settlement->SetRootComponent(Root);
+    Root->RegisterComponent();
+    Settlement->SetActorLocation(Square);
+    auto Part = [Root](const FString& Name) { return Voxel::Add(Root,TEXT("Village/")+Name); };
+    for (const TCHAR* Name : {TEXT("Village/Hills"),TEXT("Village/Deck")})
+        Voxel::Add(Root,Name,FVector::ZeroVector,FColor::White,true);
+    Voxel::Groves(Root,Crowns);
+    for (const TCHAR* Name : {TEXT("Ground"),TEXT("Bridge"),TEXT("Banks"),TEXT("Survey"),TEXT("Lanes"),TEXT("Court"),TEXT("Square"),TEXT("Commons"),TEXT("Garden"),
                               TEXT("Well"),TEXT("Shrubs"),TEXT("Stall"),TEXT("Market"),TEXT("Anvil"),TEXT("Overgrowth")})
         Part(Name);
     BuildRiver(Root);
@@ -104,11 +118,13 @@ void ACyradilController::BuildVillage()
         Part(FString(Door.Exterior)+TEXT("Base"));
         if (Door.Interior) Part(Door.Interior);
     }
-    for (int32 I=0; I<11; ++I)
+    for (int32 I=0; I<17; ++I)
         Canopies.Add(Part(TEXT("Canopy")+FString::FromInt(I)));
     Voxel::Barriers(Root,TEXT("Village/collision.txt"));
+    check(Plots.Num()==Briar::West);
+    for (int I=0; I<Briar::Sites; ++I) UpdateSite(I);
     BuildPack();
-    for (FVector Position : {FVector(-405,-1260,211),FVector(-31710,2693,129),FVector(-31725,5968,129),
+    for (FVector Position : {FVector(-405,-2060,211),FVector(-31710,2693,129),FVector(-31725,5968,129),
                              FVector(-31685,12317,129),FVector(-31883,13324,136),
                              FVector(-103,-177,195),FVector(-103,177,195),FVector(-1228,-224,165),
                              FVector(-2300,-2072,155),FVector(-2300,-1048,155)})
@@ -152,6 +168,11 @@ int32 ACyradilController::NearbyDoor() const
     const auto Here = Hero->GetActorLocation();
     if (RoomIndex != INDEX_NONE)
         return FVector::Dist2D(Here,Inside(RoomIndex)) < 254 ? RoomIndex : INDEX_NONE;
+    for (int I=0; I<Plots.Num(); ++I)
+    {
+        const auto& S=Look->Village.State.Site[I];
+        if ((S.Level || I>=Briar::Parcels) && FVector::Dist2D(Here,Square+Front(I))<225) return 6+I;
+    }
     for (int32 I=0; I<UE_ARRAY_COUNT(Doors); ++I)
         if (FVector::Dist2D(Here,Square+Doors[I].Outside) < 225) return I;
     return INDEX_NONE;
@@ -177,7 +198,13 @@ void ACyradilController::Travel(int32 Destination)
 {
     const bool Outside = Destination == INDEX_NONE;
     if (Buildings.IsEmpty()) BuildVillage();
-    const FVector Door = Outside ? Square+Doors[RoomIndex].Outside : Inside(Destination);
+    if (Outside && InAnnex())
+    {
+        VisitAnnex(-1);
+        return;
+    }
+    if (!Outside && Destination>=6) Furnish(Destination-6);
+    const FVector Door = Outside ? Square+(RoomIndex>=6 ? Front(RoomIndex-6) : Doors[RoomIndex].Outside) : Inside(Destination);
     const float Step = Outside ? (RoomIndex == 0 ? 205 : 155) : 235;
     auto* Move = Hero->GetCharacterMovement();
     Move->StopMovementImmediately();
@@ -203,7 +230,7 @@ void ACyradilController::Use()
         }
         return;
     }
-    if (bInventory || bSpellbook || bWorldMap) return;
+    if (bPlanning || bInventory || bSpellbook || bWorldMap) return;
     if (OpenBag != INDEX_NONE)
     {
         TakeLoot(INDEX_NONE);
@@ -226,9 +253,12 @@ void ACyradilController::Use()
         Travel(RoomIndex == INDEX_NONE ? Door : INDEX_NONE);
         return;
     }
+    if (AtTable()) return OpenLedger();
+    if (AnnexSite()>=0) return VisitAnnex(AnnexSite());
+    if (RoomIndex>=6) return UseService();
     if (NearMissionBoard())
     {
-        Notice = TEXT("No missions available");
+        Notice = TEXT("Supply orders and hunts · Visit the planning table on the left");
         NoticeTime = 3;
         return;
     }
@@ -252,6 +282,7 @@ void ACyradilController::LeaveConversation()
 FString ACyradilController::PlaceName() const
 {
     if (Town) return TEXT("Vellmoor");
+    if (RoomIndex>=6) return SiteName(RoomIndex-6);
     return RoomIndex == INDEX_NONE ? TEXT("Briarwell") : Doors[RoomIndex].Name;
 }
 
@@ -284,7 +315,22 @@ FString ACyradilController::Prompt() const
     if (Town) return TownPrompt();
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
-        return RoomIndex == INDEX_NONE ? FString(TEXT("E   Enter "))+Doors[Door].Name : TEXT("E   Go outside to Briarwell");
+    {
+        if (InAnnex()) return TEXT("E   Return to main room");
+        if (RoomIndex!=INDEX_NONE) return TEXT("E   Go outside to Briarwell");
+        return FString(TEXT("E   Enter "))+(Door>=6 ? SiteName(Door-6) : FString(Doors[Door].Name));
+    }
+    if (AtTable()) return TEXT("E   Planning table");
+    if (AnnexSite()>=0) return TEXT("E   Enter new wing");
+    if (RoomIndex>=6)
+    {
+        const auto& Site=Look->Village.State.Site[RoomIndex-6];
+        if (!Site.Level) return TEXT("E   Inspect ruins");
+        if (Site.Kind==Briar::House) return TEXT("E   Rest");
+        if (Site.Kind==Briar::Apothecary) return TEXT("E   Bottle a potion");
+        if (Site.Kind==Briar::Tavern || Site.Kind==Briar::Bakery) return TEXT("E   Share a meal");
+        return TEXT("E   Visit workstation");
+    }
     if (NearMissionBoard()) return TEXT("E   Inspect mission board");
     const int32 Person = NearbyVillager();
     if (Person != INDEX_NONE) return FString(TEXT("E   Talk to "))+Residents[Person].Name;
@@ -295,6 +341,7 @@ FString ACyradilController::Prompt() const
         if (Id == INDEX_NONE)
             return FVector::Dist2D(Hero->GetActorLocation(),Square+Doors[0].Outside)<2200 ?
                 TEXT("Wolf pack   ·   Behind the guild hall to the north") : TEXT("E   Talk or enter a building nearby");
+        if (Look->Village.State.Site[Id].Kind) return TEXT("Building plot   ·   ")+SiteName(Id);
         const auto Size = Plots[Id].GetSize();
         return FString::Printf(TEXT("Building plot %03d    ·    %.0f × %.0f m"),Id+1,Size.Y/100,Size.X/100);
     }
@@ -306,12 +353,25 @@ void ACyradilController::TickVillage(float Delta)
 {
     const FVector Here = Hero->GetActorLocation()-Square;
     TickRiver();
+    WalkVillage(Delta);
     for (int32 I=0; I<Buildings.Num(); ++I)
     {
         const auto& Door = Doors[I];
         const auto Offset = Here-Door.Outside;
         const bool Behind = Offset.X > Door.HideStart && Offset.X < Door.HideEnd && FMath::Abs(Offset.Y)<Door.HideWidth;
-        Buildings[I]->SetVisibility(!Behind);
+        const bool Replaced=(I==1 && Look->Village.State.Site[Briar::West].Level) || (I==0 && Look->Village.State.Rank());
+        Buildings[I]->SetVisibility(!Behind && !Replaced);
+    }
+    for (const auto& Entry : Facades)
+    {
+        const auto Offset=Here-Front(Entry.Key);
+        const int Rank=Look->Village.State.Rank();
+        const double Width=FMath::Abs(Offset.Y);
+        const bool Hide=Entry.Key==Briar::Guild ?
+            Offset.X>950 && ((Width<1060 && Offset.X<2240+Rank/3*280) ||
+                (Rank>=5 && Width<1700 && Offset.X<(Rank>=7 ? 1990 : 1720))) :
+            Offset.X>590 && Offset.X<1430 && Width<530;
+        if (Entry.Value->IsVisible()==Hide) Entry.Value->SetVisibility(!Hide,true);
     }
     for (auto& Batch : Crowns)
     {

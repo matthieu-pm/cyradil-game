@@ -163,9 +163,9 @@ void ACyradilController::BuildPack()
         Wolf->Init(Rank,Level,Rank==Wolves::ERank::Elite ? Brindle : Timber);
         Pack.Add(Wolf);
     };
-    SpawnWolf(3300,-1000,Wolves::ERank::Base,1);
-    SpawnWolf(3300,1000,Wolves::ERank::Base,3);
-    SpawnWolf(3900,0,Wolves::ERank::Elite,4);
+    SpawnWolf(4400,-1000,Wolves::ERank::Base,1);
+    SpawnWolf(4400,1000,Wolves::ERank::Base,3);
+    SpawnWolf(5000,0,Wolves::ERank::Elite,4);
 }
 
 AWildWolf* ACyradilController::NearestWolf() const

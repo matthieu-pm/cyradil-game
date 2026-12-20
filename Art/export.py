@@ -45,7 +45,7 @@ def export(scene, folder):
     folder.mkdir(exist_ok=True, parents=True)
     if scene.name == 'Village':
         with (folder / 'plots.txt').open('w') as stream:
-            for obj in scene.objects:
+            for obj in sorted(scene.objects,key=lambda o:o.get('plot',0)):
                 if obj.get('plot'):
                     x, y, z = obj.location
                     print(y, x, z, obj.scale.y, obj.scale.x, file=stream)
