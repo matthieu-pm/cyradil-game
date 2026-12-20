@@ -148,7 +148,7 @@ void ACyradilController::Right(float Value)
 void ACyradilController::Zoom(float Value)
 {
     if (Hero && !Hero->bCreating)
-        Hero->Distance = FMath::Clamp(Hero->Distance-Value*80,690.f,Hero->bOutside && !Town ? 3100.f : 1500.f);
+        Hero->ZoomBy(Value,Hero->bOutside && !Town ? 9300.f : 4500.f);
 }
 
 int32 ACyradilController::ClosestTarget() const

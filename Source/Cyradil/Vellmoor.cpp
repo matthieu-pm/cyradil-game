@@ -359,7 +359,6 @@ void ACyradilController::BeginVellmoor()
     Voxel::Groves(Root,Crowns,VellmoorFolder);
     for (auto& Batch : Crowns)
     {
-        Batch->SetCullDistances(9000,10000);
         auto& Scales = City.Scales.Add(Batch.Get());
         for (int32 I=0; I<Batch->GetInstanceCount(); ++I)
         {

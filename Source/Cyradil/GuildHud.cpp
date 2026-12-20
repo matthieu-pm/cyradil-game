@@ -24,9 +24,11 @@ public:
         Art.Add(TEXT("weapon"),GuildArt::Weapon(Owner->Look->Held));
         Art.Add(TEXT("portrait"),GuildArt::Icon(TEXT("SK_")+Owner->Look->OutfitModel()));
         RegisterActiveTimer(0,Guild::AfterDress([this] {
-            if (!Player.IsValid() || !Player->Hero) return;
-            if (auto Portrait = GuildArt::Character(*Player->Hero,GuildArt::EView::Portrait,13))
-                Art[TEXT("portrait")] = Portrait;
+            if (!Player.IsValid() || !Player->Hero) return true;
+            auto Portrait = GuildArt::Character(*Player->Hero,GuildArt::EView::Portrait,13);
+            if (!Portrait) return false;
+            Art[TEXT("portrait")] = Portrait;
+            return true;
         }));
     }
     FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }

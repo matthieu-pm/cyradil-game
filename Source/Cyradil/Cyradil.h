@@ -88,6 +88,13 @@ public:
     UPROPERTY() FBriarwellSave Village;
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Appearance = 0;
+    UPROPERTY() int32 EmberCostume = 0;
+    struct FCostume
+    {
+        const TCHAR* Label;
+        const TCHAR* Model;
+    };
+    static const TArray<FCostume> EmberCostumes;
     UPROPERTY() bool bTriedEmber = false;
     UPROPERTY() bool bTriedAsh = false;
     UPROPERTY() bool bTriedHuman = false;
@@ -102,6 +109,7 @@ public:
     bool HasOriginalCape() const { return IsEmber() || IsAsh(); }
     FString OutfitModel() const
     {
+        if (IsEmber()) return EmberCostumes[EmberCostume].Model;
         return HasBodyVariants() ? AppearanceName() + (Body ? TEXT("Female") : TEXT("Male")) : AppearanceName();
     }
     const FString& AppearanceName() const { return Appearances[Appearance-1]; }
@@ -214,6 +222,7 @@ public:
     /** Nods once while listening. */
     void Nod();
     void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
+    void ZoomBy(float Steps, float MaxDistance, float MinDistance = 230.f);
     enum class EAllegiance { Villager, Recruitable, Recruited };
     EAllegiance Allegiance = EAllegiance::Villager;
     bool bCreating = true;
@@ -230,9 +239,8 @@ public:
     float PreviewYaw = 18;
 
 private:
-    void PoseOutfit(bool bPortrait);
+    void PoseOutfit();
     UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
-    bool bEmberRig = false;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
     UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;
@@ -434,6 +442,7 @@ private:
     void SmokeWolves(float Delta);
     void SmokeLoot(float Delta);
     void SmokeGuildkeeper(float Delta);
+    void SmokeCostumes(float Delta);
     enum ETab { EquipmentTab, StatsTab };
     ETab Tab = StatsTab;
     int32 Health = Training::BaseHealth;

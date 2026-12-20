@@ -429,7 +429,7 @@ void ADungeonController::PlayerTick(float Delta)
         bScenic = false;
         SetViewTargetWithBlend(Hero,.75f,VTBlend_Cubic);
     }
-    Hero->Distance = FMath::Clamp(Hero->Distance-100*Zoom,690.f,2300.f);
+    Hero->ZoomBy(Zoom,6900.f);
     Hero->GetCharacterMovement()->MaxWalkSpeed = IsInputKeyDown(EKeys::LeftShift)?485:285;
     Hero->AddMovementInput(Move.GetSafeNormal());
     Hero->Animate(Delta,2);

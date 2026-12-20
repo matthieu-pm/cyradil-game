@@ -13,10 +13,17 @@
 #include "ProceduralMeshComponent.h"
 
 const TArray<FString> UHeirSave::Appearances = {TEXT("Ember"),TEXT("Ash"),TEXT("Human"),TEXT("Elf")};
+const TArray<UHeirSave::FCostume> UHeirSave::EmberCostumes = {
+    {TEXT("Angel Elf"), TEXT("Ember")},
+    {TEXT("Wayfarer"), TEXT("EmberWayfarer")},
+    {TEXT("Celestial"), TEXT("EmberCelestial")},
+    {TEXT("Swimwear"), TEXT("EmberSwimwear")}
+};
 
 void UHeirSave::Validate()
 {
     HeirName = HeirName.TrimStartAndEnd().Left(24);
+    if (!EmberCostumes.IsValidIndex(EmberCostume)) EmberCostume = 0;
     Body = FMath::Clamp(Body,0,1);
     if (!HasOutfit())
     {
@@ -131,12 +138,12 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     const FString PathName = FString::Printf(TEXT("/Game/Art/%s/SK_%s.SK_%s"),*Look.AppearanceName(),*ModelName,*ModelName);
     auto* Skin = LoadObject<USkeletalMesh>(nullptr,*PathName);
     checkf(Skin,TEXT("Missing character mesh %s"),*PathName);
-    bEmberRig = Look.IsEmber();
     OutfitMesh = NewObject<UPoseableMeshComponent>(this);
     OutfitMesh->SetupAttachment(Model);
     OutfitMesh->SetSkinnedAssetAndUpdate(Skin);
     OutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     OutfitMesh->RegisterComponent();
+    if (bCreating) OutfitMesh->PrestreamTextures(5.f,true);
     CapeTrain = Joint(Torso,FVector(14,0,113));
 
     for (int32 S : {-1,1})
@@ -193,16 +200,8 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
         Voxel::Add(Torso,TEXT("Scabbard")+Id)->SetRelativeTransform(StowedPose);
 }
 
-void AHeir::PoseOutfit(bool bPortrait)
+void AHeir::PoseOutfit()
 {
-    // The source hand touches the coat. Switch to the free sleeve for gameplay.
-    if (bPortrait)
-    {
-        if (OutfitMesh->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero()) return;
-        OutfitMesh->BoneSpaceTransforms = OutfitMesh->GetSkinnedAsset()->GetRefSkeleton().GetRefBonePose();
-        OutfitMesh->SetBoneScaleByName(TEXT("Arm0"),FVector::ZeroVector,EBoneSpaces::ComponentSpace);
-        return;
-    }
     auto Match = [this](FName Name, USceneComponent* Part) {
         FTransform Pose = Part->GetComponentTransform().GetRelativeTransform(Model->GetComponentTransform());
         Pose.SetScale3D(FVector::OneVector);
@@ -213,7 +212,6 @@ void AHeir::PoseOutfit(bool bPortrait)
     Match(TEXT("Torso"),Torso);
     Match(TEXT("Head"),Head);
     Match(TEXT("Cape"),CapeTrain);
-    if (bEmberRig) OutfitMesh->SetBoneScaleByName(TEXT("Portrait"),FVector::ZeroVector,EBoneSpaces::ComponentSpace);
     Match(TEXT("Panel0"),Panels[0]);
     Match(TEXT("Panel1"),Panels[1]);
     Match(TEXT("Arm0"),Arms[0]);
@@ -618,12 +616,20 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
             PoseWeapon(Ready,AttackPhase);
         }
     }
-    if (OutfitMesh) PoseOutfit(bEmberRig && bCreating && Weapon && !Drawing && DrawAmount == 0);
-    const float Yaw = bCreating ? PreviewYaw + (bEmberRig ? 30 : 0) : 180;
+    if (OutfitMesh) PoseOutfit();
+    const float Yaw = bCreating ? PreviewYaw : 180;
     Model->SetRelativeRotation(FRotator(0,Yaw,0));
     Model->SetRelativeLocation(FVector(0,0,-100));
 }
 
+
+void AHeir::ZoomBy(float Steps, float MaxDistance, float MinDistance)
+{
+    // Keep the first wheel step at 80 cm from the default view.
+    constexpr float Ratio = 980.f/1060.f;
+    if (Steps != 0) Distance *= FMath::Pow(Ratio,Steps);
+    Distance = FMath::Clamp(Distance,MinDistance,MaxDistance);
+}
 
 void AHeir::CalcCamera(float DeltaTime, FMinimalViewInfo& View)
 {
@@ -631,6 +637,7 @@ void AHeir::CalcCamera(float DeltaTime, FMinimalViewInfo& View)
     CurrentDistance = FMath::FInterpTo(CurrentDistance,Desired,DeltaTime,9);
     View.FOV = bCreating ? 46 : 54;
     View.Rotation = FRotator(bCreating ? -12 : -49,0,0);
-    const FVector Offset = bCreating ? FVector(0,-90,0) : FVector(0,0,-12);
+    const float Close = 1.f-FMath::SmoothStep(230.f,500.f,CurrentDistance);
+    const FVector Offset = bCreating ? FVector(0,-90,0) : FVector(0,0,-12+56*Close);
     View.Location = GetActorLocation()+Offset-View.Rotation.Vector()*(bCreating ? 645 : CurrentDistance);
 }

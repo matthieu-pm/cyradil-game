@@ -201,7 +201,7 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | --- | --- |
 | Arrow keys | Move relative to the camera, including diagonally |
 | Hold Left Shift while moving | Sprint |
-| Scroll | Zoom |
+| Scroll | Zoom in for a close-up or out for an overview. Steps get finer as you approach your character. |
 | Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
 | R | Draw or stow your weapon without attacking |
 | M | Browse the world map and location levels. Press M or Escape to close. |
@@ -424,7 +424,7 @@ Tools/mac.sh play -CyradilSmoke -OutfitCheck "-$heir" -Female -unattended
 
 Choose **Appearance → Ash** or **Ember** with any class. Use **Equipment** to browse the full catalog, including items you haven't looted. Class restrictions apply to weapons. Entering the hall saves the gear you're wearing. During play, change gear from your inventory.
 
-Each character keeps their face, hair, horns and tail. **Reset Ash gear** or **Reset Ember gear** removes headgear and restores that character’s tunic, cuffs, boots and cape while keeping the weapon. These pieces use the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape respectively.
+**Reset Ash gear** and **Reset Ember gear** restore the original armor stats and remove headgear while keeping the weapon. The original armor uses the stats and weight of Hunting leathers, Bracers, Trail boots and Crimson cape. Changing armor leaves the character’s costume visible.
 
 Run `Tools/mac.sh play -AshEquipment` or `Tools/mac.sh play -EmberEquipment` to open the corresponding Equipment tab.
 
@@ -438,7 +438,16 @@ Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 
 
 [Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Blender model](Art/Ember/Ember.blend)
 
-Ember uses the supplied Meshy model with an 18-bone rig, 87,774 triangles and the original 4K base color texture. The creator uses the original portrait pose for every loadout. The Blender rig has separate material slots for the body, tunic, boots, cuffs and cape. The cape has its own mesh island. The torso and cape bones animate it. The raised hand was fused to the coat, so a mirrored copy of the free sleeve and hand takes its place during play. The heir's motion clips and weapon targets drive the rig.
+Choose **Appearance → Ember** and use the **Costume** arrows to switch looks. **Enter hall** saves the selection. Changing costumes keeps the same equipment, stats and class. Older Ember saves start with **Angel Elf**.
+
+| Costume | Source | Triangles |
+| --- | --- | ---: |
+| [Angel Elf](Art/Ember/Creator.png) | Voxel Angel Elf | 586,066 |
+| [Wayfarer](Art/Ember/EmberWayfarerCreator.png) | Costume 1 | 539,999 |
+| [Celestial](Art/Ember/EmberCelestialCreator.png) | Costume 5 | 539,999 |
+| [Swimwear](Art/Ember/EmberSwimwearCreator.png) | Bikini Short Hair | 540,000 |
+
+All four models share a 17-bone rig and use their original 4K base colors. Angel Elf has rebuilt shoulders and one pair of ears. The Celestial bell sleeves follow the arms and the central embroidery moves with both legs.
 
 #### Updating the character assets
 
@@ -453,14 +462,28 @@ script="import_$(printf '%s' "$heir" | tr '[:upper:]' '[:lower:]').py"
 Tools/mac.sh play -CyradilSmoke "-$heir" -unattended
 ```
 
-Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, set `ASH_HIGH` to `Meshy_AI_Male_Voxel_Elf_T_Pose_20261219_generate.fbx` and `ASH_TEXTURED` to the FBX extracted from `Meshy_AI_Male_Voxel_Elf_T_Pose_Remeshed_20261219_texture_remesh_tri_fbx.zip`. For Ember, set `EMBER_BLEND` to the original unrigged Meshy Blender file. Run the relevant command before exporting.
+Rebuilding a rig replaces edits in the corresponding Blender file. For Ash, set `ASH_HIGH` to `Meshy_AI_Male_Voxel_Elf_T_Pose_20261219_generate.fbx` and `ASH_TEXTURED` to the FBX extracted from `Meshy_AI_Male_Voxel_Elf_T_Pose_Remeshed_20261219_texture_remesh_tri_fbx.zip`. For Ember, extract `Meshy_AI_Voxel_Angel_Elf_T_Pose_20261220_image-to-3d-texture_fbx.zip` and set `EMBER_FBX` to the extracted FBX. Keep the matching base color PNG beside it. Run the relevant command before exporting.
 
 ```sh
 blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ash/create.py -- "$ASH_HIGH" "$ASH_TEXTURED"
-blender -b -Y "$EMBER_BLEND" --python-exit-code 1 -P Art/Ember/create.py
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ember/create.py -- "$EMBER_FBX"
 ```
 
-For a gameplay pose in `.artifacts/meshy`, append `--neutral` for Ash or `-- --neutral` for Ember.
+For a gameplay pose in `.artifacts/meshy`, append `--neutral` to either command.
+
+The Ember build reduces the source mesh to keep `SK_Ember.uasset` below GitHub’s 100 MiB file limit. Append `--full` to the Ember command to save the fitted full-resolution model in `.artifacts/meshy/full/Ember.blend`. This local master stays outside Git.
+
+To refit an additional costume, set `source` to its original textured Meshy Blender file and run the first command with the matching model name. To reimport the three tracked rigs, run the loop and the Unreal command with `editor` set as above.
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ember/costumes.py -- EmberWayfarer "$source"
+for model in EmberWayfarer EmberCelestial EmberSwimwear; do
+    blender -b -Y "Art/Ember/$model.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
+done
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Ember/import_costumes.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke -CostumeCheck -RenderOffscreen -unattended -benchmark -fps=30
+Tools/mac.sh play -CyradilSmoke -Ember -ZoomCheck -RenderOffscreen -unattended -benchmark -fps=30
+```
 
 ### Character motion
 

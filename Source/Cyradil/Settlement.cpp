@@ -333,15 +333,15 @@ void ACyradilController::WalkVillage(float Delta)
             }
             Street(Start,{0,3800,0});
         };
-        const bool Across=(A.Y<3800)!=(B.Y<3800);
-        if (!Across && FMath::Abs(A.X-B.X)<650) Street(A,B);
+        const bool CrossesRiver=(A.Y<3800)!=(B.Y<3800);
+        if (!CrossesRiver && FMath::Abs(A.X-B.X)<650) Street(A,B);
         else
         {
             const double Spine=A.Y<3800 ? -9200 : 9200;
-            if (Across) ToBridge(A);
+            if (CrossesRiver) ToBridge(A);
             else Street(A,{0,Spine,0});
             const int Reverse=Path.Num();
-            if (Across) ToBridge(B);
+            if (CrossesRiver) ToBridge(B);
             else Street(B,{0,Spine,0});
             for (int I=0; I<(Path.Num()-Reverse)/2; ++I) Path.Swap(Reverse+I,Path.Num()-1-I);
         }

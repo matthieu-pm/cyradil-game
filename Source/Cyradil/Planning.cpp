@@ -43,7 +43,7 @@ void ACyradilController::Ledger()
     UI.Button(1060,14,119,39,TEXT("Close   Esc"),[this]{ClosePanels();});
     UI.Icon(36,71,35,TEXT("coins"));
     UI.Text(72,70,95,36,FString::FromInt(Look->Gold),19,Gold,HAlign_Left);
-    UI.Text(165,70,190,36,FString::Printf(TEXT("%d wood    %d ore"),G.Stock[Lumber],G.Stock[Mine]),18);
+    UI.Text(165,70,190,36,FString::Printf(TEXT("%d wood    %d ore"),G.Stock[Lumber],G.Stock[Briar::Mine]),18);
     UI.Text(391,70,250,36,FString::Printf(TEXT("%d / %d beds occupied"),G.Size,G.Beds()),18,Green);
     UI.Text(674,70,242,36,FString::Printf(TEXT("%d reputation"),G.Reputation),18);
     UI.Text(937,70,222,36,FString::Printf(TEXT("Guild hall   Lv %d / 10"),G.Rank()),18,Gold);
@@ -134,7 +134,7 @@ void ACyradilController::Ledger()
             if (Kind==House)
             {
                 UI.Button(735,510,51,36,TEXT("<"),[this]{ Design=(Design+7)%8; Ledger(); });
-                UI.Text(791,510,300,36,FString::Printf(TEXT("%s   /   2 beds"),UTF8_TO_TCHAR(Styles[Design])),17);
+                UI.Text(791,510,300,36,FString::Printf(TEXT("%s   /   2 beds"),UTF8_TO_TCHAR(Briar::Styles[Design])),17);
                 UI.Button(1102,510,51,36,TEXT(">"),[this]{ Design=(Design+1)%8; Ledger(); });
             }
             else UI.Text(735,511,420,37,Kind==Library ? TEXT("Adventurers earn more per patrol") : FString(UTF8_TO_TCHAR(Roles[Kind])),17,Green);
@@ -189,7 +189,7 @@ void ACyradilController::Ledger()
         else
         {
             const auto C=G.Cost(Selection);
-            const bool Enough=Look->Gold>=C.Coins && G.Stock[Lumber]>=C.Wood && G.Stock[Mine]>=C.Ore && G.Reputation>=C.Fame;
+            const bool Enough=Look->Gold>=C.Coins && G.Stock[Lumber]>=C.Wood && G.Stock[Briar::Mine]>=C.Ore && G.Reputation>=C.Fame;
             UI.Text(736,555,420,37,FString::Printf(TEXT("%d gold    %d wood    %d ore    %d s"),C.Coins,C.Wood,C.Ore,
                 FMath::DivideAndRoundUp(C.Seconds,G.Speed())),17,Enough ? Paper : Red);
             UI.Button(735,601,419,53,S.Level || Kind==Hall ? TEXT("Upgrade") : S.Kind ? TEXT("Repair home") : TEXT("Build"),[this,Kind]{
@@ -237,7 +237,7 @@ void ACyradilController::Ledger()
             const int X=50+N%2*562,Y=250+N/2*65;
             UI.Text(X,Y,170,41,FString::Printf(TEXT("%s   %d"),UTF8_TO_TCHAR(Goods[K]),G.Stock[K]),18,Paper,HAlign_Left);
             UI.Button(X+180,Y,149,43,TEXT("Sell"),[this,K]{Record(Look->Village.State.Trade(K,false,Look->Gold));},false,G.Stock[K]>0);
-            if (K==Mine || K==Lumber)
+            if (K==Briar::Mine || K==Lumber)
                 UI.Button(X+341,Y,149,43,TEXT("Buy one"),[this,K]{Record(Look->Village.State.Trade(K,true,Look->Gold));},false,Look->Gold>=8);
             ++N;
         }

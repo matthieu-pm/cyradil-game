@@ -300,6 +300,7 @@ void ACyradilController::SmokeSpells(float Delta)
 
 void ACyradilController::Smoke(float Delta)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("CostumeCheck"))) return SmokeCostumes(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("BriarwellCheck"))) return SmokeBriarwell(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilSpells")))
     {
@@ -447,10 +448,12 @@ void ACyradilController::Smoke(float Delta)
     auto CheckAppearance = [this] {
         auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
         check(Skin);
+        const bool Single = Look->IsEmber() && Look->EmberCostume != 0;
         for (const TCHAR* Part : {TEXT("Body"),TEXT("Coat"),TEXT("Gloves"),TEXT("Boots"),TEXT("Cape")})
         {
             const int32 SlotIndex = Skin->GetMaterialIndex(FName(*(Look->OutfitModel()+Part)));
-            const bool Present = Look->HasOriginalCape() || FCString::Strcmp(Part,TEXT("Cape")) != 0;
+            const bool Present = Single ? FCString::Strcmp(Part,TEXT("Body")) == 0 :
+                Look->HasOriginalCape() || FCString::Strcmp(Part,TEXT("Cape")) != 0;
             check((SlotIndex != INDEX_NONE) == Present);
             check(!Present || Skin->IsMaterialSectionShown(SlotIndex,0));
         }
@@ -518,6 +521,7 @@ void ACyradilController::Smoke(float Delta)
                 }
             }
         }
+        Look->EmberCostume = 0;
         Look->Appearance = FParse::Param(FCommandLine::Get(),TEXT("Elf")) ? 4 :
             FParse::Param(FCommandLine::Get(),TEXT("Human")) ? 3 :
             FParse::Param(FCommandLine::Get(),TEXT("Ash")) ? 2 :
@@ -541,10 +545,9 @@ void ACyradilController::Smoke(float Delta)
         {
             auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
             check(Skin && Skin->GetMaterial(0) && Skin->GetBoneIndex(TEXT("Head")) != INDEX_NONE);
-            check(Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero() == Look->IsEmber());
+            check(!Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero());
             check(!Skin->GetBoneScaleByName(TEXT("Arm1"),EBoneSpaces::ComponentSpace).IsNearlyZero());
-            check((Skin->GetBoneIndex(TEXT("Portrait")) == INDEX_NONE) == !Look->IsEmber());
-            check(!Look->IsEmber() || !Skin->GetBoneScaleByName(TEXT("Portrait"),EBoneSpaces::ComponentSpace).IsNearlyZero());
+            check(Skin->GetBoneIndex(TEXT("Portrait")) == INDEX_NONE);
         }
         FScreenshotRequest::RequestScreenshot(TEXT("Creator.png"),true,false);
         SmokeStep = 100;
@@ -670,11 +673,50 @@ void ACyradilController::Smoke(float Delta)
         CheckAppearance();
         checkf(Health == Training::BaseHealth,TEXT("Health not restored"));
         checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("ZoomCheck")))
+        {
+            Zoom(1);
+            Zoom(-1);
+            check(FMath::IsNearlyEqual(Hero->Distance,1060.f,.001f));
+            Zoom(100);
+            SmokeStep = 110;
+            break;
+        }
         FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
         Key(EKeys::Up,IE_Pressed);
         Key(EKeys::MouseWheelAxis,IE_Axis);
         break;
     }
+    case 110:
+        check(Hero->Distance == 230);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomClose.png"),true,false);
+        break;
+    case 111:
+        Zoom(-100);
+        break;
+    case 112:
+        check(Hero->Distance == 4500);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomHall.png"),true,false);
+        break;
+    case 113:
+        Travel(INDEX_NONE);
+        Zoom(-100);
+        break;
+    case 114:
+        check(Hero->Distance == 9300);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomVillage.png"),true,false);
+        break;
+    case 115:
+        Zoom(100);
+        break;
+    case 116:
+        check(Hero->Distance == 230);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomOutside.png"),true,false);
+        break;
+    case 117:
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL ZOOM PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
     case 6:
         Key(EKeys::Up,IE_Released);
         UE_LOG(LogTemp, Display, TEXT("Test position %s, camera %.2f"), *Hero->GetActorLocation().ToString(),Hero->Distance);
@@ -688,7 +730,7 @@ void ACyradilController::Smoke(float Delta)
         checkf(!Hero->IsWeaponStowed(),TEXT("Attack failed to draw weapon"));
         {
             auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-            check(Skin && (!Look->IsEmber() || Skin->GetBoneScaleByName(TEXT("Portrait"),EBoneSpaces::ComponentSpace).IsNearlyZero()));
+            check(Skin);
             check(!Skin->GetBoneScaleByName(TEXT("Arm1"),EBoneSpaces::ComponentSpace).IsNearlyZero());
             check(!Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero());
         }
@@ -1435,6 +1477,69 @@ TSharedPtr<SButton> FindControl(const TSharedRef<SWidget>& Root,FName Name)
 }
 }
 
+void ACyradilController::SmokeCostumes(float Delta)
+{
+    SmokeTime += Delta;
+    if (SmokeTime < (SmokeStep%6==1 ? 3.f : 1.f)) return;
+    SmokeTime = 0;
+    auto Click = [this](const TCHAR* Name) {
+        auto Button = FindControl(Overlay.ToSharedRef(),FName(Name));
+        checkf(Button,TEXT("Missing control %s"),Name);
+        Button->SimulateClick();
+    };
+    const int32 Index = SmokeStep / 6;
+    const int32 Phase = SmokeStep++ % 6;
+    if (Index == UHeirSave::EmberCostumes.Num())
+    {
+        Click(TEXT("NextCostume"));
+        check(Look->EmberCostume == 0);
+        Click(TEXT("PreviousCostume"));
+        check(Look->EmberCostume == Index-1);
+        Click(TEXT("Ash"));
+        check(!FindControl(Overlay.ToSharedRef(),TEXT("NextCostume")));
+        Click(TEXT("Ember"));
+        check(Look->EmberCostume == Index-1);
+        Look->EmberCostume = Index;
+        Look->Validate();
+        check(Look->OutfitModel()==TEXT("Ember"));
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL COSTUMES PASS"));
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
+    if (Phase == 0)
+    {
+        if (Index == 0)
+        {
+            StartHeir();
+            Click(TEXT("Ember"));
+            Click(TEXT("Archer"));
+        }
+        else
+        {
+            const int32 Items = Look->Items.Num(), Weapon = Look->Held;
+            Click(TEXT("NextCostume"));
+            check(Look->Items.Num()==Items && Look->Held==Weapon);
+        }
+    }
+    check(Look->IsEmber() && Look->EmberCostume==Index);
+    auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+    const FString Model = UHeirSave::EmberCostumes[Index].Model;
+    check(Skin && Skin->GetMaterialIndex(FName(*(Model+TEXT("Body")))) != INDEX_NONE);
+    if (Phase == 1) FScreenshotRequest::RequestScreenshot(Model+TEXT("Creator.png"),true,false);
+    if (Phase == 2) Click(TEXT("Close-up"));
+    if (Phase == 3)
+    {
+        Click(TEXT("EnterHall"));
+        if (bConfirmReplacement) Click(TEXT("Replace and enter"));
+        auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(!Hero->bCreating && Saved && Saved->OutfitModel()==Model && Saved->Held==Look->Held);
+        Hero->Distance = 400;
+        Attack();
+    }
+    if (Phase == 4) FScreenshotRequest::RequestScreenshot(Model+TEXT("Hall.png"),true,false);
+    if (Phase == 5) Edit();
+}
+
 void ACyradilController::SmokeBriarwell(float Delta)
 {
     using namespace Briar;
@@ -1542,34 +1647,34 @@ void ACyradilController::SmokeBriarwell(float Delta)
         Travel(0);
         Look->Gold=6000;
         G.Stock[Lumber]=1500;
-        G.Stock[Mine]=900;
+        G.Stock[Briar::Mine]=900;
         for (int Level=1; Level<=3; ++Level)
         {
             for (int I=0; I<Sites; ++I)
             {
-                if (I==Guild || G.Site[I].Level>=Level) continue;
+                if (I==Briar::Guild || G.Site[I].Level>=Level) continue;
                 const int Kind=I>=Parcels ? G.Site[I].Kind : I>=16 || I==0 ? House : I+1;
                 check(G.Start(I,Kind,I%8,Look->Gold));
             }
             TickSettlement(30);
         }
         Travel(INDEX_NONE);
-        Hero->SetActorLocation(Square+Front(Guild)+FVector(-130,0,103));
+        Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(-130,0,103));
         Hero->Distance=3100;
         break;
     }
     case 13:
     {
         const int Next=G.Rank()+1;
-        check(G.Start(Guild,Hall,0,Look->Gold));
-        if (Next==5) Hero->SetActorLocation(Square+Front(Guild)+FVector(658,1230,103));
+        check(G.Start(Briar::Guild,Hall,0,Look->Gold));
+        if (Next==5) Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(658,1230,103));
         TickSettlement(53);
         check(NearbyDoor()==0);
         check(G.Rank()==Next);
         for (int Side : {-1,1})
         {
             FHitResult Hit;
-            const auto Ground=Square+Front(Guild)+FVector(658,Side*1230.,0);
+            const auto Ground=Square+Front(Briar::Guild)+FVector(658,Side*1230.,0);
             const bool Found=GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,900),Ground+FVector(0,0,100),ECC_Visibility);
             check(Found==(Next>=5));
             if (Found) check(FMath::IsNearlyEqual(Hit.Location.Z-Ground.Z,Next>=7 ? 736. : 420.,1.));
@@ -1609,17 +1714,17 @@ void ACyradilController::SmokeBriarwell(float Delta)
             Use();
             check(RoomIndex==-1);
         }
-        Hero->SetActorLocation(Square+Front(Guild)+FVector(-160,0,103));
+        Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(-160,0,103));
         check(NearbyDoor()==0);
-        Hero->SetActorLocation(Square+Front(Guild)+FVector(1160,1230,103));
+        Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(1160,1230,103));
         break;
     case 18:
-        check(!Facades.FindChecked(Guild)->IsVisible());
+        check(!Facades.FindChecked(Briar::Guild)->IsVisible());
         break;
     case 19:
         Travel(0);
         Hero->SetActorLocation({-633,0,103});
-        check(AnnexSite()==Guild);
+        check(AnnexSite()==Briar::Guild);
         Use();
         check(InAnnex());
         break;
