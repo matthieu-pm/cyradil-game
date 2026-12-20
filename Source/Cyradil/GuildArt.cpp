@@ -125,14 +125,24 @@ FImage Weapon(int32 Held)
     return Icon(Training::IsLegendary(Held) ? TEXT("sword")+FString::FromInt(Held) : FString(Types[Training::Form(Held)]));
 }
 
-FImage Character(AHeir& Hero, EView View, float Degrees)
+FImage Character(AHeir& Hero, EView View, float Degrees, bool WaitForTextures)
 {
     const bool Full = View == EView::Full;
     const int32 W = Full ? 344 : View==EView::Face ? 160 : 52;
     const int32 H = Full ? 456 : View==EView::Face ? 175 : 57;
     auto* Skin = Hero.FindComponentByClass<UPoseableMeshComponent>();
     if (!Skin) return {};
-    if (auto* Material = Skin->GetMaterial(0); Material && Material->IsCompiling()) return {};
+    if (auto* Material = Skin->GetMaterial(0))
+    {
+        if (Material->IsCompiling()) return {};
+        if (WaitForTextures)
+        {
+            TArray<UTexture*> Textures;
+            Material->GetUsedTextures(Textures);
+            for (auto* Texture : Textures)
+                if (Texture && !Texture->IsFullyStreamedIn()) return {};
+        }
+    }
     auto* Target = NewObject<UTextureRenderTarget2D>();
     Target->ClearColor = FLinearColor(0,0,0,1);
     Target->InitCustomFormat(W,H,PF_FloatRGBA,true);

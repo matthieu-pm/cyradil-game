@@ -13,10 +13,17 @@
 #include "ProceduralMeshComponent.h"
 
 const TArray<FString> UHeirSave::Appearances = {TEXT("Ember"),TEXT("Ash"),TEXT("Human"),TEXT("Elf")};
+const TArray<UHeirSave::FCostume> UHeirSave::EmberCostumes = {
+    {TEXT("Angel Elf"), TEXT("Ember")},
+    {TEXT("Wayfarer"), TEXT("EmberWayfarer")},
+    {TEXT("Celestial"), TEXT("EmberCelestial")},
+    {TEXT("Swimwear"), TEXT("EmberSwimwear")}
+};
 
 void UHeirSave::Validate()
 {
     HeirName = HeirName.TrimStartAndEnd().Left(24);
+    if (!EmberCostumes.IsValidIndex(EmberCostume)) EmberCostume = 0;
     Body = FMath::Clamp(Body,0,1);
     if (!HasOutfit())
     {
@@ -136,6 +143,7 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     OutfitMesh->SetSkinnedAssetAndUpdate(Skin);
     OutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     OutfitMesh->RegisterComponent();
+    if (bCreating) OutfitMesh->PrestreamTextures(5.f,true);
     CapeTrain = Joint(Torso,FVector(14,0,113));
 
     for (int32 S : {-1,1})

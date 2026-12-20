@@ -36,12 +36,14 @@ public:
         Angle = Direction;
         View = Mode;
         SImage::Construct(SImage::FArguments().Image(nullptr));
-        RegisterActiveTimer(0,AfterDress([this] { return Render(); }));
+        RegisterActiveTimer(0,AfterDress([this,Start=FPlatformTime::Seconds()] {
+            return Render(FPlatformTime::Seconds()-Start < 2.);
+        }));
     }
-    bool Render()
+    bool Render(bool WaitForTextures=false)
     {
         if (!Look.IsValid()) return true;
-        if (auto Shot = GuildArt::Character(*Look,View,*Angle))
+        if (auto Shot = GuildArt::Character(*Look,View,*Angle,WaitForTextures))
         {
             Brush = Shot;
             SetImage(Brush->GetSlateBrush());
@@ -136,12 +138,32 @@ TSharedRef<SWidget> ACyradilController::Creator()
         const auto& Title = UHeirSave::Appearances[Id-1];
         const bool Active = Look->Appearance==Id;
         UI.Plate(X,Y,160,161,Active ? Color(0x794133) : Edge,Active);
-        const auto Model = Title+(Id<3 ? TEXT("") : Look->Body ? TEXT("Female") : TEXT("Male"));
+        const FString Model = Id==1 ? FString(UHeirSave::EmberCostumes[Look->EmberCostume].Model) :
+            Title+(Id<3 ? TEXT("") : Look->Body ? TEXT("Female") : TEXT("Male"));
         UI.Art(X+25,Y+6,110,120,GuildArt::Icon(TEXT("SK_")+Model));
         UI.Text(X+4,Y+124,152,28,Title,18,Active ? Gold : Paper);
         UI.Hit(X,Y,160,161,[this,Id,Dress]{ Look->SelectAppearance(Id); Dress(); },{},FName(*Title));
     }
-    if (Look->HasBodyVariants())
+    if (Look->IsEmber())
+    {
+        const auto& Costumes = UHeirSave::EmberCostumes;
+        UI.Text(68,629,92,44,TEXT("Costume"),16,Paper,HAlign_Left);
+        UI.Plate(206,629,138,44,Edge);
+        UI.Text(206,629,138,44,Costumes[Look->EmberCostume].Label,16,Gold);
+        for (int32 Step : {-1,1})
+        {
+            const int32 X = Step<0 ? 160 : 348;
+            UI.Plate(X,629,44,44,Color(0x322940));
+            UI.Text(X,629,44,42,Step<0 ? TEXT("<") : TEXT(">"),18,Gold);
+            UI.Hit(X,629,44,44,[this,Step,Dress] {
+                const int32 Count = UHeirSave::EmberCostumes.Num();
+                Look->EmberCostume = (Look->EmberCostume+Count+Step)%Count;
+                Dress();
+            },Step<0 ? TEXT("Previous costume") : TEXT("Next costume"),
+                Step<0 ? TEXT("PreviousCostume") : TEXT("NextCostume"));
+        }
+    }
+    else if (Look->HasBodyVariants())
     {
         UI.Text(68,629,80,44,TEXT("Body"),16,Paper,HAlign_Left);
         for (int32 I=0; I<2; ++I)

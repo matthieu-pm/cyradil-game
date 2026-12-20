@@ -300,6 +300,7 @@ void ACyradilController::SmokeSpells(float Delta)
 
 void ACyradilController::Smoke(float Delta)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("CostumeCheck"))) return SmokeCostumes(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("BriarwellCheck"))) return SmokeBriarwell(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilSpells")))
     {
@@ -447,10 +448,12 @@ void ACyradilController::Smoke(float Delta)
     auto CheckAppearance = [this] {
         auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
         check(Skin);
+        const bool Single = Look->IsEmber() && Look->EmberCostume != 0;
         for (const TCHAR* Part : {TEXT("Body"),TEXT("Coat"),TEXT("Gloves"),TEXT("Boots"),TEXT("Cape")})
         {
             const int32 SlotIndex = Skin->GetMaterialIndex(FName(*(Look->OutfitModel()+Part)));
-            const bool Present = Look->HasOriginalCape() || FCString::Strcmp(Part,TEXT("Cape")) != 0;
+            const bool Present = Single ? FCString::Strcmp(Part,TEXT("Body")) == 0 :
+                Look->HasOriginalCape() || FCString::Strcmp(Part,TEXT("Cape")) != 0;
             check((SlotIndex != INDEX_NONE) == Present);
             check(!Present || Skin->IsMaterialSectionShown(SlotIndex,0));
         }
@@ -518,6 +521,7 @@ void ACyradilController::Smoke(float Delta)
                 }
             }
         }
+        Look->EmberCostume = 0;
         Look->Appearance = FParse::Param(FCommandLine::Get(),TEXT("Elf")) ? 4 :
             FParse::Param(FCommandLine::Get(),TEXT("Human")) ? 3 :
             FParse::Param(FCommandLine::Get(),TEXT("Ash")) ? 2 :
@@ -1471,6 +1475,69 @@ TSharedPtr<SButton> FindControl(const TSharedRef<SWidget>& Root,FName Name)
         if (auto Found = FindControl(Children->GetChildAt(I),Name)) return Found;
     return {};
 }
+}
+
+void ACyradilController::SmokeCostumes(float Delta)
+{
+    SmokeTime += Delta;
+    if (SmokeTime < (SmokeStep%6==1 ? 3.f : 1.f)) return;
+    SmokeTime = 0;
+    auto Click = [this](const TCHAR* Name) {
+        auto Button = FindControl(Overlay.ToSharedRef(),FName(Name));
+        checkf(Button,TEXT("Missing control %s"),Name);
+        Button->SimulateClick();
+    };
+    const int32 Index = SmokeStep / 6;
+    const int32 Phase = SmokeStep++ % 6;
+    if (Index == UHeirSave::EmberCostumes.Num())
+    {
+        Click(TEXT("NextCostume"));
+        check(Look->EmberCostume == 0);
+        Click(TEXT("PreviousCostume"));
+        check(Look->EmberCostume == Index-1);
+        Click(TEXT("Ash"));
+        check(!FindControl(Overlay.ToSharedRef(),TEXT("NextCostume")));
+        Click(TEXT("Ember"));
+        check(Look->EmberCostume == Index-1);
+        Look->EmberCostume = Index;
+        Look->Validate();
+        check(Look->OutfitModel()==TEXT("Ember"));
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL COSTUMES PASS"));
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
+    if (Phase == 0)
+    {
+        if (Index == 0)
+        {
+            StartHeir();
+            Click(TEXT("Ember"));
+            Click(TEXT("Archer"));
+        }
+        else
+        {
+            const int32 Items = Look->Items.Num(), Weapon = Look->Held;
+            Click(TEXT("NextCostume"));
+            check(Look->Items.Num()==Items && Look->Held==Weapon);
+        }
+    }
+    check(Look->IsEmber() && Look->EmberCostume==Index);
+    auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
+    const FString Model = UHeirSave::EmberCostumes[Index].Model;
+    check(Skin && Skin->GetMaterialIndex(FName(*(Model+TEXT("Body")))) != INDEX_NONE);
+    if (Phase == 1) FScreenshotRequest::RequestScreenshot(Model+TEXT("Creator.png"),true,false);
+    if (Phase == 2) Click(TEXT("Close-up"));
+    if (Phase == 3)
+    {
+        Click(TEXT("EnterHall"));
+        if (bConfirmReplacement) Click(TEXT("Replace and enter"));
+        auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(!Hero->bCreating && Saved && Saved->OutfitModel()==Model && Saved->Held==Look->Held);
+        Hero->Distance = 400;
+        Attack();
+    }
+    if (Phase == 4) FScreenshotRequest::RequestScreenshot(Model+TEXT("Hall.png"),true,false);
+    if (Phase == 5) Edit();
 }
 
 void ACyradilController::SmokeBriarwell(float Delta)

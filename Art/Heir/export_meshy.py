@@ -8,13 +8,14 @@ from mathutils import Matrix
 stage = Path(__file__).resolve().parents[2] / '.artifacts/meshy'
 stage.mkdir(parents=True, exist_ok=True)
 name = bpy.context.scene.name
-assert name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
+costume = name in ('EmberWayfarer', 'EmberCelestial', 'EmberSwimwear')
+assert costume or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
 body = bpy.data.objects[name]
 rig = body.parent
 assert rig.type == 'ARMATURE' and len(rig.data.bones) == 17
 assert all(v.groups for v in body.data.vertices)
-parts = ['Body', 'Coat', 'Gloves', 'Boots']
+parts = ['Body'] if costume else ['Body', 'Coat', 'Gloves', 'Boots']
 if has_cape:
     parts.append('Cape')
 assert [m.name for m in body.data.materials] == [name + part for part in parts]
@@ -38,8 +39,8 @@ for bone in rig.pose.bones:
     bone.matrix_basis = Matrix.Identity(4)
 bpy.context.view_layer.update()
 image = bpy.data.images['Image_0'].packed_file.data
-assert image.startswith(b'\x89PNG')
-(stage / f'T_{name}.png').write_bytes(image)
+assert image.startswith(b'\xff\xd8' if costume else b'\x89PNG')
+(stage / (f'T_{name}.jpg' if costume else f'T_{name}.png')).write_bytes(image)
 bpy.ops.export_scene.fbx(
     filepath=str(stage / f'SK_{name}.fbx'),
     object_types={'ARMATURE', 'MESH'},

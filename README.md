@@ -438,7 +438,16 @@ Ash uses the supplied high-detail Meshy T-pose. The generated FBX has 1,688,466 
 
 [Creator](Art/Ember/Creator.png) · [Equipment](Art/Ember/Equipment.png) · [Bow attack](Art/Ember/Attack.png) · [Portrait](Art/Ember/Ember.png) · [Face](Art/Ember/Face.png) · [Turnaround](Art/Ember/Turnaround.png) · [Blender model](Art/Ember/Ember.blend)
 
-Choose **Appearance → Ember** to wear the Angel Elf costume. Existing Ember saves use it automatically. The creator and gameplay share a 17-bone rig with 586,066 triangles and the original 4K base color. The fitted model keeps one pair of ears and has rebuilt shoulders where the hair met the sleeves. The feathered sleeves follow the arms and the two hip trains use the cape joint.
+Choose **Appearance → Ember** and use the **Costume** arrows to switch looks. **Enter hall** saves the selection. Changing costumes keeps the same equipment, stats and class. Older Ember saves start with **Angel Elf**.
+
+| Costume | Source | Triangles |
+| --- | --- | ---: |
+| [Angel Elf](Art/Ember/Creator.png) | Voxel Angel Elf | 586,066 |
+| [Wayfarer](Art/Ember/EmberWayfarerCreator.png) | Costume 1 | 539,999 |
+| [Celestial](Art/Ember/EmberCelestialCreator.png) | Costume 5 | 539,999 |
+| [Swimwear](Art/Ember/EmberSwimwearCreator.png) | Bikini Short Hair | 540,000 |
+
+All four models share a 17-bone rig and use their original 4K base colors. Angel Elf has rebuilt shoulders and one pair of ears. The Celestial bell sleeves follow the arms and the central embroidery moves with both legs.
 
 #### Updating the character assets
 
@@ -463,6 +472,18 @@ blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ember/create.py -- "
 For a gameplay pose in `.artifacts/meshy`, append `--neutral` to either command.
 
 The Ember build reduces the source mesh to keep `SK_Ember.uasset` below GitHub’s 100 MiB file limit. Append `--full` to the Ember command to save the fitted full-resolution model in `.artifacts/meshy/full/Ember.blend`. This local master stays outside Git.
+
+To refit an additional costume, set `source` to its original textured Meshy Blender file and run the first command with the matching model name. To reimport the three tracked rigs, run the loop and the Unreal command with `editor` set as above.
+
+```sh
+blender -b -Y --factory-startup --python-exit-code 1 -P Art/Ember/costumes.py -- EmberWayfarer "$source"
+for model in EmberWayfarer EmberCelestial EmberSwimwear; do
+    blender -b -Y "Art/Ember/$model.blend" --python-exit-code 1 -P Art/Heir/export_meshy.py
+done
+"$editor" "$PWD/Cyradil.uproject" -run=pythonscript -script="$PWD/Art/Ember/import_costumes.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+Tools/mac.sh play -CyradilSmoke -CostumeCheck -RenderOffscreen -unattended -benchmark -fps=30
+Tools/mac.sh play -CyradilSmoke -Ember -ZoomCheck -RenderOffscreen -unattended -benchmark -fps=30
+```
 
 ### Character motion
 

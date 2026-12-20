@@ -5,9 +5,12 @@ import unreal as ue
 animated = globals().get('showcase', False)
 stage = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())) / '.artifacts' / ('showcase' if animated else 'meshy')
 name = globals()['character']
-assert animated or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
+costume = name in ('EmberWayfarer', 'EmberCelestial', 'EmberSwimwear')
+assert animated or costume or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
 appearance = 'Showcase' if animated else name.removesuffix('Female').removesuffix('Male')
+if costume:
+    appearance = 'Ember'
 folder = f'/Game/Art/{appearance}'
 assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 tools = ue.AssetToolsHelpers.get_asset_tools()
@@ -32,7 +35,7 @@ def load(filename, options=None, destination=None):
     return asset
 
 
-texture = load(f'T_{name}.png')
+texture = load(f'T_{name}.jpg' if costume else f'T_{name}.png')
 material = (
     assets.load_asset(folder + f'/M_{name}')
     if assets.does_asset_exist(folder + f'/M_{name}')
@@ -73,7 +76,7 @@ assert isinstance(mesh, ue.SkeletalMesh)
 slots = mesh.get_editor_property('materials')
 names = {str(slot.get_editor_property('material_slot_name')) for slot in slots}
 ue.log(f'{name} slots {names}')
-parts = ['Body'] if animated else ['Body', 'Coat', 'Gloves', 'Boots']
+parts = ['Body'] if animated or costume else ['Body', 'Coat', 'Gloves', 'Boots']
 if has_cape:
     parts.append('Cape')
 assert names == {name + part for part in parts}
