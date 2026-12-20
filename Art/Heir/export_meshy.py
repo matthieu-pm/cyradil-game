@@ -12,17 +12,16 @@ assert name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMal
 has_cape = name in ('Ash', 'Ember')
 body = bpy.data.objects[name]
 rig = body.parent
-assert rig.type == 'ARMATURE' and len(rig.data.bones) == (18 if name == 'Ember' else 17)
+assert rig.type == 'ARMATURE' and len(rig.data.bones) == 17
 assert all(v.groups for v in body.data.vertices)
 parts = ['Body', 'Coat', 'Gloves', 'Boots']
 if has_cape:
     parts.append('Cape')
 assert [m.name for m in body.data.materials] == [name + part for part in parts]
-if name != 'Ember':
-    owners = {}
-    for face in body.data.polygons:
-        for index in face.vertices:
-            assert owners.setdefault(index, face.material_index) == face.material_index
+owners = {}
+for face in body.data.polygons:
+    for index in face.vertices:
+        assert owners.setdefault(index, face.material_index) == face.material_index
 cape = set()
 rest = set()
 for face in body.data.polygons:
@@ -39,9 +38,8 @@ for bone in rig.pose.bones:
     bone.matrix_basis = Matrix.Identity(4)
 bpy.context.view_layer.update()
 image = bpy.data.images['Image_0'].packed_file.data
-extension = 'png' if name != 'Ember' else 'jpg'
-assert image.startswith(b'\x89PNG' if name != 'Ember' else b'\xff\xd8')
-(stage / f'T_{name}.{extension}').write_bytes(image)
+assert image.startswith(b'\x89PNG')
+(stage / f'T_{name}.png').write_bytes(image)
 bpy.ops.export_scene.fbx(
     filepath=str(stage / f'SK_{name}.fbx'),
     object_types={'ARMATURE', 'MESH'},

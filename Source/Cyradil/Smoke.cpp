@@ -541,10 +541,9 @@ void ACyradilController::Smoke(float Delta)
         {
             auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
             check(Skin && Skin->GetMaterial(0) && Skin->GetBoneIndex(TEXT("Head")) != INDEX_NONE);
-            check(Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero() == Look->IsEmber());
+            check(!Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero());
             check(!Skin->GetBoneScaleByName(TEXT("Arm1"),EBoneSpaces::ComponentSpace).IsNearlyZero());
-            check((Skin->GetBoneIndex(TEXT("Portrait")) == INDEX_NONE) == !Look->IsEmber());
-            check(!Look->IsEmber() || !Skin->GetBoneScaleByName(TEXT("Portrait"),EBoneSpaces::ComponentSpace).IsNearlyZero());
+            check(Skin->GetBoneIndex(TEXT("Portrait")) == INDEX_NONE);
         }
         FScreenshotRequest::RequestScreenshot(TEXT("Creator.png"),true,false);
         SmokeStep = 100;
@@ -670,11 +669,50 @@ void ACyradilController::Smoke(float Delta)
         CheckAppearance();
         checkf(Health == Training::BaseHealth,TEXT("Health not restored"));
         checkf(!Hero->bCreating && Hero->GetActorLocation().Z > 90,TEXT("Spawn failed"));
+        if (FParse::Param(FCommandLine::Get(),TEXT("ZoomCheck")))
+        {
+            Zoom(1);
+            Zoom(-1);
+            check(FMath::IsNearlyEqual(Hero->Distance,1060.f,.001f));
+            Zoom(100);
+            SmokeStep = 110;
+            break;
+        }
         FScreenshotRequest::RequestScreenshot(TEXT("Hall.png"),true,false);
         Key(EKeys::Up,IE_Pressed);
         Key(EKeys::MouseWheelAxis,IE_Axis);
         break;
     }
+    case 110:
+        check(Hero->Distance == 230);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomClose.png"),true,false);
+        break;
+    case 111:
+        Zoom(-100);
+        break;
+    case 112:
+        check(Hero->Distance == 4500);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomHall.png"),true,false);
+        break;
+    case 113:
+        Travel(INDEX_NONE);
+        Zoom(-100);
+        break;
+    case 114:
+        check(Hero->Distance == 9300);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomVillage.png"),true,false);
+        break;
+    case 115:
+        Zoom(100);
+        break;
+    case 116:
+        check(Hero->Distance == 230);
+        FScreenshotRequest::RequestScreenshot(TEXT("ZoomOutside.png"),true,false);
+        break;
+    case 117:
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL ZOOM PASS"));
+        FPlatformMisc::RequestExit(false);
+        break;
     case 6:
         Key(EKeys::Up,IE_Released);
         UE_LOG(LogTemp, Display, TEXT("Test position %s, camera %.2f"), *Hero->GetActorLocation().ToString(),Hero->Distance);
@@ -688,7 +726,7 @@ void ACyradilController::Smoke(float Delta)
         checkf(!Hero->IsWeaponStowed(),TEXT("Attack failed to draw weapon"));
         {
             auto* Skin = Hero->FindComponentByClass<UPoseableMeshComponent>();
-            check(Skin && (!Look->IsEmber() || Skin->GetBoneScaleByName(TEXT("Portrait"),EBoneSpaces::ComponentSpace).IsNearlyZero()));
+            check(Skin);
             check(!Skin->GetBoneScaleByName(TEXT("Arm1"),EBoneSpaces::ComponentSpace).IsNearlyZero());
             check(!Skin->GetBoneScaleByName(TEXT("Arm0"),EBoneSpaces::ComponentSpace).IsNearlyZero());
         }

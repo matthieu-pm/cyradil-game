@@ -32,7 +32,7 @@ def load(filename, options=None, destination=None):
     return asset
 
 
-texture = load('T_Ember.jpg' if name == 'Ember' else f'T_{name}.png')
+texture = load(f'T_{name}.png')
 material = (
     assets.load_asset(folder + f'/M_{name}')
     if assets.does_asset_exist(folder + f'/M_{name}')

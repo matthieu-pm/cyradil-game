@@ -2,6 +2,7 @@
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "Engine/Texture2D.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -131,6 +132,7 @@ FImage Character(AHeir& Hero, EView View, float Degrees)
     const int32 H = Full ? 456 : View==EView::Face ? 175 : 57;
     auto* Skin = Hero.FindComponentByClass<UPoseableMeshComponent>();
     if (!Skin) return {};
+    if (auto* Material = Skin->GetMaterial(0); Material && Material->IsCompiling()) return {};
     auto* Target = NewObject<UTextureRenderTarget2D>();
     Target->ClearColor = FLinearColor(0,0,0,1);
     Target->InitCustomFormat(W,H,PF_FloatRGBA,true);

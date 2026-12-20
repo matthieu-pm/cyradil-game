@@ -197,9 +197,11 @@ void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMe
         Batch->SetupAttachment(Parent);
         Batch->SetStaticMesh(Asset);
         Batch->SetCollisionProfileName(Solid ? TEXT("BlockAll") : TEXT("NoCollision"));
-        Batch->SetCullDistances(4800,5500);
+        const bool Canopy = Group.Key.StartsWith(TEXT("Crown")) || Group.Key.StartsWith(TEXT("Pine"));
+        if (Solid || Canopy || Group.Key == TEXT("Alder")) Batch->SetCullDistances(24000,26000);
+        else Batch->SetCullDistances(4800,5500);
         Batch->AddInstances(Group.Value,false,false,false);
         Batch->RegisterComponent();
-        if (Group.Key.StartsWith(TEXT("Crown")) || Group.Key.StartsWith(TEXT("Pine"))) Crowns.Add(Batch);
+        if (Canopy) Crowns.Add(Batch);
     }
 }

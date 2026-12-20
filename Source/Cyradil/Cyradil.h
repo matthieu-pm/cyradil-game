@@ -214,6 +214,7 @@ public:
     /** Nods once while listening. */
     void Nod();
     void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
+    void ZoomBy(float Steps, float MaxDistance, float MinDistance = 230.f);
     enum class EAllegiance { Villager, Recruitable, Recruited };
     EAllegiance Allegiance = EAllegiance::Villager;
     bool bCreating = true;
@@ -230,9 +231,8 @@ public:
     float PreviewYaw = 18;
 
 private:
-    void PoseOutfit(bool bPortrait);
+    void PoseOutfit();
     UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
-    bool bEmberRig = false;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
     UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;

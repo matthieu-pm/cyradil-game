@@ -36,16 +36,18 @@ public:
         Angle = Direction;
         View = Mode;
         SImage::Construct(SImage::FArguments().Image(nullptr));
-        RegisterActiveTimer(0,AfterDress([this] { Render(); }));
+        RegisterActiveTimer(0,AfterDress([this] { return Render(); }));
     }
-    void Render()
+    bool Render()
     {
-        if (!Look.IsValid()) return;
+        if (!Look.IsValid()) return true;
         if (auto Shot = GuildArt::Character(*Look,View,*Angle))
         {
             Brush = Shot;
             SetImage(Brush->GetSlateBrush());
+            return true;
         }
+        return false;
     }
     FReply OnMouseButtonDown(const FGeometry&,const FPointerEvent& Event) override
     {

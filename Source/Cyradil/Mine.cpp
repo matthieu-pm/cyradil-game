@@ -354,7 +354,7 @@ void AMineController::PlayerTick(float Delta)
     }
     if (WasInputKeyJustPressed(EKeys::R) || Hero->GetActorLocation().Z < -250) ResetTrip();
     const int Zoom = int(WasInputKeyJustPressed(EKeys::MouseScrollUp))-int(WasInputKeyJustPressed(EKeys::MouseScrollDown));
-    Hero->Distance = FMath::Clamp(Hero->Distance-100*Zoom,690.f,2300.f);
+    Hero->ZoomBy(Zoom,6900.f);
     const FKey Directions[] = {EKeys::W,EKeys::D,EKeys::S,EKeys::A};
     const FKey Arrows[] = {EKeys::Up,EKeys::Right,EKeys::Down,EKeys::Left};
     FVector Move = FVector::ZeroVector;

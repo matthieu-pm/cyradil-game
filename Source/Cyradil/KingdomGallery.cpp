@@ -214,7 +214,7 @@ void AKingdomGallery::PlayerTick(float Delta)
     }
     else
     {
-        Visitor->Distance = FMath::Clamp(Visitor->Distance-Wheel*110,810.f,2400.f);
+        Visitor->ZoomBy(Wheel,7200.f,270.f);
         Visitor->GetCharacterMovement()->MaxWalkSpeed = IsInputKeyDown(EKeys::LeftShift) ? 920 : 435;
         Visitor->AddMovementInput(FVector(Forward+Axis(EKeys::Up,EKeys::Down),Right+Axis(EKeys::Right,EKeys::Left),0).GetSafeNormal());
         const FVector Probe = Visitor->GetActorLocation()+FVector(260,0,0);
