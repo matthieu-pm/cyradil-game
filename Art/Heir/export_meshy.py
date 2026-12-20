@@ -8,7 +8,7 @@ from mathutils import Matrix
 stage = Path(__file__).resolve().parents[2] / '.artifacts/meshy'
 stage.mkdir(parents=True, exist_ok=True)
 name = bpy.context.scene.name
-costume = name in ('EmberWayfarer', 'EmberCelestial', 'EmberSwimwear')
+costume = name.startswith(('Ember', 'Ash')) and name not in ('Ember', 'Ash')
 assert costume or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
 body = bpy.data.objects[name]

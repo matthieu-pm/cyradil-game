@@ -17,12 +17,36 @@ const TArray<UHeirSave::FCostume> UHeirSave::EmberCostumes = {
     {TEXT("Angel Elf"), TEXT("Ember")},
     {TEXT("Wayfarer"), TEXT("EmberWayfarer")},
     {TEXT("Celestial"), TEXT("EmberCelestial")},
-    {TEXT("Swimwear"), TEXT("EmberSwimwear")}
+    {TEXT("Swimwear"), TEXT("EmberSwimwear")},
+    {TEXT("Adventurer"), TEXT("EmberAdventurer")}
 };
+const TArray<UHeirSave::FCostume> UHeirSave::AshCostumes = {
+    {TEXT("Basic Adventurer"), TEXT("AshBasic")},
+    {TEXT("Apprentice Adventurer"), TEXT("AshApprentice")},
+    {TEXT("Original"), TEXT("Ash")},
+    {TEXT("Divine Angel"), TEXT("AshDivine")},
+    {TEXT("Arcane Sovereign"), TEXT("AshArcane")}
+};
+
+FString UHeirSave::ModelForAppearance(int32 Id) const
+{
+    if (Id == 1) return EmberCostumes[EmberCostume].Model;
+    if (Id == 2) return AshCostumes[AshCostume].Model;
+    return Appearances[Id-1] + (Body ? TEXT("Female") : TEXT("Male"));
+}
+
+void UHeirSave::CycleCostume(int32 Step)
+{
+    check(IsAsh() || IsEmber());
+    int32& Index = IsAsh() ? AshCostume : EmberCostume;
+    const int32 Count = Costumes().Num();
+    Index = (Index + Count + Step) % Count;
+}
 
 void UHeirSave::Validate()
 {
     HeirName = HeirName.TrimStartAndEnd().Left(24);
+    if (!AshCostumes.IsValidIndex(AshCostume)) AshCostume = 0;
     if (!EmberCostumes.IsValidIndex(EmberCostume)) EmberCostume = 0;
     Body = FMath::Clamp(Body,0,1);
     if (!HasOutfit())

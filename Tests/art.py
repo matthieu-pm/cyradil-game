@@ -14,9 +14,11 @@ required.update(f'Weapon{i}Glow' for i in range(5,12))
 required.update(f'{part}{coat}{i}' for part in ('Tunic','Panel') for coat in range(35) for i in range(2))
 # Longswords (44-75) and dirks (108-139) carry their own scabbards.
 required.update(f'Scabbard{i}' for i in [*range(44,76), *range(108,140)])
-for heir in ('Ember', 'EmberWayfarer', 'EmberCelestial', 'EmberSwimwear', 'Ash',
+for heir in ('Ember', 'EmberWayfarer', 'EmberCelestial', 'EmberSwimwear', 'EmberAdventurer',
+             'Ash', 'AshBasic', 'AshApprentice', 'AshDivine', 'AshArcane',
              'HumanMale', 'HumanFemale', 'ElfMale', 'ElfFemale'):
-    appearance = 'Ember' if heir.startswith('Ember') else heir.removesuffix('Female').removesuffix('Male')
+    appearance = next(hero for hero in ('Ash', 'Ember', 'Human', 'Elf') if heir.startswith(hero))
+    assert (folder.parent / 'Guildkeeper' / f'SK_{heir}.png').is_file(), heir
     for asset in (f'SK_{heir}', f'SK_{heir}_Skeleton', f'M_{heir}', f'T_{heir}'):
         path = folder.parent / 'Art' / appearance / (asset+'.uasset')
         assert path.is_file() and 0 < path.stat().st_size < 100 * 1024**2, path

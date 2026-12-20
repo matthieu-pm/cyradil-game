@@ -138,26 +138,29 @@ TSharedRef<SWidget> ACyradilController::Creator()
         const auto& Title = UHeirSave::Appearances[Id-1];
         const bool Active = Look->Appearance==Id;
         UI.Plate(X,Y,160,161,Active ? Color(0x794133) : Edge,Active);
-        const FString Model = Id==1 ? FString(UHeirSave::EmberCostumes[Look->EmberCostume].Model) :
-            Title+(Id<3 ? TEXT("") : Look->Body ? TEXT("Female") : TEXT("Male"));
-        UI.Art(X+25,Y+6,110,120,GuildArt::Icon(TEXT("SK_")+Model));
+        UI.Art(X+25,Y+6,110,120,GuildArt::Icon(TEXT("SK_")+Look->ModelForAppearance(Id)));
         UI.Text(X+4,Y+124,152,28,Title,18,Active ? Gold : Paper);
         UI.Hit(X,Y,160,161,[this,Id,Dress]{ Look->SelectAppearance(Id); Dress(); },{},FName(*Title));
     }
-    if (Look->IsEmber())
+    if (Look->IsEmber() || Look->IsAsh())
     {
-        const auto& Costumes = UHeirSave::EmberCostumes;
+        const FString Label = Look->Costumes()[Look->CostumeIndex()].Label;
         UI.Text(68,629,92,44,TEXT("Costume"),16,Paper,HAlign_Left);
         UI.Plate(206,629,138,44,Edge);
-        UI.Text(206,629,138,44,Costumes[Look->EmberCostume].Label,16,Gold);
+        FString First, Second;
+        if (Label.Len() > 13 && Label.Split(TEXT(" "), &First, &Second))
+        {
+            UI.Text(211,631,128,20,First,15,Gold);
+            UI.Text(211,650,128,20,Second,15,Gold);
+        }
+        else UI.Text(211,629,128,44,Label,16,Gold);
         for (int32 Step : {-1,1})
         {
             const int32 X = Step<0 ? 160 : 348;
             UI.Plate(X,629,44,44,Color(0x322940));
             UI.Text(X,629,44,42,Step<0 ? TEXT("<") : TEXT(">"),18,Gold);
             UI.Hit(X,629,44,44,[this,Step,Dress] {
-                const int32 Count = UHeirSave::EmberCostumes.Num();
-                Look->EmberCostume = (Look->EmberCostume+Count+Step)%Count;
+                Look->CycleCostume(Step);
                 Dress();
             },Step<0 ? TEXT("Previous costume") : TEXT("Next costume"),
                 Step<0 ? TEXT("PreviousCostume") : TEXT("NextCostume"));
