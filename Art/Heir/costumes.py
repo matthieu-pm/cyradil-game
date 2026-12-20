@@ -165,16 +165,16 @@ def fit(v, region):
         return {'Hips': 1 - swing, 'Thigh0': swing * (1 - right) * knee, 'Thigh1': swing * right * knee,
                 'Shin' + side: 1 - knee}
     if long_coat:
-        if y > (10 if name == 'AshDivine' else 16) and z > 38:
-            return {'Hips': 1}
         # Let the hem swing with both legs and leave the boots free to bend.
         right = smooth(-18, 18, x)
         swing = smooth(96, 68, z)
         hem = smooth(2, 47, z) if region == 'Boot' else 1
-        if name == 'AshArcane':
-            hem = 0 if region == 'Boot' else 1
+        if name == 'AshArcane' and region == 'Boot':
+            return blend('Foot' + side, 'Shin' + side, smooth(6, 17, z))
+        # Keep tails on the hips while only the front panels follow the knees.
+        swing *= smooth(6, -16, y) if name == 'AshArcane' else smooth(9, -18, y)
         return {
-            'Hips': 1 - swing,
+            'Hips': (1 - swing) * hem,
             'Panel0': swing * hem * (1 - right),
             'Panel1': swing * hem * right,
             'Foot' + side: (1 - hem) * smooth(17, 6, z),
