@@ -181,6 +181,7 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Scroll | Zoom |
 | Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
 | R | Draw or stow your weapon without attacking |
+| M | Browse the world map and location levels. Press M or Escape to close. |
 | K | Open or close your class spellbook |
 | 1–5 | Cast a spell, or assign the selected spell while the book is open |
 | E | Inspect the mission board, open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |

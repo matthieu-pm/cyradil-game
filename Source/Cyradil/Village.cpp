@@ -203,7 +203,7 @@ void ACyradilController::Use()
         }
         return;
     }
-    if (bInventory || bSpellbook) return;
+    if (bInventory || bSpellbook || bWorldMap) return;
     if (OpenBag != INDEX_NONE)
     {
         TakeLoot(INDEX_NONE);
