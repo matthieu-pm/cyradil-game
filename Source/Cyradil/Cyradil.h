@@ -66,10 +66,20 @@ struct FBriarwellSave
     bool Serialize(FArchive& Ar)
     {
         auto& G=State;
-        for (auto& Site : G.Site) Ar << Site.Kind << Site.Level << Site.Style << Site.Work;
+        // Older saves start directly with the first (nonnegative) building kind.
+        int Header=-1;
+        Ar << Header;
+        if (Header<0) Ar << G.Supplies;
+        for (auto& Site : G.Site)
+        {
+            if (Header>=0 && &Site==G.Site) Site.Kind=Header;
+            else Ar << Site.Kind;
+            Ar << Site.Level << Site.Style << Site.Work;
+        }
         for (auto& Member : G.People) Ar << Member.Home << Member.Job;
         for (auto& Value : G.Stock) Ar << Value;
         Ar << G.Size << G.Reputation << G.Time << G.Kills << G.Orders << G.Funded;
+        if (Header>=0) G.Kills=-1;
         return true;
     }
 };
@@ -86,6 +96,7 @@ class UHeirSave : public USaveGame
 
 public:
     UPROPERTY() FBriarwellSave Village;
+    UPROPERTY() TArray<int32> Party;
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Appearance = 0;
     UPROPERTY() int32 EmberCostume = 0;
@@ -476,9 +487,24 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> VillageRoot;
     UPROPERTY() TArray<TObjectPtr<AHeir>> Walkers;
     TArray<int32> WalkerIds;
+    TArray<FVector> Trail;
+    TMap<int32,Training::FAttack> Swings;
+    int32 NearbyRecruit() const;
+    int32 RecruitSpeaker = INDEX_NONE;
+    FString Reply() const;
+    void Follow(int32 Id,AHeir* Person,float Delta);
     TMap<int32,USceneComponent*> Facades;
     USceneComponent* Suite = nullptr;
     USceneComponent* HallDetails = nullptr;
+    USceneComponent* HallInterior = nullptr;
+    bool bRestored = false;
+    static constexpr int32 FirstFloor = 6+Briar::Sites;
+    int32 Upstairs() const { return FMath::Max(0,RoomIndex-FirstFloor+1); }
+    void SetHallInterior(bool Restored);
+    void FurnishFloor(int32 Floor);
+    bool AtStairs() const;
+    bool AtBed() const;
+    FString FloorName(int32 Floor) const;
     int32 SuiteSite = -1;
     float VillageClock = 0;
     bool bPlanning = false;
@@ -521,6 +547,8 @@ private:
     void TickVillage(float Delta);
     int32 NearbyDoor() const;
     bool NearMissionBoard() const;
+    int32 Poster = INDEX_NONE;
+    void Missions(int32 Selected=INDEX_NONE);
     int32 NearbyVillager() const;
     void Use();
     void LeaveConversation();

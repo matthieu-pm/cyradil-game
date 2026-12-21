@@ -1,5 +1,6 @@
 #include "Cyradil.h"
 #include "SpellIcon.h"
+#include "GuildLayout.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -21,7 +22,7 @@ const TArray<FString> Classes = {TEXT("Mage"),TEXT("Warrior"),TEXT("Priest"),TEX
 TSharedRef<SWidget> Caption(const FString& Value, int32 Size, FLinearColor Color)
 {
     return SNew(STextBlock).Text(FText::FromString(Value)).ColorAndOpacity(Color)
-        .Font(FCoreStyle::GetDefaultFontStyle("Bold",Size));
+        .Font(Size>=18 ? Guild::Font(Size*1.25f) : FCoreStyle::GetDefaultFontStyle("Regular",Size));
 }
 
 TSharedRef<SWidget> Button(FString Text, TFunction<void()> Action, bool bMain = false)

@@ -15,7 +15,7 @@ from blocks import (scene, mat, nodes, paint, bsdf, rgba, verts, faces, colors,
 from hall import candles, furnish
 
 
-def hall():
+def hall(restored=False):
     box(0, 0, -49, 2070, 1660, 78, '252130')
     block(0, 0, 2000, 1600, -40)
     for j in range(32):
@@ -23,12 +23,12 @@ def hall():
             a = max(-1000, i*100-50*(j%2))
             b = min(1000, i*100+100-50*(j%2))
             if b > a:
-                box((a+b)/2, j*50-775, -5, b-a-1, 49, 10, pick(slate))
+                box((a+b)/2, j*50-775, -5, b-a-1, 49, 10, pick(oak if restored else slate))
     for j in range(63):
         y = 425-j*18
-        if j in (20, 21, 46, 47):
+        if not restored and j in (20, 21, 46, 47):
             continue
-        w = 300-rand(0, 3)*12 if j in (0, 19, 22, 45, 48, 62) else 300
+        w = 300-rand(0, 3)*12 if not restored and j in (0, 19, 22, 45, 48, 62) else 300
         box(0, y, 1, w, 18, 2, pick(['85323f', '772e40', '8e3744']))
         for s in (-1, 1):
             box(s*(w/2-18), y, 2.2, 7, 18, 1, brass)
@@ -72,44 +72,50 @@ def hall():
         light((x, 669, 380), '82cfff', 540, 80)
     for x in [-149, 149]:
         for i in range(-5, 6):
-            h = 280+16*(5-abs(i))-rand(0, 3)*13
+            h = 280+16*(5-abs(i))-(0 if restored else rand(0, 3)*13)
             box(x+i*16, 681, 540-h/2, 16, 8, h, teal if abs(i)<5 else brass)
         box(x, 682, 540, 209, 20, 14, gold)
         crest(x, 674, 390, 16)
-    furnish()
-    for s in [-1, 1]:
-        x, y = 754*s, -590
-        block(x, y, 350, 187, 120)
-        for offset in range(-120, 121, 120):
-            a = x+offset
-            for z in [52, 155][:2 if offset == 0 else 1]:
-                box(a, y, z, 110, 111, 102, dark)
-                for i in range(-2, 3):
-                    box(a+i*19, y-56, z, 18, 8, 92, pick(oak))
-                    box(a+i*19, y-62, z+i*18, 21, 6, 17, brass)
-                for h in [-43, 43]:
-                    box(a, y, z+h, 114, 122, 13, pick(oak))
-        x, y = s*727, -374
-        block(x, y, 100, 100)
-        for h, w in [(25, 110), (60, 90), (100, 69)]:
-            box(x, y, h, w, w, 45, pick(stone))
-        box(x, y, 144, 75, 75, 44, dark)
-        candles(x, y, 166)
-        for i in range(24):
-            x = rand(360, 960)*s
-            for j in range(rand(2, 16)):
-                box(x+rand(-12, 12), 691, 601-15*j, 18, 16, 19, pick(moss))
-    for _ in range(130):
-        x, y = rand(-950, 950), rand(-770, 749)
-        if abs(x) > 176:
-            box(x, y, 3, rand(7, 31), rand(8, 26), rand(6, 15), pick(stone+oak))
-    for _ in range(25):
-        x, y = rand(-920, 920), rand(-680, 730)
-        if abs(x) > 180:
-            for i in range(rand(5, 19)):
-                box(x+rand(-40, 40), y+rand(-40, 40), 4, 16, 16, rand(9, 22), pick(moss))
+    if restored:
+        from hall import restored_furniture
+        restored_furniture()
+    else:
+        furnish()
+        for s in [-1, 1]:
+            x, y = 754*s, -590
+            block(x, y, 350, 187, 120)
+            for offset in range(-120, 121, 120):
+                a = x+offset
+                for z in [52, 155][:2 if offset == 0 else 1]:
+                    box(a, y, z, 110, 111, 102, dark)
+                    for i in range(-2, 3):
+                        box(a+i*19, y-56, z, 18, 8, 92, pick(oak))
+                        box(a+i*19, y-62, z+i*18, 21, 6, 17, brass)
+                    for h in [-43, 43]:
+                        box(a, y, z+h, 114, 122, 13, pick(oak))
+            x, y = s*727, -374
+            block(x, y, 100, 100)
+            for h, w in [(25, 110), (60, 90), (100, 69)]:
+                box(x, y, h, w, w, 45, pick(stone))
+            box(x, y, 144, 75, 75, 44, dark)
+            candles(x, y, 166)
+            for i in range(24):
+                x = rand(360, 960)*s
+                for j in range(rand(2, 16)):
+                    box(x+rand(-12, 12), 691, 601-15*j, 18, 16, 19, pick(moss))
+        for _ in range(130):
+            x, y = rand(-950, 950), rand(-770, 749)
+            if abs(x) > 176:
+                box(x, y, 3, rand(7, 31), rand(8, 26), rand(6, 15), pick(stone+oak))
+        for _ in range(25):
+            x, y = rand(-920, 920), rand(-680, 730)
+            if abs(x) > 180:
+                for i in range(rand(5, 19)):
+                    box(x+rand(-40, 40), y+rand(-40, 40), 4, 16, 16, rand(9, 22), pick(moss))
     mesh('Hall')
     block(320, 130, 93, 73)
+    if restored:
+        return
     box(0, 0, 12, 98, 75, 24, dark)
     box(0, 0, 101, 19, 19, 165, oak[2])
     box(0, 0, 135, 174, 15, 17, oak[2])
@@ -124,6 +130,16 @@ def hall():
         box(0, -30-i*3, 117, r, 5, r, [wine, 'fff4bd'][i%2])
     mesh('Dummy', (320, 130, 0))
 
+
+if '--restored' in sys.argv:
+    from hall import staircase, writing_desk
+    hall(True)
+    staircase()
+    mesh('Stairs')
+    writing_desk()
+    mesh("Desk")
+    export(scene, here.parent / 'Content/Voxels/Renovation')
+    sys.exit(0)
 
 hall()
 box(0, 0, 0, 14, 14, 14, "ffffff")

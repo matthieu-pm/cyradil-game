@@ -47,9 +47,9 @@ void ACyradilController::Ledger()
     UI.Text(391,70,250,36,FString::Printf(TEXT("%d / %d beds occupied"),G.Size,G.Beds()),18,Green);
     UI.Text(674,70,242,36,FString::Printf(TEXT("%d reputation"),G.Reputation),18);
     UI.Text(937,70,222,36,FString::Printf(TEXT("Guild hall   Lv %d / 10"),G.Rank()),18,Gold);
-    constexpr const TCHAR* Tabs[]={TEXT("Village plan"),TEXT("Members"),TEXT("Storehouse"),TEXT("Contracts")};
-    for (int I=0; I<4; ++I)
-        UI.Button(28+I*287,116,282,45,Tabs[I],[this,I]{
+    constexpr const TCHAR* Tabs[]={TEXT("Village plan"),TEXT("Members"),TEXT("Storehouse")};
+    for (int I=0; I<3; ++I)
+        UI.Button(28+I*382,116,377,45,Tabs[I],[this,I]{
             LedgerTab=I; Moving=-1; bRemoving=false; Report.Reset(); Ledger();
         },LedgerTab==I);
     UI.Box(28,173,1143,501,Color(0x19192b));
@@ -146,7 +146,7 @@ void ACyradilController::Ledger()
             if (Kind==House)
                 Effect=Selection>=Parcels ? FString::Printf(TEXT("%d residents   /   Two return per level"),S.Beds()) :
                     FString::Printf(TEXT("%d of %d beds occupied"),G.Occupants(Selection),S.Beds());
-            else if (Kind==Hall) Effect=FString::Printf(TEXT("Each rank adds 1 gold per cycle and 3 per contract"));
+            else if (Kind==Hall) Effect=TEXT("Each rank adds 1 gold per cycle and 3 per mission");
             else if (Kind==Library) Effect=TEXT("Higher patrol earnings for adventurers");
             else if (Kind==Council) Effect=TEXT("Higher sale prices for all goods");
             else if (Kind==Forge) Effect=TEXT("One extra ore per level");
@@ -213,11 +213,16 @@ void ACyradilController::Ledger()
         if (Worker<G.Size)
         {
             const auto& M=G.People[Worker];
-            UI.Text(580,190,564,42,WorkerName(Worker)+TEXT("   /   ")+UTF8_TO_TCHAR(Roles[M.Job]),21,Gold);
+            UI.Text(580,190,564,42,WorkerName(Worker)+TEXT("   /   ")+(Look->Party.Contains(Worker) ? TEXT("In your party") : UTF8_TO_TCHAR(Roles[M.Job])),21,Gold);
             UI.Button(606,244,517,39,TEXT("Adventurer   /   Patrol"),[this]{Record(Look->Village.State.Assign(Worker,0));},!M.Job);
             for (int K=Farm; K<=Market; ++K)
                 UI.Button(606+(K-2)%2*260,294+(K-2)/2*39,258,38,UTF8_TO_TCHAR(Roles[K]),
-                    [this,K]{Record(Look->Village.State.Assign(Worker,K));},M.Job==K,G.Level(K)>0);
+                    [this,K]{
+                        const bool Ok=Look->Village.State.Assign(Worker,K);
+                        if (Ok) Look->Party.Remove(Worker);
+                        Record(Ok);
+                    },M.Job==K,G.Level(K)>0);
+            if (!M.Job) UI.Text(606,538,517,38,Look->Party.Contains(Worker) ? TEXT("Talk again to send them back to patrol.") : TEXT("Meet this adventurer near the training dummy or on patrol."),16,Soft);
             UI.Button(606,586,517,53,FString::Printf(TEXT("Plot %d   /   Move to next free bed"),M.Home+1),[this]{
                 auto& State=Look->Village.State;
                 for (int I=1; I<Parcels; ++I)
@@ -242,15 +247,91 @@ void ACyradilController::Ledger()
             ++N;
         }
     }
-    else
-    {
-        UI.Text(62,209,1072,68,TEXT("Standing contracts"),25,Gold);
-        UI.Text(60,282,1077,46,FString::Printf(TEXT("Each delivery earns 15 reputation and %d gold"),32+G.Rank()*3),18);
-        UI.Text(75,370,610,47,FString::Printf(TEXT("Supply the valley    /    %s    %d of 4"),UTF8_TO_TCHAR(Goods[G.Order()]),G.Stock[G.Order()]),21);
-        UI.Text(75,470,610,47,FString::Printf(TEXT("Defeat wolves or goblins    /    %d of 3"),G.Kills),21);
-        for (int I=0; I<2; ++I)
-            UI.Button(750,367+I*100,310,52,I ? TEXT("Claim bounty") : TEXT("Deliver goods"),
-                [this,I]{Record(Look->Village.State.Contract(I,Look->Gold));},true,I ? G.Kills>=3 : G.Stock[G.Order()]>=4);
-    }
     ShowPanel(UI.Fit(1200,740));
+}
+
+void ACyradilController::Missions(int32 Selected)
+{
+    using namespace Guild;
+    Poster=Selected;
+    const auto& G=Look->Village.State;
+    const FString Goods=UTF8_TO_TCHAR(Briar::Goods[G.Order()]);
+    const auto Ink=Color(0x39212a), Rust=Color(0x892e28), Pine=Color(0x154453);
+    FLayout UI;
+    UI.Plate(86,76,948,566,Color(0x8e5032),true);
+    for (int I=0; I<10; ++I)
+    {
+        const int Y=99+I*52;
+        UI.Box(106,Y,908,52,Color(0x331e22));
+        UI.Box(106,Y,908,49,Color(I%3==0 ? 0x603735 : I%3==1 ? 0x704032 : 0x643c32));
+        UI.Box(106,Y,908,3,Color(0x925439));
+        for (int J=0; J<6; ++J)
+            UI.Box(120+(J*147+I*61)%786,Y+10+(I*21+J*29)%33,41+(I*17+J*13)%70,2,Color(0x522e2a));
+    }
+    UI.Plate(314,42,492,82,Pine,true);
+    UI.Text(334,52,452,56,TEXT("Mission board"),35,Gold);
+    UI.Button(865,53,147,44,TEXT("Close    Esc"),[this]{ClosePanels();});
+    auto PaperSheet=[&](int X,int Y,int W,int H){
+        UI.Box(X+7,Y+9,W,H,FLinearColor(.025f,.01f,.018f,.55f));
+        UI.Box(X,Y,W,H,Color(0xd0995a));
+        UI.Box(X+2,Y+2,W-4,H-7,Color(0xf4d99e));
+        UI.Box(X+12,Y+12,W-24,H-27,Color(0xba7c46));
+        UI.Box(X+14,Y+14,W-28,H-31,Color(0xffe6ae));
+        for (int Pin : {X+29,X+W-43})
+        {
+            UI.Box(Pin,Y+20,15,16,Ink);
+            UI.Box(Pin,Y+18,14,13,Brass);
+            UI.Box(Pin+2,Y+19,8,5,Gold);
+        }
+    };
+    for (int I=0; I<2; ++I)
+    {
+        const int X=I ? 593 : 189, Y=I ? 167 : 147;
+        const FString Title=I ? TEXT("The north hunt") : TEXT("Supply the valley");
+        const int Count=G.Progress(I), Need=I ? 3 : 4;
+        const bool Ready=Count>=Need;
+        const FString Status=Count<0 ? TEXT("Available") : Ready ? TEXT("Ready to claim") :
+            FString::Printf(TEXT("In progress    %d / %d"),Count,Need);
+        const FString Objective=I ? TEXT("Defeat 3 wolves or goblins") : TEXT("Gather 4 units of ")+Goods;
+        const FString Reward=FString::Printf(TEXT("%d gold    +15 reputation"),G.Reward());
+        if (Selected<0)
+        {
+            PaperSheet(X,Y,338,403);
+            UI.Text(X+32,Y+38,274,34,I ? TEXT("BOUNTY") : TEXT("DELIVERY"),15,Rust);
+            UI.Text(X+24,Y+72,290,48,Title,30,Ink);
+            UI.Icon(X+118,Y+126,102,I ? TEXT("pelt") : TEXT("bag"));
+            UI.Text(X+24,Y+237,290,34,Objective,18,Ink);
+            UI.Text(X+24,Y+271,290,34,Reward,17,Rust);
+            UI.Plate(X+43,Y+317,252,54,Ready ? Color(0x296245) : Pine);
+            UI.Text(X+48,Y+318,242,47,Status,18,Paper);
+            UI.Hit(X,Y,338,403,[this,I]{Missions(I);},TEXT("Read mission"),FName(*Title));
+        }
+        else if (Selected==I)
+        {
+            PaperSheet(231,148,658,429);
+            UI.Text(268,180,584,58,Title,34,Ink);
+            UI.Box(301,248,518,2,Brass);
+            UI.Text(260,263,600,36,Objective,21,Ink);
+            UI.Text(260,302,600,32,I ? TEXT("Hunt north of the hall or fight goblins inside.") :
+                TEXT("Bring newly gathered goods from the guild stores."),17,Ink);
+            UI.Text(260,336,600,32,TEXT("Progress starts on acceptance. Return here for payment."),17,Ink);
+            UI.Text(260,380,600,36,Reward,20,Rust);
+            UI.Text(260,417,600,34,Status,18,Pine);
+            UI.Button(298,478,222,56,TEXT("Back to board"),[this]{Missions();});
+            UI.Button(539,478,279,56,Count<0 ? TEXT("Accept mission") : I ? TEXT("Claim bounty") : TEXT("Deliver goods"),
+                [this,I]{
+                    auto& State=Look->Village.State;
+                    const bool Accepting=State.Progress(I)<0;
+                    if (!(Accepting ? State.Accept(I) : State.Contract(I,Look->Gold))) return;
+                    if (Save())
+                    {
+                        Notice=Accepting ? TEXT("Mission accepted") : FString::Printf(TEXT("+%d gold    +15 reputation"),State.Reward());
+                        NoticeTime=3;
+                    }
+                    Missions();
+                },true,Count<0 || Ready);
+        }
+    }
+    UI.Text(180,580,760,36,NoticeTime>0 ? Notice : Selected<0 ? TEXT("Select a poster to read the mission") : TEXT("Briarwell Adventurers’ Guild"),17,Gold);
+    ShowPanel(UI.Fit(1120,700));
 }

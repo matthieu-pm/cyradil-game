@@ -90,6 +90,12 @@ Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP
 
 At level 0, follow the carpet north past the broken tables. The planning table and mission board are left of the double doors. The bar is on the right. Walk up to the table and press **E** to open the village plan.
 
+At the board, press **E** and click a poster to see the objective and reward. Choose **Accept mission** to start tracking. You can take both posters at once. Gather four new units of the requested goods and keep them in stock, or defeat three wolves or goblins. Open the poster again to deliver or claim. The planning table handles buildings, members and supplies.
+
+Select an adventurer under **Members** to meet them near the training dummy. Talk to an adventurer in the hall or on village patrol with **E**, then choose **Follow me** with **E**. **Esc** cancels. Up to three adventurers travel with you and fight enemies you engage. Talk again to send someone back to patrol. Assigning a workplace also takes them out of your party. Party membership and accepted missions are saved.
+
+The first renovation clears the rubble and repairs the hall furniture. At rank 3, take the stairs on the right with **E** to reach the sleeping quarters. Rank 6 adds a study and rank 9 opens the guildmaster’s suite. Use **E** beside a bed to restore health or at the door to go down one floor. The south wing remains accessible separately.
+
 ### Combat
 
 Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
@@ -371,7 +377,7 @@ Each goblin's Python file defines its meshes, pivots and poses. Run `blender -b 
 
 See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, viewer and Unreal export.
 
-Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five original smaller interiors sit south of the outdoor map. [Renewal](Art/renewal.py) builds the hidden modular facades, furnishings, rooms and hall stages. Plot markers have stable numeric IDs. The first 23 belong to the guild and the next 11 hold civilian cottages. The western ruin supplies C12. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
+Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five original smaller interiors sit south of the outdoor map. [Renewal](Art/renewal.py) builds the hidden modular facades, furnishings, rooms and hall stages. Plot markers have stable numeric IDs. The first 23 belong to the guild and the next 11 hold civilian cottages. The western ruin supplies C12. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. The restored interior and stairs export separately with `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- --restored`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
 [Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
 

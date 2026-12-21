@@ -5,6 +5,14 @@
 int main()
 {
     using namespace Briar;
+    FState Delivery;
+    int Purse=80;
+    Delivery.Orders=1;
+    assert(Delivery.Accept(false) && !Delivery.Contract(false,Purse));
+    for (int I=0; I<4; ++I) assert(Delivery.Trade(Lumber,true,Purse));
+    assert(Delivery.Progress(false)==4 && Delivery.Contract(false,Purse));
+    assert(Purse==80 && Delivery.Stock[Lumber]==30 && Delivery.Reputation==15);
+
     FState G;
     int Gold=90;
     assert(!G.Recruit() && !G.Start(Guild,Hall,0,Gold));
@@ -21,10 +29,17 @@ int main()
     Finish(1);
     assert(G.Assign(0,Farm) && !G.Start(2,Farm,0,Gold));
     assert(G.Swap(0,1) && G.People[0].Home==1 && G.Site[1].Style==7);
+    G.Kill();
+    assert(G.Kills==-1 && !G.Contract(false,Gold));
+    assert(G.Accept(false) && !G.Accept(false) && G.Progress(false)==0);
     for (int I=0; I<60; ++I) G.Tick(Gold);
     assert(G.Contract(false,Gold) && !G.Contract(true,Gold));
-    G.Kills=3;
-    assert(G.Contract(true,Gold));
+    assert(!G.Contract(false,Gold) && G.Accept(true));
+    G.Kill();
+    G.Kill();
+    assert(!G.Contract(true,Gold) && !G.Accept(true));
+    G.Kill();
+    assert(G.Contract(true,Gold) && !G.Contract(true,Gold));
     assert(G.Start(2,House,4,Gold));
     Finish(2);
     assert(G.Remove(1) && G.Occupants(2)==2);

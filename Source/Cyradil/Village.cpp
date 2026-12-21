@@ -198,12 +198,20 @@ void ACyradilController::Travel(int32 Destination)
 {
     const bool Outside = Destination == INDEX_NONE;
     if (Buildings.IsEmpty()) BuildVillage();
+    if (Outside && Upstairs())
+    {
+        const int Lower=Upstairs()-1;
+        Travel(Lower ? FirstFloor+Lower-1 : 0);
+        Hero->SetActorLocation(Lower ? Inside(6)+FVector(-570,291,103) : FVector(-634,790,103));
+        return;
+    }
     if (Outside && InAnnex())
     {
         VisitAnnex(-1);
         return;
     }
-    if (!Outside && Destination>=6) Furnish(Destination-6);
+    if (Destination>=FirstFloor) FurnishFloor(Destination-FirstFloor+1);
+    else if (!Outside && Destination>=6) Furnish(Destination-6);
     const FVector Door = Outside ? Square+(RoomIndex>=6 ? Front(RoomIndex-6) : Doors[RoomIndex].Outside) : Inside(Destination);
     const float Step = Outside ? (RoomIndex == 0 ? 205 : 155) : 235;
     auto* Move = Hero->GetCharacterMovement();
@@ -212,6 +220,8 @@ void ACyradilController::Travel(int32 Destination)
     Hero->SetActorLocationAndRotation(Door+FVector(-Step,0,103),FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
     Hero->bOutside = Outside;
     RoomIndex = Destination;
+    Trail.Reset();
+    Swings.Reset();
     ClearCombat();
     Hero->Dress(*Look);
     SetOverlay(Hud());
@@ -222,6 +232,22 @@ void ACyradilController::Use()
     if (!Hero || Hero->bCreating || Dying > 0) return;
     if (Speaker != INDEX_NONE)
     {
+        if (RecruitSpeaker!=INDEX_NONE)
+        {
+            const int Id=RecruitSpeaker;
+            LeaveConversation();
+            if (Look->Party.Remove(Id)) Notice=WorkerName(Id)+TEXT(" returned to patrol");
+            else if (Look->Party.Num()<3)
+            {
+                Look->Party.Add(Id);
+                Notice=WorkerName(Id)+TEXT(" joined your party");
+            }
+            else return;
+            Swings.Remove(Id);
+            NoticeTime=3;
+            Save();
+            return;
+        }
         if (++Line == 3) LeaveConversation();
         else
         {
@@ -230,7 +256,7 @@ void ACyradilController::Use()
         }
         return;
     }
-    if (bPlanning || bInventory || bSpellbook || bWorldMap) return;
+    if (bBoard || bPlanning || bInventory || bSpellbook || bWorldMap) return;
     if (OpenBag != INDEX_NONE)
     {
         TakeLoot(INDEX_NONE);
@@ -253,28 +279,48 @@ void ACyradilController::Use()
         Travel(RoomIndex == INDEX_NONE ? Door : INDEX_NONE);
         return;
     }
+    if (AtStairs()) return Travel(FirstFloor+Upstairs());
+    if (Upstairs())
+    {
+        if (AtBed())
+        {
+            Health=Look->Effective().MaxHealth();
+            Notice=TEXT("Rested    ·    Health restored");
+            NoticeTime=3;
+        }
+        return;
+    }
+    if (NearMissionBoard())
+    {
+        bBoard=true;
+        Hero->GetCharacterMovement()->StopMovementImmediately();
+        return Missions();
+    }
     if (AtTable()) return OpenLedger();
     if (AnnexSite()>=0) return VisitAnnex(AnnexSite());
     if (RoomIndex>=6) return UseService();
-    if (NearMissionBoard())
-    {
-        Notice = TEXT("Supply orders and hunts · Visit the planning table on the left");
-        NoticeTime = 3;
-        return;
-    }
     Speaker = NearbyVillager();
-    if (Speaker == INDEX_NONE) return;
+    AHeir* Person=nullptr;
+    if (Speaker!=INDEX_NONE) Person=Family[Speaker];
+    else
+    {
+        const int Index=NearbyRecruit();
+        if (Index==INDEX_NONE) return;
+        Person=Walkers[Index];
+        RecruitSpeaker=WalkerIds[Index];
+        Speaker=Family.Num()+RecruitSpeaker;
+    }
     Line = 0;
     Hero->bTalking = true;
     Hero->GetCharacterMovement()->StopMovementImmediately();
-    Hero->SetActorRotation((Family[Speaker]->GetActorLocation()-Hero->GetActorLocation()).GetSafeNormal2D().Rotation());
+    Hero->SetActorRotation((Person->GetActorLocation()-Hero->GetActorLocation()).GetSafeNormal2D().Rotation());
     SetOverlay(Hud());
 }
 
 void ACyradilController::LeaveConversation()
 {
     if (Speaker == INDEX_NONE) return;
-    Speaker = INDEX_NONE;
+    Speaker = RecruitSpeaker = INDEX_NONE;
     Hero->bTalking = false;
     SetOverlay(Hud());
 }
@@ -282,6 +328,7 @@ void ACyradilController::LeaveConversation()
 FString ACyradilController::PlaceName() const
 {
     if (Town) return TEXT("Vellmoor");
+    if (Upstairs()) return FloorName(Upstairs());
     if (RoomIndex>=6) return SiteName(RoomIndex-6);
     return RoomIndex == INDEX_NONE ? TEXT("Briarwell") : Doors[RoomIndex].Name;
 }
@@ -293,11 +340,19 @@ FString ACyradilController::ResidentName(int32 Id) const
 
 FString ACyradilController::SpeakerName() const
 {
+    if (RecruitSpeaker>=0) return WorkerName(RecruitSpeaker);
     return Town ? TownName(Speaker) : Residents[Speaker].Name;
 }
 
 FString ACyradilController::Dialogue() const
 {
+    if (RecruitSpeaker>=0)
+    {
+        if (Look->Party.Contains(RecruitSpeaker)) return TEXT("I’ve got your back. Want me to return to patrol?");
+        if (Look->Party.Num()>=3) return TEXT("You’ve got three with you already. Send someone back and I’ll join you.");
+        return Look->Village.State.Kills>=0 ? TEXT("I know where the pack hunts. Want another blade?") :
+            TEXT("My sword’s sharp and my pack’s ready. Shall I come with you?");
+    }
     return Town ? TownLine() : Residents[Speaker].Lines[Line];
 }
 
@@ -316,10 +371,14 @@ FString ACyradilController::Prompt() const
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
     {
+        if (Upstairs()) return TEXT("E   Downstairs to ")+FloorName(Upstairs()-1);
         if (InAnnex()) return TEXT("E   Return to main room");
         if (RoomIndex!=INDEX_NONE) return TEXT("E   Go outside to Briarwell");
         return FString(TEXT("E   Enter "))+(Door>=6 ? SiteName(Door-6) : FString(Doors[Door].Name));
     }
+    if (AtStairs()) return TEXT("E   Upstairs to ")+FloorName(Upstairs()+1);
+    if (Upstairs()) return AtBed() ? TEXT("E   Rest") : FloorName(Upstairs())+TEXT("   ·   Return to the door to go down");
+    if (NearMissionBoard()) return TEXT("E   Inspect mission board");
     if (AtTable()) return TEXT("E   Planning table");
     if (AnnexSite()>=0) return TEXT("E   Enter new wing");
     if (RoomIndex>=6)
@@ -331,9 +390,10 @@ FString ACyradilController::Prompt() const
         if (Site.Kind==Briar::Tavern || Site.Kind==Briar::Bakery) return TEXT("E   Share a meal");
         return TEXT("E   Visit workstation");
     }
-    if (NearMissionBoard()) return TEXT("E   Inspect mission board");
     const int32 Person = NearbyVillager();
     if (Person != INDEX_NONE) return FString(TEXT("E   Talk to "))+Residents[Person].Name;
+    const int Recruit=NearbyRecruit();
+    if (Recruit>=0) return TEXT("E   Talk to ")+WorkerName(WalkerIds[Recruit]);
     if (RoomIndex == INDEX_NONE)
     {
         if (WolfTarget) return {};
@@ -353,7 +413,6 @@ void ACyradilController::TickVillage(float Delta)
 {
     const FVector Here = Hero->GetActorLocation()-Square;
     TickRiver();
-    WalkVillage(Delta);
     for (int32 I=0; I<Buildings.Num(); ++I)
     {
         const auto& Door = Doors[I];

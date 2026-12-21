@@ -48,9 +48,10 @@ inline FWidgetActiveTimerDelegate AfterDress(TFunction<bool()> Draw)
 
 inline FSlateFontInfo Font(float Size)
 {
-    static const auto Pixel = MakeShared<FCompositeFont>(FName("Regular"),
-        FPaths::ProjectContentDir()/TEXT("Guildkeeper/Pixel.ttf"),EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
-    return FSlateFontInfo(Pixel,Size*.75f);
+    if (Size<22) return FCoreStyle::GetDefaultFontStyle("Regular",Size*.78f);
+    static const auto Heading = MakeShared<FCompositeFont>(FName("Regular"),
+        FPaths::ProjectContentDir()/TEXT("Guildkeeper/AlegreyaSC-Bold.ttf"),EFontHinting::Auto,EFontLoadingPolicy::LazyLoad);
+    return FSlateFontInfo(Heading,Size*.84f);
 }
 
 struct FLayout
@@ -80,7 +81,7 @@ struct FLayout
         Put(X,Y,W,H,SNew(SBox).VAlign(VAlign_Center).HAlign(Align).Visibility(EVisibility::HitTestInvisible)
             [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
                 [SNew(STextBlock).Text(FText::FromString(Value)).Font(Font(Size)).ColorAndOpacity(Tint)
-                    .ShadowOffset(FVector2D(0,2)).ShadowColorAndOpacity(Edge)]]);
+                    .ShadowOffset(Tint.GetLuminance()<.2f ? FVector2D::ZeroVector : FVector2D(0,1)).ShadowColorAndOpacity(Edge)]]);
     }
     void Live(float X,float Y,float W,float H,TFunction<FString()> Value,float Size=16,FLinearColor Tint=Paper)
     {
