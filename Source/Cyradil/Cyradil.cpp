@@ -72,6 +72,7 @@ void ACyradilController::BeginPlay()
     }
     ReadSites();
     Voxel::BuildRoom(Root);
+    SetHallInterior(false);
     Voxel::Add(Root,TEXT("Village/Plan"),FVector(316,-732,94));
     Dummy = Voxel::Add(Root,TEXT("Dummy"),Post);
     BuildGoblins(Root);
@@ -272,7 +273,11 @@ void ACyradilController::PlayerTick(float Delta)
     }
     if (Casting != INDEX_NONE && Target.Recovery <= 0) Casting = INDEX_NONE;
     if (Hero->bCreating) return;
-    if (!Town) TickSettlement(Delta);
+    if (!Town)
+    {
+        TickSettlement(Delta);
+        WalkVillage(Delta);
+    }
     if (Town) TickVellmoor(Delta);
     else if (RoomIndex == INDEX_NONE) TickVillage(Delta);
     const bool bHit = Target.Flash > 0;
@@ -344,6 +349,7 @@ void ACyradilController::TickPack(float Delta)
 
 void ACyradilController::Collapse()
 {
+    LeaveConversation();
     Dying = 2;
     Target.Impact = Target.Recovery = Target.Flash = 0;
     ResetSpells();
@@ -366,7 +372,7 @@ void ACyradilController::Revive()
 
 void ACyradilController::Edit()
 {
-    if (!Hero || Town || (Overlay.IsValid() && Hero->bCreating)) return;
+    if (!Hero || Town || Busy() || (Overlay.IsValid() && Hero->bCreating)) return;
     PreviousHeir = bHasSave ? Look : nullptr;
     if (PreviousHeir) Look = DuplicateObject<UHeirSave>(PreviousHeir,this);
     bNewDraft = !bHasSave;
@@ -376,6 +382,11 @@ void ACyradilController::Edit()
     Error.Reset();
     Hero->GetCharacterMovement()->StopMovementImmediately();
     Hero->SetActorLocationAndRotation(Spawn,FRotator::ZeroRotator);
+    for (auto Person : Walkers) Person->Destroy();
+    Walkers.Reset();
+    WalkerIds.Reset();
+    Trail.Reset();
+    Swings.Reset();
     Hero->bCreating = true;
     Hero->bOutside = false;
     Hero->bTalking = false;

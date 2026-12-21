@@ -109,8 +109,6 @@ void Voxel::Barriers(USceneComponent* Parent, const FString& File)
 
 void Voxel::BuildRoom(USceneComponent* Parent)
 {
-    Add(Parent, TEXT("Hall"));
-    Barriers(Parent,TEXT("collision.txt"));
     Add(Parent,TEXT("Village/HallDoor"),FVector(685,0,0));
     auto* Door = Attach<UBoxComponent>(Parent,FVector(671,0,145));
     Door->SetBoxExtent(FVector(40,222,145));

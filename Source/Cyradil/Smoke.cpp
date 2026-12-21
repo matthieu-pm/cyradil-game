@@ -1091,10 +1091,11 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 85:
         Key(EKeys::E,IE_Released);
-        check(NoticeTime>0 && Notice.Contains(TEXT("planning table")) && !Busy());
+        check(bBoard && Busy());
         FScreenshotRequest::RequestScreenshot(TEXT("MissionBoard.png"),true,false);
         break;
     case 86:
+        Back();
         Key(EKeys::M,IE_Pressed);
         break;
     case 87:
@@ -1552,8 +1553,9 @@ void ACyradilController::SmokeCostumes(float Delta)
 void ACyradilController::SmokeBriarwell(float Delta)
 {
     using namespace Briar;
+    if (SmokeStep==32) Forward(1);
     SmokeTime+=Delta;
-    if (SmokeTime<(SmokeStep==0 ? 2.f : .8f)) return;
+    if (SmokeTime<(SmokeStep==0 ? 2.f : SmokeStep==32 ? 2.3f : .8f)) return;
     SmokeTime=0;
     auto Click=[this](FString Name){
         auto Button=FindControl(Overlay.ToSharedRef(),FName(*Name));
@@ -1757,10 +1759,161 @@ void ACyradilController::SmokeBriarwell(float Delta)
             Crossed=true;
         }
         check(Crossed);
+        Travel(0);
+        Hero->SetActorLocation({-200,0,103});
+        Hero->Distance=2100;
+        break;
+    }
+    case 21:
+        check(bRestored);
+        FScreenshotRequest::RequestScreenshot(TEXT("RestoredHall.png"),true,false);
+        break;
+    case 22:
+        Hero->SetActorLocation({395,-400,103});
+        Use();
+        check(bBoard && Poster==-1);
+        Click(TEXT("The north hunt"));
+        check(Poster==1);
+        break;
+    case 23:
+        FScreenshotRequest::RequestScreenshot(TEXT("HuntPoster.png"),true,false);
+        break;
+    case 24:
+        Click(TEXT("Accept mission"));
+        check(G.Kills==0);
+        Click(TEXT("Supply the valley"));
+        Click(TEXT("Accept mission"));
+        check(G.Progress(false)==0);
+        TickSettlement(60);
+        Click(TEXT("Supply the valley"));
+        Click(TEXT("Deliver goods"));
+        check(G.Orders==1 && G.Supplies==-1);
+        Back();
+        Hero->SetActorLocation({-120,190,103});
+        Use();
+        check(RecruitSpeaker==1);
+        break;
+    case 25:
+        FScreenshotRequest::RequestScreenshot(TEXT("Invite.png"),true,false);
+        break;
+    case 26:
+    {
+        Use();
+        check(Look->Party.Num()==1);
+        for (const FVector At : {FVector(-120,-252,103),FVector(38,501,103),FVector(-300,226,103)})
+        {
+            Hero->SetActorLocation(At);
+            Use();
+            check(RecruitSpeaker>=0);
+            Use();
+        }
+        check(Look->Party.Num()==3);
+        auto* Loaded=Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+        check(Loaded && Loaded->Party==Look->Party && Loaded->Village.State==G);
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Pack[0]->GetActorLocation()+FVector(0,-320,60));
+        Hero->Distance=850;
+        break;
+    }
+    case 27:
+        for (int Id : Look->Party)
+            check(FVector::Dist2D(Walkers[WalkerIds.Find(Id)]->GetActorLocation(),Hero->GetActorLocation())<360);
+        DamageWolf(Pack[0],Pack[0]->Combat.Health-1);
+        break;
+    case 28:
+        if (Pack[0]->Combat.Health && Health>80) { --SmokeStep; break; }
+        check(!Pack[0]->Combat.Health && G.Kills==1);
+        FScreenshotRequest::RequestScreenshot(TEXT("PartyHunt.png"),true,false);
+        break;
+    case 29:
+        Travel(0);
+        Hero->SetActorLocation({80,-240,103});
+        Hero->Distance=1450;
+        break;
+    case 30:
+        DamageGoblin(0,Goblins[0].Fighter.Health-1);
+        break;
+    case 31:
+        if (Goblins[0].Fighter.Health && Health>70) { --SmokeStep; break; }
+        check(!Goblins[0].Fighter.Health && G.Kills==2);
+        DamageGoblin(1,Goblins[1].Fighter.Health);
+        check(G.Kills==3);
+        Hero->SetActorLocation({395,-400,103});
+        Use();
+        Click(TEXT("The north hunt"));
+        Click(TEXT("Claim bounty"));
+        check(G.Kills==-1);
+        Back();
+        Hero->SetActorLocation({-630,790,103});
+        break;
+    case 32:
+        checkf(AtStairs() && Hero->GetActorLocation().Z>260,TEXT("Stair climb stopped at %s"),*Hero->GetActorLocation().ToString());
+        Use();
+        check(Upstairs()==1);
+        Hero->SetActorLocation(Inside(6)+FVector(-423,-350,103));
+        Health=50;
+        break;
+    case 33:
+        check(AtBed() && Hero->GetCharacterMovement()->IsMovingOnGround());
+        Use();
+        check(Health==Look->Effective().MaxHealth());
+        FScreenshotRequest::RequestScreenshot(TEXT("SleepingQuarters.png"),true,false);
+        break;
+    case 34:
+        Hero->SetActorLocation(Inside(6)+FVector(-618,500,103));
+        check(AtStairs());
+        Use();
+        check(Upstairs()==2 && !AtBed());
+        break;
+    case 35:
+        FScreenshotRequest::RequestScreenshot(TEXT("Study.png"),true,false);
+        break;
+    case 36:
+        Hero->SetActorLocation(Inside(6)+FVector(-618,500,103));
+        Use();
+        check(Upstairs()==3 && !AtStairs());
+        for (int Floor=2; Floor>=0; --Floor)
+        {
+            Hero->SetActorLocation(Inside(6)+FVector(-205,0,103));
+            check(NearbyDoor()==RoomIndex);
+            Use();
+            check(Upstairs()==Floor);
+        }
+        check(RoomIndex==0 && AtStairs());
+        Travel(INDEX_NONE);
+        G.Time=0;
+        Hero->SetActorLocation(Square+Front(G.People[1].Home)+FVector(-420,0,103));
+        break;
+    case 37:
+    {
+        const int Id=Look->Party[0];
+        const FVector Friend=Walkers[WalkerIds.Find(Id)]->GetActorLocation();
+        Hero->SetActorLocationAndRotation(Friend-FVector(60,0,0),FRotator::ZeroRotator);
+        Use();
+        check(RecruitSpeaker==Id);
+        Use();
+        check(Look->Party.Num()==2);
+        G.Time=105;
+        WalkVillage(.016f);
+        const int Patrol=WalkerIds.Find(Id);
+        check(Patrol>=0);
+        const FVector At=Walkers[Patrol]->GetActorLocation();
+        Hero->SetActorLocation(At+FVector(-90,0,0));
+        check(NearbyDoor()==INDEX_NONE);
+        Use();
+        check(RecruitSpeaker==Id);
+        Back();
+        check(RecruitSpeaker<0 && Look->Party.Num()==2);
+        Use();
+        Use();
+        check(Look->Party.Contains(Id));
+        break;
+    }
+    case 38:
         UGameplayStatics::DeleteGameInSlot(Slot,0);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL BRIARWELL PASS"));
         FPlatformMisc::RequestExit(false);
-    }
+        break;
     }
 }
 

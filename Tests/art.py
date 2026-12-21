@@ -3,7 +3,7 @@ import struct
 import math
 
 folder = Path(__file__).resolve().parents[1] / 'Content/Voxels'
-required = {'Arrow', 'Bag', 'Bowstring', 'Spell', 'Thigh', 'Hall', 'Scabbard1', 'Scabbard3', 'Dummy', 'Spark'}
+required = {'Renovation/Hall', 'Renovation/Stairs', 'Renovation/Desk', 'Arrow', 'Bag', 'Bowstring', 'Spell', 'Thigh', 'Hall', 'Scabbard1', 'Scabbard3', 'Dummy', 'Spark'}
 for part, count in [('Belt',2), ('Hood',36), ('Cape',36), ('Train',36), ('Boot',35), ('Foot',35), ('Glove',35), ('Sleeve',35), ('Weapon',172)]:
     required.update(part+str(i) for i in range(count) if not (part in ('Hood','Cape','Train') and i == 3))
 assert not list(folder.glob('Hair*.vxm'))
@@ -59,3 +59,11 @@ assert not any(walkable(*p) for p in [(540,-400),(316,-732),(341,660),(-418,-420
 assert not walkable(130,320)
 assert not any(walkable(*p) for p in [(770,0),(-770,0),(0,980),(0,-980)])
 print(f'Validated {len(required)} meshes and {len(boxes)} collision boxes')
+
+
+boxes = [list(map(float,row.split())) for row in (folder/'Renovation/collision.txt').read_text().splitlines()]
+assert all(walkable(x,0) for x in range(-710,581,10))
+assert all(walkable(395,y) for y in range(-400,1,10))
+assert all(walkable(-580,y) for y in range(600,800,10))
+assert all(walkable(*p) for p in [(175,-355),(-116,-485),(390,-165),(-78,781),(186,-720)])
+assert not any(walkable(*p) for p in [(540,-400),(316,-732),(341,660),(-410,-441),(-355,405),(130,320)])

@@ -29,7 +29,7 @@ def candles(x, y, z):
     light((x, y-15, z+55), 'ffac52', 120, 25)
 
 
-def mission_board(x, y):
+def mission_board(x, y, restored=False):
     block(x, y, 254, 67, 236)
     for s in sides:
         box(x+s*112, y, 109, 20, 22, 218, dark)
@@ -37,7 +37,7 @@ def mission_board(x, y):
         box(x+s*112, y, 28, 24, 25, 16, iron)
     panel = len(verts)
     for i in range(-5, 6):
-        h = 146 if i not in (-4, -3, 5) else rand(105, 132)
+        h = 146 if restored or i not in (-4, -3, 5) else rand(105, 132)
         box(i*19, 0, 148-h/2, 18, 12, h, pick(['573534', '643c32', '603735']))
     for s in sides:
         box(s*112, -5, 73, 21, 21, 153, oak[2])
@@ -63,6 +63,16 @@ def mission_board(x, y):
         left += (width+1)*5
     for a, b in [(-76, 110), (18, 98), (83, 106), (61, 43), (-29, 59)]:
         box(a, -8, b, 5, 5, 5, brass)
+    if restored:
+        for a, b in [(-52, 77), (46, 70)]:
+            box(a, -10, b, 75, 4, 101, pages)
+            box(a, -13, b+43, 6, 4, 6, brass)
+            box(a, -13, b+24, 50, 3, 7, wine)
+            for i in range(4):
+                box(a, -13, b+9-i*9, 47-i*3, 3, 4, oak[0])
+            box(a+17, -14, b-34, 13, 4, 13, wine)
+        place(panel, x, y-28, 61, pitch=-13)
+        return
     ivy(-136, -27, 189, [4, 8, 2])
     ivy(119, -26, 189, [3, 6])
     place(panel, x, y-28, 61, pitch=-13)
@@ -90,14 +100,14 @@ def counter(x, y, count, broken):
         box(x+s*(width/2-14), y-46, 69, 8, 5, 8, iron)
     for z in [11, 86]:
         box(x, y-40, z, width-4, 12, 12, oak[0])
-    for i, loss in enumerate([53, 17, 0, 6]):
+    for i, loss in enumerate([53, 17, 0, 6] if broken else [0]*4):
         box(x-loss/2, y-36+i*24, 100, width+13-loss, 23, 12, pick(timber))
     box(x+width/2-24, y-34, 92, 48, 15, 6, brass)
 
 
-def reception(x, y):
-    counter(x, y, 11, {1: 30, 2: 0, 8: 59})
-    for i, length in enumerate([52, 69, 65, 48, 54, 35]):
+def reception(x, y, restored=False):
+    counter(x, y, 11, {} if restored else {1: 30, 2: 0, 8: 59})
+    for i, length in enumerate([52, 60, 68, 68, 60, 52] if restored else [52, 69, 65, 48, 54, 35]):
         a = x-45+i*18
         box(a, y, 108, 18, 100, 4, teal)
         box(a, y-50, 110-length/2, 18, 5, length, teal)
@@ -128,11 +138,16 @@ def reception(x, y):
     for i in range(5):
         box(x, y+282, i*42+5, 246, 52, 10, pick(oak))
     for i in range(6):
-        h = 86 if i == 4 else 168
+        h = 86 if not restored and i == 4 else 168
         box(x+i*46-115, y+282, h/2, 8, 48, h, oak[0])
     for i, j in [(0, 1), (2, 2), (3, 0), (1, 3), (4, 1)]:
         for k in range(rand(1, 3)):
             box(x+i*46-92, y+270, j*42+14+k*8, 32, 34, 7, pick([wine, teal, pages]))
+    if restored:
+        for i in range(5):
+            for k in range(4):
+                box(x+i*46-106+k*9, y+269, 148, 8, 24, 29, pick([teal, jade, wine, brass]))
+        return
     ivy(x+71, y+251, 175, [2, 5, 4, 8])
 
 
@@ -154,29 +169,33 @@ def mug(x, y, z):
     box(x+18, y, z+12, 4, 5, 16, 'c2b9a2')
 
 
-def bar(x, y):
-    counter(x, y, 17, {3: 16, 4: 0, 5: 43, 13: 0, 14: 66})
+def bar(x, y, restored=False):
+    counter(x, y, 17, {} if restored else {3: 16, 4: 0, 5: 43, 13: 0, 14: 66})
     candles(x+154, y, 106)
     mug(x-149, y-15, 106)
     mug(x+40, y-8, 106)
     for a in [-205, -71, -47]:
         bottle(x+a, y+22, 106)
-    fallen = len(verts)
-    bottle(0, 0, 0)
-    place(fallen, x+193, y+18, 114, roll=90, yaw=-23)
-    for a in [-160, 34]:
+    if restored:
+        bottle(x+193, y+18, 106)
+    if not restored:
+        fallen = len(verts)
+        bottle(0, 0, 0)
+        place(fallen, x+193, y+18, 114, roll=90, yaw=-23)
+    for a in ([-160, 34, 169] if restored else [-160, 34]):
         block(x+a, y-108, 54, 54, 71)
         for i, j in [(-16, 16), (16, 16), (-16, -16)]:
             box(x+a+i, y-108+j, 31, 10, 10, 62, dark)
         box(x+a, y-108, 62, 53, 53, 12, oak[2])
         box(x+a, y-108, 70, 47, 46, 8, wine)
-    stool = len(verts)
-    for a in [-16, 16]:
-        box(a, -16, 31, 10, 10, 62, dark)
-    box(0, 0, 62, 53, 53, 12, oak[2])
-    box(0, 0, 70, 47, 46, 8, wine)
-    place(stool, x+133, y-127, 27, roll=90, yaw=14)
-    block(x+169, y-118, 74, 54, 53)
+    if not restored:
+        stool = len(verts)
+        for a in [-16, 16]:
+            box(a, -16, 31, 10, 10, 62, dark)
+        box(0, 0, 62, 53, 53, 12, oak[2])
+        box(0, 0, 70, 47, 46, 8, wine)
+        place(stool, x+133, y-127, 27, roll=90, yaw=14)
+        block(x+169, y-118, 74, 54, 53)
     back = y+255
     block(x, back, 506, 107, 178)
     for a in [-177, -56]:
@@ -199,7 +218,8 @@ def bar(x, y):
         for i in range(41, w-15, 25):
             if rand(0, 2):
                 bottle(x+i, back-12, h+7)
-    ivy(x+204, back-39, 183, [3, 7, 4, 9])
+    if not restored:
+        ivy(x+204, back-39, 183, [3, 7, 4, 9])
 
 
 def chair(x, y, angle, tipped=False):
@@ -275,3 +295,78 @@ def furnish():
     broken_table(781, -78, -8, True, bottle)
     chair(728, 41, -21)
     chair(841, -202, 189)
+
+
+def restored_furniture():
+    mission_board(-400, 540, True)
+    reception(-732, 316, True)
+    bar(660, 341, True)
+    for x, y in [(-441, -410), (405, -355)]:
+        block(x, y, 270, 120, 91)
+        for side in sides:
+            for t in sides:
+                box(x+side*104, y+t*39, 43, 22, 21, 86, dark)
+                box(x+side*104, y+t*39, 9, 28, 26, 13, brass)
+            chair(x+side*62, y-112, 180)
+            chair(x+side*62, y+112, 0)
+            mug(x+side*81, y+17, 90)
+            box(x, y+side*50, 72, 254, 15, 20, dark)
+        for i in range(-2, 3):
+            box(x, y+i*24, 84, 270, 23, 12, timber[i])
+        box(x, y, 92, 82, 126, 4, teal)
+        box(x, y-61, 70, 82, 5, 47, teal)
+        crest(x, y-65, 70, 5)
+        candles(x, y, 94)
+    for side in sides:
+        for y in range(-680, 681, 80):
+            box(960*side, y, 72, 30, 79, 144, pick(oak))
+        for z in [18, 143]:
+            box(955*side, 0, z, 46, 1480, 14, brass)
+        for x in [220, 612]:
+            for y in range(-670, 671, 60):
+                box(x*side, y, 1, 7, 57, 2, brass)
+
+
+def staircase():
+    for i in range(14):
+        y, z = i*32, (i+1)*14
+        box(0, y, z/2, 214, 32, z, dark)
+        box(0, y, z-6, 222, 34, 12, pick(timber))
+        box(0, y, z+1, 127, 32, 2, wine)
+        for side in sides:
+            box(side*56, y, z+2, 6, 32, 2, gold)
+            box(side*101, y, z+38, 12, 12, 76, oak[1])
+            box(side*101, y, z+77, 18, 34, 11, brass)
+            if i in (0, 13):
+                box(side*101, y, z+49, 25, 25, 99, dark)
+                box(side*101, y, z+101, 29, 29, 14, brass)
+                box(side*101, y, z+119, 19, 19, 22, gold)
+    box(0, 435, 140, 214, 12, 280, dark)
+    crest(0, 426, 240, 8)
+
+
+def writing_desk():
+    for side in sides:
+        box(side*97, 0, 45, 54, 91, 90, dark)
+        for z in [22, 53]:
+            box(side*97, -48, z, 45, 8, 24, oak[2])
+            box(side*97, -55, z, 10, 7, 7, brass)
+        box(side*97, 0, 6, 62, 97, 12, brass)
+    for i in range(-2, 3):
+        box(0, i*20, 91, 274, 19, 12, timber[i])
+    box(0, 0, 99, 114, 106, 4, teal)
+    box(0, -53, 78, 114, 4, 47, teal)
+    crest(0, -56, 76, 5)
+    box(0, -8, 104, 79, 58, 7, wine)
+    for side in sides:
+        box(side*18, -8, 110, 35, 54, 6, pages)
+        for i in range(5):
+            box(side*18, -25+i*8, 114, 24, 2, 2, dark)
+    for i in range(5):
+        box(-92, 12, 104+i*12, 43, 61, 11, pick([wine, teal, brass]))
+    candles(97, 0, 97)
+    box(49, 24, 107, 17, 17, 18, iron)
+    pen = len(verts)
+    box(0, 0, 21, 4, 4, 44, gold)
+    box(0, 0, 40, 13, 4, 28, pages)
+    place(pen, 49, 24, 111, roll=29)

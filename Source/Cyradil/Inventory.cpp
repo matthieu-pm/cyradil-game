@@ -386,7 +386,7 @@ void ACyradilController::Changed()
 
 void ACyradilController::DropLoot(Loot::ESource Source, int32 Level, FVector Where)
 {
-    if (!Town) ++Look->Village.State.Kills;
+    if (!Town) Look->Village.State.Kill();
     Where += (Hero->GetActorLocation()-Where).GetSafeNormal2D()*55;
     Loot::FRandom Random(FMath::Rand32());
     const auto Drop = Loot::Roll(Source,Level,Look->Effective().Value[Training::Luck],Random);
@@ -611,7 +611,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
         + SOverlay::Slot()
         [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(0,0,0,(bPlanning || bInventory || bSpellbook || bWorldMap) ? .65f : 0))
+            .BorderBackgroundColor(FLinearColor(0,0,0,(bPlanning || bInventory || bSpellbook || bWorldMap || bBoard) ? .65f : 0))
         ]
         + SOverlay::Slot()[Panel]);
     bShowMouseCursor = true;
@@ -636,6 +636,7 @@ void ACyradilController::Back()
 {
     if (Hero && Hero->bCreating) CancelCreator();
     else if (Speaker != INDEX_NONE) LeaveConversation();
+    else if (bBoard && !Town && Poster>=0) Missions();
     else ClosePanels();
 }
 

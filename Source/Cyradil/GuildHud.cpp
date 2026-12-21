@@ -133,6 +133,9 @@ public:
                 Overhead(Wolf->GetActorLocation()+FVector(0,0,98),Elite ? TEXT("Alpha wolf") : TEXT("Wolf"),
                     Combat.Stats.Level,Combat.Health,Combat.Stats.Health,Blood,Elite);
             }
+        }
+        if (P->RoomIndex==INDEX_NONE || P->RoomIndex==0)
+        {
             TArray<FVector2D,TInlineAllocator<12>> Names;
             for (int32 I=0; I<P->Walkers.Num(); ++I)
             {
@@ -147,6 +150,9 @@ public:
                 Names.Add(Point);
                 Label(P->WorkerName(Id),Point.X,Point.Y,14,Id<Briar::Members ? Green : Gold,100);
             }
+        }
+        if (P->RoomIndex==INDEX_NONE)
+        {
             for (int32 I=0; I<P->Family.Num(); ++I)
             {
                 if (!P->NameVisible(I)) continue;
@@ -175,6 +181,18 @@ public:
         Meter(66,TEXT("mana"),P->Resources.Mana,100,Color(0x298af5));
         Meter(84,TEXT("stamina"),P->Resources.Stamina,100,Color(0x55cc71));
         if (Heir.Burdened()) Label(TEXT("Over-encumbered"),135,128,14,Red);
+        if (!P->Town && !P->Busy())
+        {
+            float Y=46;
+            auto Track=[&](const FString& Text,FLinearColor Tint){
+                Label(Text,W-139,Y,16,Tint,230);
+                Y+=25;
+            };
+            const auto& G=Heir.Village.State;
+            if (G.Kills>=0) Track(FString::Printf(TEXT("North hunt    %d / 3"),G.Kills),Gold);
+            if (G.Supplies>=0) Track(FString::Printf(TEXT("Supply   %s    %d / 4"),UTF8_TO_TCHAR(Briar::Goods[G.Order()]),G.Progress(false)),Gold);
+            for (int Id : Heir.Party) Track(P->WorkerName(Id),Green);
+        }
         if (P->Busy() && P->Speaker==INDEX_NONE) return Layer;
         const float CX=W*.5f;
         const float Dock=H-82;
@@ -183,7 +201,7 @@ public:
             Frame(CX-339,H-155,678,130,Brass,Face);
             Label(P->SpeakerName(),CX,H-129,19,Gold);
             Label(P->Dialogue(),CX,H-91,17,Paper,634);
-            Label(P->Line==2?TEXT("E   Say goodbye"):TEXT("E   Continue      Esc   Leave"),CX,H-52,14,Gold);
+            Label(P->Reply(),CX,H-52,14,Gold);
             return Layer;
         }
         Frame(CX-247,Dock,494,68,Brass,Color(0x543036));
@@ -256,7 +274,7 @@ public:
             Frame(X-Width/2,Y-19,Width,40,Brass,Face);
             Label(Message,X,Y,14,Gold);
         }
-        else if (Message.StartsWith(TEXT("Building plot")))
+        else if (P->Upstairs() || Message.StartsWith(TEXT("Building plot")))
             Label(Message,CX,Dock-30,14,Gold);
         if (P->NoticeTime>0 || P->NoteTime>0)
             Label(P->NoticeTime>0 ? P->Notice : P->CombatNote,CX,Dock-67,17,Gold,W-50);

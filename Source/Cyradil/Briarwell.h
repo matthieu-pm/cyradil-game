@@ -25,8 +25,8 @@ inline constexpr const char* Styles[] = {"Rose","Willow","Ember","Ivy","Bluebell
 inline constexpr const char* First[] = {"Kit","Lina","Rowan","Theo","Esme","Finn","Ada","Corin","Nell","Pip","Bea","Ivor"};
 inline constexpr const char* Last[] = {"Moss","Lake","Fenn","Reed","Hawthorn","Stone","Birch","Brook","West","Hill","Dale","Fox"};
 inline constexpr const char* Renovations[] = {
-    "Roof repairs","Lantern pillars","Second storey","Grand balcony","East and west wings",
-    "Third storey","Upper galleries","Guild banners","Fourth storey","Crowned guild crest"
+    "Hall restoration","Lantern pillars","Stairs and sleeping quarters","Grand balcony","East and west wings",
+    "Third storey and study","Upper galleries","Guild banners","Guildmaster’s suite","Crowned guild crest"
 };
 constexpr int Ingredient(int Kind)
 {
@@ -65,8 +65,26 @@ struct FState
     FSite Site[Sites];
     FMember People[Members];
     int Stock[Count]{};
-    int Size=0, Reputation=0, Time=0, Kills=0, Orders=0;
+    int Size=0, Reputation=0, Time=0, Kills=-1, Orders=0, Supplies=-1;
     bool Funded=false;
+    int Reward() const { return 32+Rank()*3; }
+    int Progress(bool Hunt) const { return Hunt ? Kills : std::min(Supplies,Stock[Order()]); }
+    bool Accept(bool Hunt)
+    {
+        int& Count=Hunt ? Kills : Supplies;
+        if (Count>=0) return false;
+        Count=0;
+        return true;
+    }
+    void Kill()
+    {
+        if (Kills>=0 && Kills<3) ++Kills;
+    }
+    void Gather(int Kind,int N)
+    {
+        Stock[Kind]+=N;
+        if (Supplies>=0 && Kind==Order()) Supplies=std::min(4,Supplies+N);
+    }
     FState()
     {
         for (int I=Parcels; I<=West; ++I) Site[I]={House,0,(I-Parcels)%8};
@@ -196,15 +214,16 @@ struct FState
         if (Hunt)
         {
             if (Kills<3) return false;
-            Kills-=3;
+            Kills=-1;
         }
         else
         {
-            if (Stock[Order()]<4) return false;
+            if (Progress(false)<4) return false;
+            Supplies=-1;
             Stock[Order()]-=4;
             ++Orders;
         }
-        Gold+=32+Rank()*3;
+        Gold+=Reward();
         Reputation+=15;
         return true;
     }
@@ -215,7 +234,7 @@ struct FState
         {
             if ((Kind!=Lumber && Kind!=Mine) || Gold<8) return false;
             Gold-=8;
-            ++Stock[Kind];
+            Gather(Kind,1);
         }
         else
         {
@@ -241,9 +260,9 @@ struct FState
             Changed=true;
         }
         if (Time%30) return Changed;
-        Stock[Farm]+=Site[Vales].Level+Site[Seeds].Level-1;
-        Stock[Mine]+=Site[OldForge].Level;
-        ++Stock[Lumber];
+        Gather(Farm,Site[Vales].Level+Site[Seeds].Level-1);
+        Gather(Mine,Site[OldForge].Level);
+        Gather(Lumber,1);
         Gold+=2+Rank()+Staff(Market)*Level(Market)+Staff(Empty)*Training();
         for (int Kind=Farm; Kind<Market; ++Kind)
         {
@@ -255,7 +274,7 @@ struct FState
                 N=std::min(N,Stock[Input]);
                 Stock[Input]-=N;
             }
-            Stock[Kind]+=N;
+            Gather(Kind,N);
         }
         return true;
     }
