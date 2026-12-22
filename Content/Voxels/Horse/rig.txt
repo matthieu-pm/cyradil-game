@@ -1,0 +1,4 @@
+# Rider's hips from the saddle part (cm: north, east, up), then centimetres of ground per loop of each gait.
+seat saddle 0 0 0
+stride Walk 180
+stride Gallop 500

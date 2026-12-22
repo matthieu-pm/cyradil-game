@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Vale2.armL
+Vale2.armR
+Vale2.cape
+Vale2.handL
+Vale2.handR
+Vale2.head
+Vale2.hips
+Vale2.legL
+Vale2.legR
+Vale2.shinL
+Vale2.shinR
+Vale2.torso

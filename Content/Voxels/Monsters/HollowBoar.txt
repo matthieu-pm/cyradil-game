@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+HollowBoar.body
+HollowBoar.drum
+HollowBoar.foreL
+HollowBoar.foreLFoot
+HollowBoar.foreR
+HollowBoar.foreRFoot
+HollowBoar.head
+HollowBoar.hindL
+HollowBoar.hindLFoot
+HollowBoar.hindR
+HollowBoar.hindRFoot
+HollowBoar.tail

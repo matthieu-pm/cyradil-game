@@ -1,0 +1,23 @@
+30 61 25 37 11 46
+Reefback.armL
+Reefback.armR
+Reefback.body
+Reefback.clawL
+Reefback.clawR
+Reefback.eyeL
+Reefback.eyeR
+Reefback.legL0
+Reefback.legL1
+Reefback.legL2
+Reefback.legR0
+Reefback.legR1
+Reefback.legR2
+Reefback.pinchL
+Reefback.pinchR
+Reefback.shell
+Reefback.shinL0
+Reefback.shinL1
+Reefback.shinL2
+Reefback.shinR0
+Reefback.shinR1
+Reefback.shinR2

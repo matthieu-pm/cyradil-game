@@ -1,0 +1,25 @@
+30 61 25 37 11 46
+Archivore.body
+Archivore.foreL
+Archivore.foreLFoot
+Archivore.foreR
+Archivore.foreRFoot
+Archivore.head
+Archivore.hindL
+Archivore.hindLFoot
+Archivore.hindR
+Archivore.hindRFoot
+Archivore.jaw
+Archivore.midL
+Archivore.midLFoot
+Archivore.midR
+Archivore.midRFoot
+Archivore.neck
+Archivore.shelfL
+Archivore.shelfR
+Archivore.stack
+Archivore.tail0
+Archivore.tail1
+Archivore.tail2
+Archivore.tail3
+Archivore.tongue

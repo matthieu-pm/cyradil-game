@@ -1,0 +1,18 @@
+30 61 25 37 11 46
+CloudRay.body
+CloudRay.bolt
+CloudRay.head
+CloudRay.rain0
+CloudRay.rain1
+CloudRay.rain2
+CloudRay.tail0
+CloudRay.tail1
+CloudRay.tail2
+CloudRay.tail3
+CloudRay.tail4
+CloudRay.wingL0
+CloudRay.wingL1
+CloudRay.wingL2
+CloudRay.wingR0
+CloudRay.wingR1
+CloudRay.wingR2

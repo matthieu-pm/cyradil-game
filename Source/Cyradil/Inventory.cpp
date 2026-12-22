@@ -1,4 +1,5 @@
 #include "Cyradil.h"
+#include "WideWorld.h"
 #include "GuildLayout.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
@@ -7,7 +8,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "ProceduralMeshComponent.h"
 #include "Voxel.h"
-#include "WildWolf.h"
+#include "Monster.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SOverlay.h"
@@ -78,6 +79,7 @@ Loot::FItem FHeirItem::Rule() const
     Item.Base = Base;
     Item.Rarity = Rarity;
     Item.Count = Count;
+    Item.Set = Inlay;
     for (int32 I = 0; I < FMath::Min(Bonus.Num(),Training::StatCount); ++I) Item.Bonus[I] = Bonus[I];
     return Item;
 }
@@ -90,6 +92,7 @@ FHeirItem FHeirItem::From(const Loot::FItem& Item)
     Result.Base = Item.Base;
     Result.Rarity = Item.Rarity;
     Result.Count = Item.Count;
+    Result.Inlay = Item.Set;
     Result.Bonus.Append(Item.Bonus.data(),Training::StatCount);
     return Result;
 }
@@ -98,6 +101,7 @@ FString FHeirItem::Name() const
 {
     if (Kind == Loot::Material) return UTF8_TO_TCHAR(Loot::MaterialNames[Type]);
     if (Kind == Loot::Potion) return UTF8_TO_TCHAR(Loot::PotionNames[Type]);
+    if (Kind != Loot::Gear) return Trades::Title(Rule());
     if (Outfit > 0 && Outfit <= UHeirSave::Appearances.Num() && OutfitPart(Type))
         return UHeirSave::Appearances[Outfit-1]+OutfitPart(Type);
     const FString Label = UTF8_TO_TCHAR(BaseItem(Type,Base).Name);
@@ -108,7 +112,7 @@ FString FHeirItem::Name() const
 FString FHeirItem::Details() const
 {
     if (Kind == Loot::Material) return TEXT("Crafting material");
-    if (Kind == Loot::Potion) return FString::Printf(TEXT("Restores %d%% of max HP"),Loot::PotionHeal[Type]);
+    if (Kind != Loot::Gear) return Trades::Describe(Rule());
     const auto& Item = BaseItem(Type,Base);
     TArray<FString> Parts;
     if (Item.Power) Parts.Add(Signed(Item.Power)+TEXT(" damage"));
@@ -116,6 +120,7 @@ FString FHeirItem::Details() const
     if (Item.Speed) Parts.Add(Signed(Item.Speed)+TEXT("% speed"));
     for (int32 Stat = 0; Stat < FMath::Min(Bonus.Num(),Training::StatCount); ++Stat)
         if (Bonus[Stat]) Parts.Add(Signed(Bonus[Stat])+TEXT(" ")+UTF8_TO_TCHAR(Training::StatNames[Stat]));
+    if (Inlay) Parts.Add(FString(UTF8_TO_TCHAR(Loot::Inlays[Inlay-1].Name))+TEXT(" set"));
     return Parts.IsEmpty() ? FString(TEXT("No bonuses")) : FString::Join(Parts,TEXT("   "));
 }
 
@@ -126,6 +131,7 @@ Training::FStats UHeirSave::Effective() const
         if (Item.bWorn)
             for (int32 Stat = 0; Stat < FMath::Min(Item.Bonus.Num(),Training::StatCount); ++Stat)
                 Result.Value[Stat] += Item.Bonus[Stat];
+    for (int32 Stat = 0; Stat < Training::StatCount; ++Stat) Result.Value[Stat] += Boost(Stat);
     return Result;
 }
 
@@ -386,13 +392,13 @@ void ACyradilController::Changed()
 
 void ACyradilController::DropLoot(Loot::ESource Source, int32 Level, FVector Where)
 {
-    if (!Town) Look->Village.State.Kill();
     Where += (Hero->GetActorLocation()-Where).GetSafeNormal2D()*55;
     Loot::FRandom Random(FMath::Rand32());
     const auto Drop = Loot::Roll(Source,Level,Look->Effective().Value[Training::Luck],Random);
     auto& Bag = Bags[PlaceBag(Where)];
     Bag.Gold = Drop.Gold;
     for (const auto& Item : Drop.Items) Bag.Items.Add(FHeirItem::From(Item));
+    Skin(Source,Level,Bag);
     LightBag(Bag);
 }
 
@@ -400,7 +406,7 @@ int32 ACyradilController::PlaceBag(FVector Where)
 {
     FHitResult Floor;
     FCollisionQueryParams Query(NAME_None,false,Hero);
-    for (auto& Wolf : Pack) Query.AddIgnoredActor(Wolf.Get());
+    for (auto& Beast : Pack) Query.AddIgnoredActor(Beast.Get());
     if (GetWorld()->LineTraceSingleByChannel(Floor,Where+FVector(0,0,60),Where-FVector(0,0,400),ECC_Visibility,Query))
         Where = Floor.ImpactPoint;
     FLootBag Bag;
@@ -556,6 +562,7 @@ void ACyradilController::Unequip(int32 Part)
 void ACyradilController::Drink(int32 Potion)
 {
     if (!Hero || Hero->bCreating) return;
+    if (Potion >= Loot::StaminaDraught && Potion != Loot::Antidote) return DrinkBrew(Potion);
     const int32 Max = Look->Effective().MaxHealth();
     if (PotionTime > 0)
         Notice = FString::Printf(TEXT("Potion ready in %.1f s"),PotionTime);
@@ -582,13 +589,14 @@ void ACyradilController::Drink(int32 Potion)
 void ACyradilController::QuickDrink()
 {
     Drink(Loot::ChoosePotion(Health,Look->Effective().MaxHealth(),
-        {Look->Count(Loot::Potion,Loot::Minor),Look->Count(Loot::Potion,Loot::Greater)}));
+        {Look->Count(Loot::Potion,Loot::Minor),Look->Count(Loot::Potion,Loot::Greater),Look->Count(Loot::Potion,Loot::Superior)}));
 }
 
 void ACyradilController::ToggleInventory()
 {
     if (!Hero || Hero->bCreating || Speaker != INDEX_NONE) return;
-    if (bPlanning || bInventory || bSpellbook || bWorldMap)
+    if (bTiming) return;
+    if (bPlanning || bGuild || bCourt || bInventory || bSpellbook || bWorldMap || bTrades || Station != INDEX_NONE)
     {
         ClosePanels();
         return;
@@ -611,7 +619,7 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
         + SOverlay::Slot()
         [
             SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(0,0,0,(bPlanning || bInventory || bSpellbook || bWorldMap || bBoard) ? .65f : 0))
+            .BorderBackgroundColor(FLinearColor(0,0,0,bTiming ? 0.f : (bPlanning || bGuild || bCourt || bInventory || bSpellbook || bWorldMap || bBoard || bTrades || Station != INDEX_NONE) ? .65f : 0))
         ]
         + SOverlay::Slot()[Panel]);
     bShowMouseCursor = true;
@@ -621,7 +629,15 @@ void ACyradilController::ShowPanel(TSharedRef<SWidget> Panel)
 void ACyradilController::ClosePanels()
 {
     if (!Busy() || Speaker != INDEX_NONE) return;
-    bPlanning = false;
+    // Walking away from a half-made piece finishes it as it is.
+    if (bTiming) FinishCraft(Timing.Total/Timing.Strikes);
+    bPlanning = bGuild = bCourt = bTrades = bTiming = false;
+    if (Station != INDEX_NONE)
+    {
+        Station = INDEX_NONE;
+        Hero->Work = NAME_None;
+        Hero->Hold({});
+    }
     bWorldMap = false;
     bSpellbook = false;
     bInventory = bBoard = false;
@@ -636,7 +652,7 @@ void ACyradilController::Back()
 {
     if (Hero && Hero->bCreating) CancelCreator();
     else if (Speaker != INDEX_NONE) LeaveConversation();
-    else if (bBoard && !Town && Poster>=0) Missions();
+    else if (bBoard && !Town && Poster>=0 && !Wide->Abroad()) Missions();
     else ClosePanels();
 }
 
@@ -684,10 +700,10 @@ TSharedRef<SWidget> ACyradilController::Inventory()
     for (int32 Step : {-1,1})
         UI.Button(Step<0 ? 170 : 231,439,36,32,Step<0 ? TEXT("<") : TEXT(">"),[this,Step,Refresh] { InventoryYaw+=45*Step; Refresh(); });
 
-    const TCHAR* Groups[] = {TEXT("All"),TEXT("Gear"),TEXT("Potions"),TEXT("Materials")};
+    const TCHAR* Groups[] = {TEXT("All"),TEXT("Gear"),TEXT("Potions"),TEXT("Materials"),TEXT("Goods")};
     const int32 Kinds[] = {-1,Loot::Gear,Loot::Potion,Loot::Material};
-    for (int32 I=0; I<4; ++I)
-        UI.Button(423+113*I,78,111,44,Groups[I],[this,I,Refresh] {
+    for (int32 I=0; I<5; ++I)
+        UI.Button(423+90*I,78,88,44,Groups[I],[this,I,Refresh] {
             PackFilter=I;
             PackPage=0;
             SelectedItem=INDEX_NONE;
@@ -697,7 +713,7 @@ TSharedRef<SWidget> ACyradilController::Inventory()
     for (int32 I=0; I<Look->Items.Num(); ++I)
     {
         const auto& Item = Look->Items[I];
-        if (!Item.bWorn && (!PackFilter || Item.Kind==Kinds[PackFilter])) Items.Add(I);
+        if (!Item.bWorn && (!PackFilter || (PackFilter==4 ? Item.Kind>Loot::Potion : Item.Kind==Kinds[PackFilter]))) Items.Add(I);
     }
     const int32 Pages = FMath::Max(1,(Items.Num()+17)/18);
     PackPage = FMath::Clamp(PackPage,0,Pages-1);
@@ -717,8 +733,7 @@ TSharedRef<SWidget> ACyradilController::Inventory()
         const auto Tint = Active || Legendary ? Gold : Item.bWorn ? Brass : RarityColor(Item.Rarity)*.55f;
         UI.Box(X,Y,62,62,Tint);
         UI.Box(X+2,Y+2,58,56,Active ? Color(0x64393b) : Color(0x29263c));
-        UI.Art(X+5,Y+4,52,52,GuildArt::Item(Item,Look->Body),
-            Item.Kind==Loot::Potion && Item.Type==Loot::Greater ? FLinearColor(1,.35f,1) : FLinearColor::White);
+        UI.Art(X+5,Y+4,52,52,GuildArt::Item(Item,Look->Body));
         if (Item.Count>1) UI.Text(X+12,Y+37,47,24,FString::FromInt(Item.Count),16,Paper,HAlign_Right);
         UI.Hit(X,Y,62,62,[this,Id,Refresh] { SelectedItem=Id; Refresh(); },Item.Name());
     };
@@ -778,6 +793,17 @@ TSharedRef<SWidget> ACyradilController::Inventory()
                         14,Delta[I]>0 ? Green : Delta[I]<0 ? Red : Soft,HAlign_Left);
             }
         }
+        if (Item.Kind==Loot::Inlay)
+        {
+            UI.Text(442,461,414,26,TEXT("Set it in something you wear:"),14,Soft,HAlign_Left);
+            constexpr const TCHAR* Short[] = {TEXT("Head"),TEXT("Cloak"),TEXT("Torso"),TEXT("Hands"),TEXT("Feet"),TEXT("Weapon")};
+            for (int32 Part=0, X=436; Part<Loot::SlotCount; ++Part)
+            {
+                const float Broad = Part==Loot::Weapon ? 62 : 50;
+                UI.Button(X,497,Broad,40,Short[Part],[this,Index,Part] { SetInlay(Index,Part); },false,Look->Worn(Part)!=INDEX_NONE);
+                X += Broad+2;
+            }
+        }
         UI.Text(442,494,202,42,Note,14,Usable ? Soft : Red,HAlign_Left);
         if (Item.bWorn)
         {
@@ -786,7 +812,11 @@ TSharedRef<SWidget> ACyradilController::Inventory()
         }
         else
         {
-            UI.Button(650,494,83,44,TEXT("Drop"),[this,Index] { DropItem(Index); });
+            if (Item.Kind==Loot::Inlay) UI.Button(764,494,89,44,TEXT("Drop"),[this,Index] { DropItem(Index); });
+            else UI.Button(650,494,83,44,TEXT("Drop"),[this,Index] { DropItem(Index); });
+            const bool Fits = Item.Kind==Loot::Ware && Item.Type<=Loot::Harness;
+            if (Item.Kind==Loot::Meal || Fits)
+                UI.Button(741,494,112,44,Fits ? Item.Type<=Loot::StarArrows ? TEXT("Load") : TEXT("Fit") : TEXT("Eat"),[this,Index] { UseGood(Index); },true);
             if (Gear && Usable)
                 UI.Button(741,494,112,44,TEXT("Equip"),[this,Index] { EquipItem(Index); },true);
             if (Item.Kind==Loot::Potion)

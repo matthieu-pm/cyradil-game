@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Soloist.body
+Soloist.drum
+Soloist.foreL
+Soloist.foreLFoot
+Soloist.foreR
+Soloist.foreRFoot
+Soloist.head
+Soloist.hindL
+Soloist.hindLFoot
+Soloist.hindR
+Soloist.hindRFoot
+Soloist.tail

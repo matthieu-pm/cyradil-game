@@ -1,0 +1,4 @@
+30 61 25 37 11 46
+BrothSlime.body
+BrothSlime.face
+BrothSlime.hat

@@ -1,0 +1,8 @@
+30 61 25 37 11 46
+GrandFolio.body
+GrandFolio.leafL
+GrandFolio.leafR
+GrandFolio.pageL
+GrandFolio.pageR
+GrandFolio.wingL
+GrandFolio.wingR

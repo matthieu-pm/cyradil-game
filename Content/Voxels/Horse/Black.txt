@@ -1,0 +1,27 @@
+30 121 33 17 61
+Black.body
+Black.earL
+Black.earR
+Black.foreLHoof
+Black.foreLLower
+Black.foreLUpper
+Black.foreRHoof
+Black.foreRLower
+Black.foreRUpper
+Black.head
+Black.hindLCannon
+Black.hindLHoof
+Black.hindLLower
+Black.hindLUpper
+Black.hindRCannon
+Black.hindRHoof
+Black.hindRLower
+Black.hindRUpper
+Black.mane
+Black.neck
+Black.reinL
+Black.reinR
+Black.saddle
+Black.tail
+Black.tailMid
+Black.tailTip

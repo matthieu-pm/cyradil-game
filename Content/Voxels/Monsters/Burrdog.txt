@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Burrdog.body
+Burrdog.foreL
+Burrdog.foreLFoot
+Burrdog.foreR
+Burrdog.foreRFoot
+Burrdog.head
+Burrdog.hindL
+Burrdog.hindLFoot
+Burrdog.hindR
+Burrdog.hindRFoot
+Burrdog.jaw
+Burrdog.tail

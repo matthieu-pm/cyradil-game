@@ -1,5 +1,5 @@
 #include "Cyradil.h"
-#include "WildWolf.h"
+#include "Monster.h"
 #include "ProceduralMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -75,19 +75,17 @@ void ACyradilController::CastSlot(int32 Key)
         return Fail(TEXT("Already at full health"));
     const FVector Here = Hero->GetActorLocation();
     FVector Aim = Here;
-    int32 GoblinId = INDEX_NONE;
-    AWildWolf* Wolf = nullptr;
+    AMonster* Beast = nullptr;
     if (!Personal)
     {
         if (RoomIndex == 0)
         {
-            GoblinId = ClosestTarget();
-            if (GoblinId == INDEX_NONE && Target.Reset > 0) return Fail(TEXT("Dummy is resetting"));
-            Aim = GoblinId == INDEX_NONE ? Dummy->GetComponentLocation() : Goblins[GoblinId].Position();
+            if (Target.Reset > 0) return Fail(TEXT("Dummy is resetting"));
+            Aim = Dummy->GetComponentLocation();
         }
-        else if (RoomIndex == INDEX_NONE && (Wolf = NearestWolf())) Aim = Wolf->GetActorLocation();
+        else if (InTheWild() && (Beast = NearestFoe())) Aim = Beast->GetActorLocation();
         else return Fail(TEXT("No target nearby"));
-        if (FVector::Dist2D(Aim,Here) > R.Reach) return Fail(TEXT("Move closer"));
+        if (FVector::Dist2D(Aim,Here)-(Beast ? FMath::Max(0.f,Beast->Kind().Radius-60) : 0.f) > R.Reach) return Fail(TEXT("Move closer"));
     }
     const float Delay = Spell.Windup*.01f;
     const int32 Power = R.Damage(Look->Gear().Skill.Damage)*(100+Boons.Amount[Spells::Empower])/100;
@@ -96,8 +94,7 @@ void ACyradilController::CastSlot(int32 Key)
     Casting = Id;
     CastRank = Rank;
     Shown = {Job,Id,Rank};
-    AttackId = GoblinId;
-    WolfTarget = Wolf;
+    Foe = Beast;
     SpellPoint = Aim;
     Target.Attack(CastSkill,0.,false);
     if (!Personal) Hero->SetActorRotation((Aim-Here).GetSafeNormal2D().Rotation());
@@ -121,13 +118,13 @@ void ACyradilController::ResolveSpell()
     const auto& R = Spell.Ranks[CastRank];
     const FVector Here = Hero->GetActorLocation();
     const bool Personal = R.Shape == Spells::Self;
-    const bool DummyTarget = RoomIndex==0 && AttackId==INDEX_NONE;
+    const bool DummyTarget = RoomIndex==0;
     if (Personal) SpellPoint = Here;
-    else if (WolfTarget) SpellPoint = WolfTarget->GetActorLocation();
-    else if (!DummyTarget && Goblins.IsValidIndex(AttackId)) SpellPoint = Goblins[AttackId].Position();
+    else if (Foe) SpellPoint = Foe->GetActorLocation();
     const FVector Axis = (SpellPoint-Here).GetSafeNormal2D();
-    const auto Covers = [&](FVector Where, bool Primary) {
-        if (Primary) return FVector::Dist2D(Here,Where) <= R.Reach;
+    // Giants are struck at their edge, not their heart.
+    const auto Covers = [&](FVector Where, bool Primary, float Girth = 0) {
+        if (Primary) return FVector::Dist2D(Here,Where)-Girth <= R.Reach;
         const FVector Gap = Where-Here;
         return R.Covers(Gap.X*Axis.X+Gap.Y*Axis.Y,Gap.X*Axis.Y-Gap.Y*Axis.X,FVector::Dist2D(SpellPoint,Where));
     };
@@ -148,21 +145,14 @@ void ACyradilController::ResolveSpell()
     {
         if (Target.Reset<=0 && Covers(Dummy->GetComponentLocation(),DummyTarget))
             DamageDummy(Strike(DummyEffects,Target.Health,100));
-        for (int32 I=0; I<Goblins.Num(); ++I)
-        {
-            auto& Enemy = Goblins[I];
-            const auto& Foe = Enemy.Fighter;
-            if (Foe.Health && Covers(Enemy.Position(),I==AttackId) && ClearStrike(Enemy.Position()))
-                DamageGoblin(I,Strike(Enemy.Ailments,Foe.Health,Foe.Attributes.Health));
-        }
     }
-    if (!Personal && RoomIndex==INDEX_NONE)
+    if (!Personal && InTheWild())
     {
-        for (auto& Wolf : Pack)
+        for (auto& Beast : Pack)
         {
-            const auto& Foe = Wolf->Combat;
-            if (Foe.Health && Covers(Wolf->GetActorLocation(),Wolf==WolfTarget) && Wolf->CanSee(Hero))
-                DamageWolf(Wolf,Strike(Wolf->Ailments,Foe.Health,Foe.Stats.Health));
+            const auto& Fight = Beast->Combat;
+            if (Fight.Health && Covers(Beast->GetActorLocation(),Beast==Foe,FMath::Max(0.f,Beast->Kind().Radius-60)) && Beast->CanSee(Hero))
+                DamageFoe(Beast,Strike(Beast->Ailments,Fight.Health,Fight.Stats.Health));
         }
     }
     if (!Personal && !Hits)
@@ -177,7 +167,7 @@ void ACyradilController::ResolveSpell()
     const int32 Gained = FMath::Min(Heal,Look->Effective().MaxHealth()-Health);
     Health += Gained;
     int32& Count = Look->SpellCasts[Look->Job*Spells::Count+Casting];
-    if (RoomIndex==INDEX_NONE && (PreviousLevel!=Look->Level || PreviousXp!=Look->Xp))
+    if (InTheWild() && (PreviousLevel!=Look->Level || PreviousXp!=Look->Xp))
     {
         Notice = CombatNote;
         NoticeTime = 3;
@@ -202,8 +192,7 @@ void ACyradilController::ResetSpells()
     Boons = {};
     DummyEffects = {};
     if (SpellMesh) SpellMesh->SetVisibility(false);
-    for (auto& Enemy : Goblins) Enemy.Ailments = {};
-    for (auto& Wolf : Pack) Wolf->Ailments = {};
+    for (auto& Beast : Pack) Beast->Ailments = {};
 }
 
 void ACyradilController::TickSpells(float Delta)
@@ -213,19 +202,13 @@ void ACyradilController::TickSpells(float Delta)
     if (RoomIndex==0)
     {
         if (const int32 Damage = DummyEffects.Tick(Delta)) DamageDummy(Damage);
-        for (int32 I=0; I<Goblins.Num(); ++I)
-        {
-            auto& Foe = Goblins[I];
-            if (!Foe.Fighter.Health) Foe.Ailments = {};
-            if (const int32 Damage = Foe.Ailments.Tick(Delta)) DamageGoblin(I,Damage);
-        }
     }
-    else if (RoomIndex==INDEX_NONE)
+    else if (InTheWild())
     {
-        for (auto& Wolf : Pack)
+        for (auto& Beast : Pack)
         {
-            if (!Wolf->Combat.Health) Wolf->Ailments = {};
-            if (const int32 Damage = Wolf->Ailments.Tick(Delta)) DamageWolf(Wolf,Damage);
+            if (!Beast->Combat.Health) Beast->Ailments = {};
+            if (const int32 Damage = Beast->Ailments.Tick(Delta)) DamageFoe(Beast,Damage);
         }
     }
 }

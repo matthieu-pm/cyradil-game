@@ -1,0 +1,26 @@
+30 61 25 37 11 46
+SaltKing.armL
+SaltKing.armR
+SaltKing.body
+SaltKing.clawL
+SaltKing.clawR
+SaltKing.legL0
+SaltKing.legL1
+SaltKing.legL2
+SaltKing.legL3
+SaltKing.legR0
+SaltKing.legR1
+SaltKing.legR2
+SaltKing.legR3
+SaltKing.shinL0
+SaltKing.shinL1
+SaltKing.shinL2
+SaltKing.shinL3
+SaltKing.shinR0
+SaltKing.shinR1
+SaltKing.shinR2
+SaltKing.shinR3
+SaltKing.tail
+SaltKing.tail2
+SaltKing.tail3
+SaltKing.tail4

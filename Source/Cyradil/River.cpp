@@ -16,21 +16,25 @@ void ACyradilController::BuildRiver(USceneComponent* Root)
     if (!ensure(Material && Surface->GetNumSections())) return;
 
     FProcMeshSection Section = *Surface->GetProcMeshSection(0);
-    WaterLevel = Section.ProcVertexBuffer[0].Position.Z;
-    for (const auto& Vertex : Section.ProcVertexBuffer)
+    WaterLevel = -78;
+    TArray<FString> Rows;
+    FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Voxels/Village/river.txt")));
+    for (const auto& Row : Rows)
     {
-        const auto& P = Vertex.Position;
-        auto& Row = Banks.FindOrAdd(FMath::RoundToInt(P.X),FVector2D(P.Y,P.Y));
-        Row.X = FMath::Min(Row.X,P.Y);
-        Row.Y = FMath::Max(Row.Y,P.Y);
+        TArray<FString> Words;
+        Row.ParseIntoArrayWS(Words);
+        auto Number = [&](int32 I) { return FCString::Atod(*Words[I]); };
+        if (Words.Num()==6) Banks.Add(FMath::RoundToInt(Number(1)),{Number(2),Number(3),Number(4),Number(5)});
+        else if (Words.Num()==5) Pools.Add({FVector(Number(1),Number(2),Number(4)),Number(3)});
     }
     // Ripples stay in world space while the current follows the channel around bends.
     for (auto& Vertex : Section.ProcVertexBuffer)
     {
         const auto& P = Vertex.Position;
-        const auto& Row = Banks.FindChecked(FMath::RoundToInt(P.X));
+        const auto* Row = Banks.Find(FMath::RoundToInt(P.X/100)*100);
+        const bool Pool = P.Z>WaterLevel+200;
         Vertex.UV0 = FVector2D(P.X,P.Y)*.01;
-        Vertex.UV1 = FVector2D((P.Y-(Row.X+Row.Y)*.5)*.01,0);
+        Vertex.UV1 = Pool ? FVector2D(P.Y*.01,1) : FVector2D(Row ? Row->Across(P.Y) : 0,0);
     }
     Surface->SetProcMeshSection(0,Section);
     Surface->SetCastShadow(false);
@@ -53,10 +57,17 @@ void ACyradilController::TickRiver()
     {
         FVector Foot = Hero->Sole(Leg)-Square;
         const auto* Row = Banks.Find(FMath::RoundToInt(Foot.X/100)*100);
-        const bool Wet = Row && Foot.Y>Row->X && Foot.Y<Row->Y && Foot.Z<WaterLevel;
+        double Surface = WaterLevel;
+        bool Wet = Row && Row->Across(Foot.Y)<100 && Foot.Z<WaterLevel;
+        for (const auto& Pool : Pools)
+            if (FVector::Dist2D(Foot,Pool.At)<Pool.Radius && Foot.Z<Pool.At.Z && Foot.Z>Pool.At.Z-300)
+            {
+                Surface = Pool.At.Z;
+                Wet = true;
+            }
         if (Wet && !bWet[Leg] && Hero->GetVelocity().SizeSquared2D()>2500)
         {
-            Foot.Z = WaterLevel;
+            Foot.Z = Surface;
             const int32 SlotId = SplashCount++ % UE_ARRAY_COUNT(Splashes);
             Splashes[SlotId] = {Foot,Now};
             const FName Param(*FString::Printf(TEXT("Wake%d"),SlotId));

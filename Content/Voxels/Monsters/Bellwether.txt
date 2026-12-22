@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Bellwether.body
+Bellwether.foreL
+Bellwether.foreLFoot
+Bellwether.foreR
+Bellwether.foreRFoot
+Bellwether.head
+Bellwether.hindL
+Bellwether.hindLFoot
+Bellwether.hindR
+Bellwether.hindRFoot
+Bellwether.jaw
+Bellwether.tail

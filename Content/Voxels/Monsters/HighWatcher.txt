@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+HighWatcher.body
+HighWatcher.pillar0
+HighWatcher.pillar1
+HighWatcher.pillar2
+HighWatcher.pillar3
+HighWatcher.ring

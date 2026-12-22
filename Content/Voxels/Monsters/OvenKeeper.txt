@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+OvenKeeper.armL
+OvenKeeper.armR
+OvenKeeper.handL
+OvenKeeper.handR
+OvenKeeper.head
+OvenKeeper.hips
+OvenKeeper.legL
+OvenKeeper.legR
+OvenKeeper.shinL
+OvenKeeper.shinR
+OvenKeeper.smoke
+OvenKeeper.torso

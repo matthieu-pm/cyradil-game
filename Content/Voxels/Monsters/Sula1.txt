@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Sula1.armL
+Sula1.armR
+Sula1.handL
+Sula1.handR
+Sula1.head
+Sula1.hips
+Sula1.legL
+Sula1.legR
+Sula1.shinL
+Sula1.shinR
+Sula1.torso

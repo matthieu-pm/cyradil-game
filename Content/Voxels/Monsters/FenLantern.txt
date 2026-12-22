@@ -1,0 +1,6 @@
+30 61 25 37 11 46
+FenLantern.body
+FenLantern.mote0
+FenLantern.mote1
+FenLantern.mote2
+FenLantern.tassel

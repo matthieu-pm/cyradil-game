@@ -1,0 +1,15 @@
+30 61 25 37 11 46
+RimeAuditor.armL
+RimeAuditor.armR
+RimeAuditor.body
+RimeAuditor.dial
+RimeAuditor.gnomon
+RimeAuditor.handL
+RimeAuditor.handR
+RimeAuditor.head
+RimeAuditor.hem
+RimeAuditor.rags
+RimeAuditor.tablet0
+RimeAuditor.tablet1
+RimeAuditor.tablet2
+RimeAuditor.tablet3

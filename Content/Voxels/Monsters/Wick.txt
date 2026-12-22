@@ -1,0 +1,6 @@
+30 61 25 37 11 46
+Wick.flame
+Wick.handL
+Wick.handR
+Wick.hips
+Wick.trail

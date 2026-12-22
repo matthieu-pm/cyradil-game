@@ -1,0 +1,26 @@
+30 61 25 37 11 46
+SaltScorpion.armL
+SaltScorpion.armR
+SaltScorpion.body
+SaltScorpion.clawL
+SaltScorpion.clawR
+SaltScorpion.legL0
+SaltScorpion.legL1
+SaltScorpion.legL2
+SaltScorpion.legL3
+SaltScorpion.legR0
+SaltScorpion.legR1
+SaltScorpion.legR2
+SaltScorpion.legR3
+SaltScorpion.shinL0
+SaltScorpion.shinL1
+SaltScorpion.shinL2
+SaltScorpion.shinL3
+SaltScorpion.shinR0
+SaltScorpion.shinR1
+SaltScorpion.shinR2
+SaltScorpion.shinR3
+SaltScorpion.tail
+SaltScorpion.tail2
+SaltScorpion.tail3
+SaltScorpion.tail4

@@ -1,0 +1,21 @@
+30 61 25 37 11 46
+KiteMother.body
+KiteMother.chain00
+KiteMother.chain01
+KiteMother.chain02
+KiteMother.chain03
+KiteMother.chain10
+KiteMother.chain11
+KiteMother.chain12
+KiteMother.chain13
+KiteMother.chain20
+KiteMother.chain21
+KiteMother.chain22
+KiteMother.chain23
+KiteMother.gut
+KiteMother.head
+KiteMother.jaw
+KiteMother.tipL
+KiteMother.tipR
+KiteMother.wingL
+KiteMother.wingR

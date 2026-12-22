@@ -1,0 +1,8 @@
+30 61 25 37 11 46
+Vintner.armL
+Vintner.armR
+Vintner.handL
+Vintner.handR
+Vintner.head
+Vintner.hips
+Vintner.torso

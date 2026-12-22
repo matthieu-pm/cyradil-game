@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+ShaleGrazer.body
+ShaleGrazer.foreL
+ShaleGrazer.foreLFoot
+ShaleGrazer.foreR
+ShaleGrazer.foreRFoot
+ShaleGrazer.head
+ShaleGrazer.hindL
+ShaleGrazer.hindLFoot
+ShaleGrazer.hindR
+ShaleGrazer.hindRFoot
+ShaleGrazer.slab
+ShaleGrazer.tail

@@ -2,6 +2,8 @@
 #include "GuildLayout.h"
 #include "Trade.h"
 #include "Voxel.h"
+#include "Stores.h"
+#include "WideWorld.h"
 #include "Algo/IndexOf.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -764,6 +766,7 @@ void ACyradilController::OpenShop(int32 Id)
 
 void ACyradilController::Buy(int32 Index)
 {
+    if (Shop == WideShop) return Wide->Buy(Index);
     if (Shop == INDEX_NONE) return;
     auto& Shelf = Town->Stock[Shop];
     if (Index < 0 || Index >= int32(Shelf.size())) return;
@@ -785,6 +788,7 @@ void ACyradilController::Buy(int32 Index)
 
 void ACyradilController::Sell(int32 Index)
 {
+    if (Shop == WideShop) return Wide->Sell(Index);
     if (Shop == INDEX_NONE || !Look->Items.IsValidIndex(Index) || Look->Items[Index].bWorn) return;
     const int32 Price = Trade::SellPrice(Shop,Look->Items[Index].Rule(),Look->Effective().NegotiationPercent());
     if (Price <= 0) return;
@@ -804,10 +808,16 @@ TSharedRef<SWidget> ACyradilController::ShopWindow()
     const int32 Id = Shop;
     const int32 Charm = Look->Effective().NegotiationPercent();
     const float W = 1180, H = 720;
-    const int32 Keeper = Algo::IndexOfByPredicate(Folk,[Id](const FFolk& Who) { return Who.Shop == Id; });
-    UI.Panel(0,0,W,H,FString(ANSI_TO_TCHAR(Trade::ShopNames[Id])));
-    UI.Text(30,64,700,34,FString::Printf(TEXT("%s    ·    Charm %d%% better prices"),Folk[Keeper].Name,
-        FMath::Min(Charm,Trade::MaxDiscount)),15,Soft,HAlign_Left);
+    const bool Broad = Id == WideShop;
+    const FWideWorld::FStore* Store = Broad ? &Wide->Counters[Wide->Counter] : nullptr;
+    const int32 Keeper = Broad ? INDEX_NONE : Algo::IndexOfByPredicate(Folk,[Id](const FFolk& Who) { return Who.Shop == Id; });
+    const int32 Local = Broad ? Markup(Store->Place) : 100;
+    UI.Panel(0,0,W,H,Broad ? FString::Printf(TEXT("%s, %s"),UTF8_TO_TCHAR(Stores::Names[Store->Tag]),UTF8_TO_TCHAR(Wide->Land.Places[Store->Place].Name.c_str())) :
+        FString(ANSI_TO_TCHAR(Trade::ShopNames[Id])));
+    UI.Text(30,64,760,34,FString::Printf(TEXT("%s    ·    Charm %d%% better prices%s"),Broad ? *Store->Keeper : Folk[Keeper].Name,
+        FMath::Min(Charm,Trade::MaxDiscount),Local < 100 ? *FString::Printf(TEXT("    ·    Friends of the realm pay %d%% less"),100-Local) :
+        Local > 100 ? *FString::Printf(TEXT("    ·    They charge your guild %d%% more"),Local-100) : TEXT("")),15,Soft,HAlign_Left);
+    auto Cost = [&](const Loot::FItem& Item) { return Broad ? Stores::BuyPrice(Item,Charm,Local) : Trade::BuyPrice(Id,Item,Charm); };
     UI.Text(W-330,64,300,34,FString::Printf(TEXT("%d gold"),Look->Gold),19,Gold,HAlign_Right);
 
     auto Row = [&](FLayout& Card, const FHeirItem& Item, int32 Price, int32 Left, const FString& Action, TFunction<void()> Do,
@@ -823,15 +833,15 @@ TSharedRef<SWidget> ACyradilController::ShopWindow()
 
     UI.Text(30,100,535,34,TEXT("For sale"),18,Gold,HAlign_Left);
     auto Wares = SNew(SScrollBox);
-    const auto& Shelf = Town->Stock[Id];
+    const auto& Shelf = Broad ? Store->Shelf : Town->Stock[Id];
     for (int32 I=0; I<int32(Shelf.size()); ++I)
     {
         FLayout Card;
-        const int32 Price = Trade::BuyPrice(Id,Shelf[I].Item,Charm);
+        const int32 Price = Cost(Shelf[I].Item);
         Row(Card,FHeirItem::From(Shelf[I].Item),Price,Shelf[I].Left,TEXT("Buy"),[this,I] { Buy(I); },Look->Gold >= Price);
         Wares->AddSlot()[SNew(SBox).HeightOverride(76)[Card.Canvas]];
     }
-    if (Shelf.empty()) UI.Text(30,140,535,40,TEXT("Sold out until the next ship"),16,Soft);
+    if (Shelf.empty()) UI.Text(30,140,535,40,Broad ? TEXT("Sold out for now. New goods come every other day") : TEXT("Sold out until the next ship"),16,Soft);
     UI.Put(26,136,550,H-250,Wares);
 
     UI.Text(W-565,100,535,34,TEXT("Your goods"),18,Gold,HAlign_Left);
@@ -840,18 +850,19 @@ TSharedRef<SWidget> ACyradilController::ShopWindow()
     for (int32 I=0; I<Look->Items.Num(); ++I)
     {
         const auto& Item = Look->Items[I];
-        if (Item.bWorn || Item.bCatalogPreview || !Trade::Buys(Id,Item.Rule())) continue;
+        if (Item.bWorn || Item.bCatalogPreview ||
+            !(Broad ? Stores::Buys(Store->Tag,Item.Rule()) : Trade::Buys(Id,Item.Rule()))) continue;
         FLayout Card;
-        Row(Card,Item,Trade::SellPrice(Id,Item.Rule(),Charm),Item.Count,TEXT("Sell"),[this,I] { Sell(I); },true);
+        Row(Card,Item,Broad ? Stores::SellPrice(Item.Rule(),Charm) : Trade::SellPrice(Id,Item.Rule(),Charm),Item.Count,TEXT("Sell"),[this,I] { Sell(I); },true);
         Goods->AddSlot()[SNew(SBox).HeightOverride(76)[Card.Canvas]];
         ++Sellable;
     }
     if (!Sellable)
-        UI.Text(W-565,140,535,40,Id == Trade::Armory ? TEXT("Brask buys weapons and armour you aren't wearing") :
+        UI.Text(W-565,140,535,40,Broad ? *FString(UTF8_TO_TCHAR(Stores::Wanted[Store->Tag])) : Id == Trade::Armory ? TEXT("Brask buys weapons and armour you aren't wearing") :
             Id == Trade::TradingPost ? TEXT("Odile buys teeth, pelts and iron bands") : TEXT("This shop doesn't buy"),15,Soft);
     UI.Put(W-578,136,550,H-250,Goods);
 
-    UI.Text(30,H-98,W-420,40,Town->ShopNote,16,Gold,HAlign_Left);
+    UI.Text(30,H-98,W-420,40,Broad ? Store->Note : Town->ShopNote,16,Gold,HAlign_Left);
     UI.Text(30,H-62,360,36,FString::Printf(TEXT("Carrying  %.1f / %d kg"),Look->Carried()*.1f,Look->Capacity()/10),
         15,Look->Burdened() ? Red : Soft,HAlign_Left);
     UI.Button(W-200,H-80,170,50,TEXT("Esc   Leave"),[this] { ClosePanels(); });

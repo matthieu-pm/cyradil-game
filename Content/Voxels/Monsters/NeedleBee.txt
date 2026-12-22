@@ -1,0 +1,10 @@
+30 61 25 37 11 46
+NeedleBee.body
+NeedleBee.feetL
+NeedleBee.feetR
+NeedleBee.head
+NeedleBee.tail
+NeedleBee.underL
+NeedleBee.underR
+NeedleBee.wingL
+NeedleBee.wingR

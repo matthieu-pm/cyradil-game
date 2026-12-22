@@ -1,0 +1,19 @@
+30 61 25 37 11 46
+SlagMother.footL0
+SlagMother.footL1
+SlagMother.footL2
+SlagMother.footL3
+SlagMother.footL4
+SlagMother.footR0
+SlagMother.footR1
+SlagMother.footR2
+SlagMother.footR3
+SlagMother.footR4
+SlagMother.head
+SlagMother.jaw
+SlagMother.seg0
+SlagMother.seg1
+SlagMother.seg2
+SlagMother.seg3
+SlagMother.seg4
+SlagMother.seg5

@@ -1,0 +1,17 @@
+30 61 25 37 11 46
+Rootling.armL
+Rootling.armR
+Rootling.body
+Rootling.crown
+Rootling.legL0
+Rootling.legL1
+Rootling.legL2
+Rootling.legR0
+Rootling.legR1
+Rootling.legR2
+Rootling.shinL0
+Rootling.shinL1
+Rootling.shinL2
+Rootling.shinR0
+Rootling.shinR1
+Rootling.shinR2

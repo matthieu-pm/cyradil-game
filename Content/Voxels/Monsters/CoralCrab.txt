@@ -1,0 +1,23 @@
+30 61 25 37 11 46
+CoralCrab.armL
+CoralCrab.armR
+CoralCrab.body
+CoralCrab.clawL
+CoralCrab.clawR
+CoralCrab.eyeL
+CoralCrab.eyeR
+CoralCrab.legL0
+CoralCrab.legL1
+CoralCrab.legL2
+CoralCrab.legR0
+CoralCrab.legR1
+CoralCrab.legR2
+CoralCrab.pinchL
+CoralCrab.pinchR
+CoralCrab.shell
+CoralCrab.shinL0
+CoralCrab.shinL1
+CoralCrab.shinL2
+CoralCrab.shinR0
+CoralCrab.shinR1
+CoralCrab.shinR2

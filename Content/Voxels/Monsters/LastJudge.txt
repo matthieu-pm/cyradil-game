@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+LastJudge.armL
+LastJudge.armR
+LastJudge.body
+LastJudge.head
+LastJudge.hem
+LastJudge.witness

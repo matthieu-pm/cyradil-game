@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Keld1.armL
+Keld1.armR
+Keld1.cape
+Keld1.handL
+Keld1.handR
+Keld1.head
+Keld1.hips
+Keld1.legL
+Keld1.legR
+Keld1.shinL
+Keld1.shinR
+Keld1.torso

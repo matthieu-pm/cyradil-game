@@ -1,0 +1,340 @@
+plant Oak tree 34 621
+plant Birch tree 32 625
+plant Apple tree 32 485
+plant Pear tree 30 629
+plant Cherry tree 28 452
+plant Willow tree 34 463
+plant Fir tree 36 714
+plant ElderOak tree 60 775
+plant Hawthorn bush 26 191
+plant FallenLog bush 0 86
+plant Grass cover 0 35
+plant Flowers cover 0 38
+plant Cornflowers cover 0 54
+plant Clover cover 0 23
+plant Windfalls cover 0 24
+plant Fern cover 0 38
+plant Toadstools cover 0 42
+plant FieldStone rock 0 34
+plant Boulder rock 62 107
+plant MossStone rock 52 89
+plant Poplar tree 26 814
+plant SteppeShrub bush 20 104
+plant GoldGrass cover 0 99
+plant FeatherGrass cover 0 66
+plant Sagebrush cover 0 51
+plant Poppies cover 0 52
+plant Standstone rock 48 206
+plant Spruce tree 32 990
+plant Larch tree 28 744
+plant Juniper bush 18 194
+plant Lingonberry cover 0 29
+plant TaigaGrass cover 0 46
+plant GreyStone rock 56 100
+plant SnowFir tree 34 825
+plant SnowBirch tree 26 526
+plant SnowHolly bush 22 126
+plant SnowTuft cover 0 46
+plant SnowRock rock 58 96
+plant SnowDrift rock 0 30
+plant IceSpire tree 70 641
+plant FrozenTree tree 26 513
+plant IceShards cover 0 61
+plant FrostBloom cover 0 44
+plant IceBlock rock 64 105
+plant Olive tree 38 425
+plant Vine bush 0 145
+plant Cypress tree 26 745
+plant Lavender cover 0 54
+plant DryGrass cover 0 37
+plant Thyme cover 0 23
+plant Limestone rock 54 83
+plant SnowCedar tree 44 839
+plant Cedar tree 44 839
+plant RedMaple tree 30 479
+plant GoldMaple tree 30 479
+plant Bamboo tree 40 654
+plant MapleLeaves cover 0 8
+plant Iris cover 0 62
+plant MossPad cover 0 13
+plant GardenStone rock 46 111
+plant Saguaro tree 30 346
+plant BarrelCactus bush 28 77
+plant DryScrub bush 14 76
+plant DeadThorn tree 24 352
+plant DuneGrass cover 0 41
+plant Sandstone rock 66 154
+plant DatePalm tree 26 500
+plant CoconutPalm tree 24 590
+plant FanPalm bush 22 142
+plant Reeds cover 0 140
+plant Papyrus cover 0 144
+plant LushGrass cover 0 52
+plant Hibiscus cover 0 64
+plant Mangrove tree 60 575
+plant MangroveSprout bush 24 164
+plant LanternCap tree 34 282
+plant Glowcaps cover 0 40
+plant RootKnees cover 0 48
+plant MudStone rock 44 63
+plant Acacia tree 34 454
+plant Baobab tree 88 624
+plant TermiteMound rock 58 260
+plant SavannaGrass cover 0 72
+plant Aloe cover 0 84
+plant RedStone rock 60 109
+plant CrystalTree tree 32 523
+plant GlassPine tree 26 721
+plant GlassReeds cover 0 120
+plant PrismBloom cover 0 62
+plant PaleGrass cover 0 42
+plant PrismStone rock 50 161
+plant DwarfBirch tree 18 246
+plant MossMound bush 0 72
+plant CottonGrass cover 0 58
+plant Cloudberry cover 0 26
+plant LichenStone rock 52 83
+plant CharTree tree 32 414
+plant BasaltColumns rock 72 220
+plant SteamVent rock 62 254
+plant EmberOrchid cover 0 62
+plant AshGrass cover 0 41
+plant LavaStone rock 48 77
+plant Rowan tree 22 416
+plant WindPine tree 26 390
+plant Gorse bush 24 116
+plant Heather cover 0 53
+plant HeathGrass cover 0 39
+plant Bracken cover 0 38
+plant Slate rock 56 164
+plant SlateScree rock 0 15
+plant Pandanus bush 26 156
+plant BeachGrass cover 0 50
+plant Shells cover 0 15
+plant FanCoral bush 30 126
+plant ReefStone rock 56 87
+plant OreCopper node 60 107
+plant OreTin node 58 119
+plant OreIron node 58 153
+plant OreSilver node 58 191
+plant OreGold node 58 129
+plant OreCobalt node 58 142
+plant OreCrystal node 56 199
+plant OreSalt node 58 160
+plant OreObsidian node 56 191
+plant OreStarmetal node 66 124
+plant LogOak node 56 117
+plant LogFir node 56 122
+plant LogCedar node 56 102
+plant LogPalm node 56 88
+plant LogIronwood node 58 110
+plant HerbFrostcap node 0 142
+plant HerbSunpetal node 0 194
+plant HerbGlowmoss node 0 131
+plant HerbEmberbloom node 0 176
+plant HerbDreamroot node 0 154
+plant FibreFlax node 0 151
+plant FibreCotton node 0 180
+plant FibreSilkpod node 0 182
+plant Shoal node 0 52
+ground 0 697e3e 6e8541 778f44 819246 839b4d 889e52 91a554
+cliff 0 737375 8d897d 999182 817d76
+shore 0 a89668 b8a678 c8b888
+grow 0 Oak 0.5 0.8
+grow 0 Birch 0.4 0.8
+grow 0 Willow 0.12 0.5
+grow 0 Hawthorn 0.35 0.5
+grow 0 Grass 24 0.45
+grow 0 Flowers 8 0.7
+grow 0 Clover 4 0.8
+grow 0 Cornflowers 3 0.85
+grow 0 FieldStone 1.2 0.3
+grow 0 Boulder 0.25 0.4
+ground 1 6a8240 728a43 7b9447 85994a 8ea250 98a956 a3b05c
+cliff 1 8a8275 9a917f a89e8a b5aa93
+shore 1 b3a06e c2b07e d0c08e
+grow 1 Apple 1.3 0
+grow 1 Pear 0.7 0
+grow 1 Cherry 0.5 0
+grow 1 Hawthorn 0.2 0.5
+grow 1 Grass 22 0.4
+grow 1 Clover 7 0.7
+grow 1 Windfalls 3 0.7
+grow 1 Flowers 6 0.7
+grow 1 FieldStone 0.8 0.3
+ground 2 45592f 4f6535 58703a 637a3f 6d8444 778d49 7f8f4b
+cliff 2 66685f 7a7b6e 8a8a78 737468
+shore 2 8f8460 a0946e b0a47c
+grow 2 Oak 1.5 0.6
+grow 2 Fir 1.3 0.7
+grow 2 ElderOak 0.3 0.3
+grow 2 Hawthorn 0.5 0.5
+grow 2 FallenLog 0.25 0.3
+grow 2 Fern 14 0.6
+grow 2 Toadstools 3 0.8
+grow 2 Grass 12 0.4
+grow 2 MossStone 0.8 0.4
+ground 3 8f8440 9b8d45 a7984b b2a250 bba956 c5b260 cfbd6c
+cliff 3 97805c a88f68 b89f76 8a7452
+shore 3 bfa873 ccb682 d9c592
+grow 3 Poplar 0.16 0.8
+grow 3 SteppeShrub 0.8 0.5
+grow 3 GoldGrass 24 0.5
+grow 3 FeatherGrass 11 0.6
+grow 3 Sagebrush 5 0.6
+grow 3 Poppies 3 0.9
+grow 3 FieldStone 0.6 0.4
+grow 3 Standstone 0.12 0.3
+ground 4 45583c 4e6341 586d46 63774b 6c7f50 788857 82905e
+cliff 4 5b636b 6b737a 7b838a 8a9298
+shore 4 7f8478 90958a a3a79c
+grow 4 Spruce 1.7 0.7
+grow 4 Fir 0.9 0.7
+grow 4 Larch 0.5 0.8
+grow 4 Juniper 0.5 0.5
+grow 4 FallenLog 0.15 0.3
+grow 4 TaigaGrass 14 0.4
+grow 4 Lingonberry 8 0.7
+grow 4 Fern 5 0.7
+grow 4 GreyStone 0.7 0.4
+ground 5 b9c8d8 c4d2df cddae6 d6e2ec dfe9f1 e8f0f6 f0f6fa
+cliff 5 59636f 68727e 78828e 8b95a0
+shore 5 a9b4bd bcc7cf d2dce3
+grow 5 SnowFir 1.2 0.7
+grow 5 SnowBirch 0.5 0.7
+grow 5 SnowHolly 0.7 0.5
+grow 5 SnowTuft 12 0.5
+grow 5 SnowDrift 1 0.3
+grow 5 SnowRock 0.7 0.4
+ground 6 8fb9d2 9cc5da a9d0e1 b7dae8 c4e3ee d3ecf4 e2f4f9
+cliff 6 4f86a8 6aa3c2 86bed8 a5d5e8
+shore 6 9cc0d2 b4d4e2 cfe6ef
+grow 6 IceSpire 0.35 0.6
+grow 6 FrozenTree 0.3 0.6
+grow 6 IceShards 5 0.7
+grow 6 FrostBloom 4 0.8
+grow 6 SnowDrift 1 0.4
+grow 6 IceBlock 0.7 0.4
+ground 7 8a8446 958c4a a0964f aa9f55 b3a85c bdb065 c7ba70
+cliff 7 b8ab8f c9bda0 d8cdb0 a89b80
+shore 7 cbb98e d8c89d e4d6ae
+grow 7 Olive 0.7 0.3
+grow 7 Vine 1.3 0
+grow 7 Cypress 0.4 0.5
+grow 7 Lavender 9 0.8
+grow 7 DryGrass 18 0.4
+grow 7 Thyme 6 0.6
+grow 7 Limestone 0.5 0.4
+ground 8 8f9f96 a3b1aa b6c3bf c6d2d0 d3dedd dfe8e9 eaf1f3
+cliff 8 5a5f66 6b7077 7d8289 8f949a
+shore 8 98a09c adb5b1 c4cbc8
+grow 8 SnowCedar 1.3 0.6
+grow 8 Cedar 0.4 0.6
+grow 8 SnowBirch 0.2 0.7
+grow 8 Juniper 0.9 0.5
+grow 8 SnowTuft 11 0.5
+grow 8 Lingonberry 3 0.7
+grow 8 SnowRock 0.8 0.4
+ground 9 5a6e3a 66793f 738343 838a46 95904a a8924c b8934e
+cliff 9 62645f 73756f 85877f 979990
+shore 9 a39a80 b4ab90 c5bda2
+grow 9 RedMaple 1 0.6
+grow 9 GoldMaple 0.6 0.6
+grow 9 Bamboo 0.8 0.85
+grow 9 MapleLeaves 10 0.6
+grow 9 MossPad 5 0.6
+grow 9 Fern 6 0.6
+grow 9 Iris 3 0.8
+grow 9 Grass 7 0.4
+grow 9 GardenStone 0.6 0.4
+ground 10 c49a5c cda566 d6af70 deb97b e5c387 ebcd94 f0d6a2
+cliff 10 b97646 c98a55 dba468 a5663a
+shore 10 d8bc84 e4ca94 eed8a8
+grow 10 Saguaro 0.4 0.4
+grow 10 BarrelCactus 0.5 0.6
+grow 10 DryScrub 1.5 0.5
+grow 10 DeadThorn 0.15 0.3
+grow 10 DuneGrass 6 0.7
+grow 10 Sandstone 0.35 0.4
+ground 11 8a8d4a 95984f a2a355 b0ad5e c0b86c d0c37c dfcf8e
+cliff 11 b98a5a c99c68 d9ae78 a87a4c
+shore 11 c9b07a d8c08a e6d3a2
+grow 11 DatePalm 1.1 0.7
+grow 11 FanPalm 1.2 0.6
+grow 11 Reeds 7 0.85
+grow 11 Papyrus 5 0.85
+grow 11 LushGrass 14 0.6
+grow 11 Hibiscus 4 0.7
+grow 11 Sandstone 0.2 0.3
+ground 12 3f4f3a 48593d 516341 5b6c45 66744a 707c50 7c8558
+cliff 12 3f4a45 4f5a52 5f6a5c 6b7466
+shore 12 5f5a48 6e6752 7d755e
+grow 12 Mangrove 1.3 0.6
+grow 12 MangroveSprout 1.1 0.6
+grow 12 LanternCap 0.35 0.7
+grow 12 Glowcaps 4 0.8
+grow 12 RootKnees 6 0.6
+grow 12 Reeds 5 0.8
+grow 12 LushGrass 9 0.5
+grow 12 MudStone 0.6 0.4
+ground 13 a3803f ae8a45 b8954b c1a052 caaa5b d3b566 dcc173
+cliff 13 95492f a8583c b86a48 c67a54
+shore 13 c2a068 cfb078 dcc08a
+grow 13 Acacia 0.45 0.5
+grow 13 Baobab 0.07 0.2
+grow 13 TermiteMound 0.25 0.5
+grow 13 SteppeShrub 0.5 0.5
+grow 13 SavannaGrass 28 0.5
+grow 13 Aloe 2.5 0.7
+grow 13 RedStone 0.35 0.4
+ground 14 4f7a78 588682 63928b 6f9e95 7daa9f 8db6aa 9fc3b6
+cliff 14 4d566f 5b6580 6b7690 7f8aa4
+shore 14 8ea6b0 a3bac2 bacfd5
+grow 14 CrystalTree 0.8 0.6
+grow 14 GlassPine 0.7 0.6
+grow 14 GlassReeds 7 0.8
+grow 14 PrismBloom 4 0.8
+grow 14 PaleGrass 16 0.4
+grow 14 PrismStone 0.5 0.5
+ground 15 566b34 61783a 6c8540 779146 849b4c 93a553 a5b05c
+cliff 15 666c6a 767c78 868c86 989e96
+shore 15 7f826e 90937e a4a690
+grow 15 DwarfBirch 1.1 0.7
+grow 15 MossMound 1.3 0.5
+grow 15 Juniper 0.3 0.5
+grow 15 CottonGrass 9 0.8
+grow 15 Cloudberry 7 0.7
+grow 15 MossPad 9 0.5
+grow 15 TaigaGrass 8 0.4
+grow 15 LichenStone 0.9 0.4
+ground 16 2f2d33 37353b 403d43 49454a 534d50 5f5654 6d605a
+cliff 16 2a282e 35323a 423e46 504c54
+shore 16 3a383e 4a474c 5c585b
+grow 16 CharTree 0.5 0.6
+grow 16 BasaltColumns 0.5 0.5
+grow 16 SteamVent 0.3 0.4
+grow 16 LavaStone 0.6 0.5
+grow 16 EmberOrchid 7 0.8
+grow 16 AshGrass 10 0.5
+ground 17 6a6a42 747246 7e7a4a 888250 958c58 86756a 7a6480
+cliff 17 434a5a 4d5566 5b6476 6d768a
+shore 17 7e8088 90929a a5a7ae
+grow 17 WindPine 0.45 0.5
+grow 17 Rowan 0.4 0.6
+grow 17 Gorse 1 0.6
+grow 17 Heather 16 0.75
+grow 17 HeathGrass 14 0.4
+grow 17 Bracken 6 0.7
+grow 17 Slate 0.4 0.5
+grow 17 SlateScree 0.8 0.5
+ground 18 c8ac76 d0b682 d8c08c dfca97 e5d3a2 ebdcae f0e4bb
+cliff 18 9c9280 b3a68c c4b89c d6cbb0
+shore 18 e4d0a0 eedcb2 f6e8c6
+grow 18 CoconutPalm 0.7 0.7
+grow 18 Pandanus 0.7 0.6
+grow 18 BeachGrass 9 0.7
+grow 18 LushGrass 4 0.8
+grow 18 Hibiscus 1.5 0.8
+grow 18 Shells 2.5 0.5
+grow 18 FanCoral 0.7 0.8
+grow 18 ReefStone 0.5 0.4

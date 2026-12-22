@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Enshu1.armL
+Enshu1.armR
+Enshu1.handL
+Enshu1.handR
+Enshu1.head
+Enshu1.hips
+Enshu1.legL
+Enshu1.legR
+Enshu1.shinL
+Enshu1.shinR
+Enshu1.torso

@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+GlassStag.body
+GlassStag.foreL
+GlassStag.foreLFoot
+GlassStag.foreR
+GlassStag.foreRFoot
+GlassStag.head
+GlassStag.hindL
+GlassStag.hindLFoot
+GlassStag.hindR
+GlassStag.hindRFoot
+GlassStag.tail

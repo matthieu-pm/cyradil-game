@@ -1,0 +1,23 @@
+30 61 25 37 11 46
+Glazeback.armL
+Glazeback.armR
+Glazeback.body
+Glazeback.clawL
+Glazeback.clawR
+Glazeback.eyeL
+Glazeback.eyeR
+Glazeback.legL0
+Glazeback.legL1
+Glazeback.legL2
+Glazeback.legR0
+Glazeback.legR1
+Glazeback.legR2
+Glazeback.pinchL
+Glazeback.pinchR
+Glazeback.shell
+Glazeback.shinL0
+Glazeback.shinL1
+Glazeback.shinL2
+Glazeback.shinR0
+Glazeback.shinR1
+Glazeback.shinR2

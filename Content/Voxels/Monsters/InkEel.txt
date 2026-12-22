@@ -1,0 +1,9 @@
+30 61 25 37 11 46
+InkEel.head
+InkEel.jaw
+InkEel.seg0
+InkEel.seg1
+InkEel.seg2
+InkEel.seg3
+InkEel.seg4
+InkEel.seg5

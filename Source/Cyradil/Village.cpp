@@ -1,12 +1,16 @@
 #include "Cyradil.h"
 #include "Voxel.h"
+#include "WideWorld.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "ProceduralMeshComponent.h"
+#include "Monster.h"
 
-const FVector ACyradilController::Square(60000,0,0);
+// The land runs 12 km south of the well, and the rooms wait well clear of it.
+const FVector ACyradilController::Square(1400000,0,0);
+const FVector ACyradilController::Rooms(60000,0,0);
 
 namespace
 {
@@ -16,7 +20,6 @@ struct FDoor
     const TCHAR* Name;
     const TCHAR* Exterior;
     const TCHAR* Interior;
-    FVector Outside;
     FVector Inside;
     float HideStart = 593;
     float HideEnd = 1260;
@@ -24,60 +27,116 @@ struct FDoor
 };
 
 const FDoor Doors[] = {
-    {TEXT("Guild hall"),TEXT("Guild"),nullptr,{2422,-500,0},{685,0,0},950,1920,1030},
-    {TEXT("Western cottage"),TEXT("West"),TEXT("Broken"),{1153,-1840,0},{-31560,0,0}},
-    {TEXT("Vale family cottage"),TEXT("Home"),TEXT("Hearth"),{1773,1540,0},{-31560,3200,0}},
-    {TEXT("Oren's forge"),TEXT("Forge"),TEXT("Smithy"),{-298,-2330,0},{-31560,6400,0}},
-    {TEXT("Seed pantry"),TEXT("South"),TEXT("Bakery"),{-1390,2050,0},{-31560,9600,0}},
-    {TEXT("Town hall"),TEXT("TownHall"),TEXT("Council"),{-1870,-1560,30},{-31560,12800,0},550,1380,640}
+    {TEXT("Guild hall"),TEXT("Guild"),nullptr,{685,0,0},950,1920,1030},
+    {TEXT("Western cottage"),TEXT("West"),TEXT("Broken"),{-31560,0,0}},
+    {TEXT("Vale family cottage"),TEXT("Home"),TEXT("Hearth"),{-31560,3200,0}},
+    {TEXT("Oren's forge"),TEXT("Forge"),TEXT("Smithy"),{-31560,6400,0}},
+    {TEXT("Seed pantry"),TEXT("South"),TEXT("Bakery"),{-31560,9600,0}},
+    {TEXT("Town hall"),TEXT("TownHall"),TEXT("Council"),{-31560,12800,0},550,1380,640}
 };
 
 struct FResident
 {
+    /** Name in the region's files. The first four are the neighbours who wait for parcels. */
+    const TCHAR* Key;
     const TCHAR* Name;
-    FVector Start;
-    float Facing;
-    int32 Appearance, Body, Coat, Cloak, Hood;
     const TCHAR* Lines[3];
-    FVector End = FVector::ZeroVector;
+    int32 Tool = INDEX_NONE;
+    /** Where they stroll to, measured from where they start. */
+    FVector Stroll = FVector::ZeroVector;
     float EndFacing = 0;
     FName Chores[2] = {};
+    float Scale = 1;
 };
 
 const FResident Residents[] = {
-    {TEXT("Tess"),{183,115,102},-137,3,1,0,Training::NoCape,Training::NoHead,
+    {TEXT("Fen"),TEXT("Fen the potter"),
+        {TEXT("Third batch this week. The brambles keep stealing the kindling. I mean it, they walk."),
+         TEXT("Good blue clay fires hard as bone. The seam breaks the surface right behind the kiln."),
+         TEXT("Follow the road past here and you'll reach the Swallow Pit. Take company.")},
+        INDEX_NONE,{300,60,0},0,{TEXT("Kneel"),TEXT("Harvest")}},
+    {TEXT("Hazel"),TEXT("Hazel"),
+        {TEXT("You climbed all this way? Sit. The kettle has opinions, but it will boil."),
+         TEXT("The potters stamped their furnaces. One bar, two bars, three. Light them in that order or run."),
+         TEXT("White Muzzle dens above the copse. Older than the trees, that one. Leave the pups be.")}},
+    {TEXT("Barnaby"),TEXT("Barnaby"),
+        {TEXT("Slow hands, friend. Bees read a hurry as an insult."),
+         TEXT("Take a comb when the hives are full. They'll have filled another before you're back."),
+         TEXT("There's a chapel up the hill. The candles burn all night, and nobody lights them.")},
+        INDEX_NONE,{-40,420,0},90,{TEXT("Harvest"),TEXT("Kneel")}},
+    {TEXT("Corporal"),TEXT("Corporal Dace"),
+        {TEXT("Road's open. Half the hill came down on it and it took us a year to dig through. Pipfold's half an hour east."),
+         TEXT("Twelve of us started digging. The coast road got the other eleven. I got the shovel, and the bar to lift."),
+         TEXT("Goblins hold the old toll camp north of here. They've got somebody in a cage.")}},
+    {TEXT("Tess"),TEXT("Tess"),
         {TEXT("Mind the handle. The rope slips when it gets wet."),
          TEXT("Mum needs six buckets for the garden. I take the long way back so I can check the road."),
          TEXT("My brother promised he'd write when he reached the coast. Still no post.")},
-        {744,186,102},95,{TEXT("Draw"),TEXT("Water")}},
-    {TEXT("Mira"),{-176,1480,102},90,4,1,1,Training::NoCape,Training::NoHead,
+        0,{-60,560,0},95,{TEXT("Draw"),TEXT("Water")},.76f},
+    {TEXT("Mira"),TEXT("Mira"),
         {TEXT("Those little green shoots? The last of my mother's beans."),
          TEXT("We ate the seed potatoes in winter. I kept the beans sewn into the hem of my coat."),
          TEXT("If they flower before the first frost, the three of us will eat well.")},
-        {193,1480,102},-90,{TEXT("Plant"),TEXT("Harvest")}},
-    {TEXT("Oren"),{-581,-2540,102},-48,3,0,2,Training::NoCape,Training::NoHead,
+        1,{369,0,0},-90,{TEXT("Plant"),TEXT("Harvest")}},
+    {TEXT("Oren"),TEXT("Oren"),
         {TEXT("I can mend a plough, but a cart wheel takes a wheelwright."),
          TEXT("My son was the last one here who knew how. He left to find work by the sea."),
          TEXT("Tess keeps asking when he'll be back. I keep that forge warm, just in case.")},
-        {-550,-2065,102},0,{TEXT("Hammer"),TEXT("Kneel")}},
-    {TEXT("Mayor Alden"),{-1990,-1870,133},155,3,0,13,2,17,
+        2,{-190,330,0},0,{TEXT("Hammer"),TEXT("Kneel")}},
+    {TEXT("Alden"),TEXT("Mayor Alden"),
         {TEXT("Town hall's open. Mind the last bench on the right. The roof got there first."),
-         TEXT("Mira Vale paid rent in beans. I marked her paid and slipped them back."),
-         TEXT("When that letter comes from the coast, I'll ring the bell for Tess.")}}
+         TEXT("Mend the west bridge first. Every road worth walking starts on the other side."),
+         TEXT("Folk pin what they need to the board in your hall. More folk, more paper.")},
+        3},
+    {TEXT("Marta"),TEXT("Marta"),
+        {TEXT("Finest market square in the vale! Well. Finest three crates and a blanket."),
+         TEXT("Put the stalls back up and I'll buy whatever you drag home. Shells, tusks, all of it."),
+         TEXT("Wax sells best. The living kind of candle is less popular.")}},
+    {TEXT("Pell"),TEXT("Pell"),
+        {TEXT("Boat's sound. It's the dock that's at the bottom of the river."),
+         TEXT("You can wade across at the fords, upstream and down. I'd still rather have a bridge."),
+         TEXT("Mirror Mere's full of trout, if you don't mind the woman who talks to it.")}},
+    {TEXT("Joss"),TEXT("Joss"),
+        {TEXT("Hear that? No. That's the trouble. A mill ought to groan."),
+         TEXT("Wheel's cracked, race is choked, and a family of ducks holds the upper floor."),
+         TEXT("Get her turning and there'll be flour enough for twice the village.")}},
+    {TEXT("Linnet"),TEXT("Linnet"),
+        {TEXT("I'm writing the song of the guild. So far it has one verse and a lot of humming."),
+         TEXT("There are eight good people scattered out there. Lend them a hand and they'll lend a sword."),
+         TEXT("Sing out if you do anything brave. Or anything that rhymes.")},
+        INDEX_NONE,{-60,340,0},180},
+    {TEXT("Bram"),TEXT("Bram"),
+        {TEXT("Watchtower, they call it. I've been watching it fall down for six years."),
+         TEXT("Give me a floor to stand on up there and I'll mark the big beasts on your map."),
+         TEXT("Wolves are north. Goblins are east, past the river. Everything else is hungry too.")}},
+    {TEXT("Dot"),TEXT("Dot"),
+        {TEXT("I'm not lost. I'm patrolling."),
+         TEXT("I saw a jug with legs once. Nobody believes me. It had a shiny handle!"),
+         TEXT("When I'm big I'm going to have a hammer.")},
+        INDEX_NONE,{260,520,0},40,{},.76f},
+    {TEXT("Wilf"),TEXT("Wilf"),
+        {TEXT("The shrine used to hum on a full moon. You could feel it in your teeth."),
+         TEXT("My knees say rain. My knees also said the hall would never open again."),
+         TEXT("Somebody's always going missing past the bridge. Bring them back if you find them, eh?")},
+        INDEX_NONE,{-280,-120,0},200}
 };
+static_assert(UE_ARRAY_COUNT(Residents)==15);
 }
 
 FVector ACyradilController::Front(int32 Id) const
 {
     if (Id<Briar::West) return Plots[Id].GetCenter()-FVector(330,0,0);
+    if (Id>=Briar::Works) return Landmarks[Id-Briar::Works];
     constexpr int Index[]={1,0,5,2,3,4};
-    return Doors[Index[Id-Briar::West]].Outside;
+    return Doorsteps[Index[Id-Briar::West]];
 }
 
-FVector ACyradilController::Inside(int32 Id)
+FVector ACyradilController::Inside(int32 Id) const
 {
-    if (Id>=6) return Square+FVector(-35000,0,0);
-    return Doors[Id].Inside+(Id == 0 ? FVector::ZeroVector : Square);
+    if (Id==OvenRoom) return OvenOrigin;
+    if (Id==WideRoom) return Wide->Exit();
+    if (Id>=6) return Rooms+FVector(-35000,0,0);
+    return Doors[Id].Inside+(Id == 0 ? FVector::ZeroVector : Rooms);
 }
 
 void ACyradilController::ReadSites()
@@ -104,33 +163,33 @@ void ACyradilController::BuildVillage()
     Settlement->SetRootComponent(Root);
     Root->RegisterComponent();
     Settlement->SetActorLocation(Square);
+    auto* Lodging = World->SpawnActor<AActor>();
+    RoomsRoot = NewObject<USceneComponent>(Lodging);
+    Lodging->SetRootComponent(RoomsRoot);
+    RoomsRoot->RegisterComponent();
+    Lodging->SetActorLocation(Rooms);
     auto Part = [Root](const FString& Name) { return Voxel::Add(Root,TEXT("Village/")+Name); };
-    for (const TCHAR* Name : {TEXT("Village/Hills"),TEXT("Village/Deck")})
-        Voxel::Add(Root,Name,FVector::ZeroVector,FColor::White,true);
+    BuildRegion(Settlement);
     Voxel::Groves(Root,Crowns);
-    for (const TCHAR* Name : {TEXT("Ground"),TEXT("Bridge"),TEXT("Banks"),TEXT("Survey"),TEXT("Lanes"),TEXT("Court"),TEXT("Square"),TEXT("Commons"),TEXT("Garden"),
-                              TEXT("Well"),TEXT("Shrubs"),TEXT("Stall"),TEXT("Market"),TEXT("Anvil"),TEXT("Overgrowth")})
-        Part(Name);
+    Felled.SetNum(Crowns.Num());
     BuildRiver(Root);
     for (const auto& Door : Doors)
     {
         Buildings.Add(Part(Door.Exterior));
         Part(FString(Door.Exterior)+TEXT("Base"));
-        if (Door.Interior) Part(Door.Interior);
+        if (Door.Interior) Voxel::Add(RoomsRoot,TEXT("Village/")+FString(Door.Interior));
     }
-    for (int32 I=0; I<17; ++I)
-        Canopies.Add(Part(TEXT("Canopy")+FString::FromInt(I)));
-    Voxel::Barriers(Root,TEXT("Village/collision.txt"));
+    Voxel::Barriers(Root,TEXT("Village/collision.txt"),[](const FVector& At) { return At.X>-30000; });
+    Voxel::Barriers(RoomsRoot,TEXT("Village/collision.txt"),[](const FVector& At) { return At.X<=-30000; });
     check(Plots.Num()==Briar::West);
     for (int I=0; I<Briar::Sites; ++I) UpdateSite(I);
-    BuildPack();
-    for (FVector Position : {FVector(-405,-2060,211),FVector(-31710,2693,129),FVector(-31725,5968,129),
-                             FVector(-31685,12317,129),FVector(-31883,13324,136),
-                             FVector(-103,-177,195),FVector(-103,177,195),FVector(-1228,-224,165),
-                             FVector(-2300,-2072,155),FVector(-2300,-1048,155)})
+    for (FVector Position : {Doorsteps[3]+FVector(-107,270,211),Doorsteps[5]+FVector(-430,-512,125),Doorsteps[5]+FVector(-430,512,125),
+                             FVector(-103,-177,195),FVector(-103,177,195)})
+        AddGlow(Root,Position,false,false);
+    for (FVector Position : {FVector(-31710,2693,129),FVector(-31725,5968,129),FVector(-31685,12317,129),FVector(-31883,13324,136)})
     {
-        auto* Light = NewObject<UPointLightComponent>(Settlement);
-        Light->SetupAttachment(Root);
+        auto* Light = NewObject<UPointLightComponent>(Lodging);
+        Light->SetupAttachment(RoomsRoot);
         Light->SetRelativeLocation(Position);
         Light->SetIntensity(2300);
         Light->SetLightColor(FLinearColor(1.f,.31f,.08f));
@@ -138,26 +197,30 @@ void ACyradilController::BuildVillage()
         Light->SetCastShadows(false);
         Light->RegisterComponent();
     }
-    for (int32 I=0; I<UE_ARRAY_COUNT(Residents); ++I)
+    for (const auto& Person : Residents)
     {
-        const auto& Person = Residents[I];
-        AHeir* Local = World->SpawnActor<AHeir>(Square+Person.Start,FRotator(0,Person.Facing,0));
+        const auto* Spot = FindSpot(TEXT("npc"),Person.Key);
+        checkf(Spot,TEXT("Nobody knows where %s lives"),Person.Key);
+        FVector Start = Square+Spot->At;
+        Ground(Start,150);
+        FActorSpawnParameters Params;
+        Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        AHeir* Local = World->SpawnActor<AHeir>(Start+FVector(0,0,102),FRotator(0,Spot->Yaw,0),Params);
         check(Local);
-        Local->Chore = I;
+        Local->Chore = Person.Tool;
+        Local->bTalksBack = true;
         Local->bCreating = false;
         UHeirSave* Clothes = NewObject<UHeirSave>(Local);
-        Clothes->Appearance = Person.Appearance;
-        Clothes->Body = Person.Body;
-        Clothes->Hood = Person.Hood;
-        Clothes->Cloak = Person.Cloak;
-        Clothes->Coat = Person.Coat;
+        Clothes->Folk = Person.Key;
+        Clothes->bUnarmed = true;
         Local->Dress(*Clothes);
+        Local->SetActorScale3D(FVector(Person.Scale));
         auto* Move = Local->GetCharacterMovement();
         Move->bRunPhysicsWithNoController = true;
         Move->SetMovementMode(MOVE_Walking);
         Move->MaxWalkSpeed = 145;
         Move->bOrientRotationToMovement = false;
-        Local->WorkTime = 2.f+I*1.1f;
+        Local->WorkTime = 2.f+Family.Num()*.7f;
         Family.Add(Local);
     }
 }
@@ -165,17 +228,25 @@ void ACyradilController::BuildVillage()
 int32 ACyradilController::NearbyDoor() const
 {
     if (Town) return TownDoor();
+    if (Wide && Wide->Abroad()) return INDEX_NONE;
     const auto Here = Hero->GetActorLocation();
+    if (InOven()) return FVector::Dist2D(Here,OvenOrigin) < 254 ? OvenRoom : INDEX_NONE;
     if (RoomIndex != INDEX_NONE)
         return FVector::Dist2D(Here,Inside(RoomIndex)) < 254 ? RoomIndex : INDEX_NONE;
+    int32 Best = INDEX_NONE;
+    double Closest = 225;
+    auto Try=[&](int32 Id, FVector At, double Bonus = 0) {
+        const double Gap = FVector::Dist2D(Here,Square+At)-Bonus;
+        if (Gap<Closest) { Closest = Gap; Best = Id; }
+    };
     for (int I=0; I<Plots.Num(); ++I)
-    {
-        const auto& S=Look->Village.State.Site[I];
-        if ((S.Level || I>=Briar::Parcels) && FVector::Dist2D(Here,Square+Front(I))<225) return 6+I;
-    }
-    for (int32 I=0; I<UE_ARRAY_COUNT(Doors); ++I)
-        if (FVector::Dist2D(Here,Square+Doors[I].Outside) < 225) return I;
-    return INDEX_NONE;
+        if (Look->Village.State.Site[I].Level || I>=Briar::Parcels) Try(6+I,Front(I));
+    for (int32 I=0; I<UE_ARRAY_COUNT(Doors); ++I) Try(I,Doorsteps[I]);
+    Try(OvenRoom,OvenDoor,15);
+    // Somebody standing nearer than the door gets a word first.
+    for (const auto& Person : Family)
+        if (FVector::Dist2D(Here,Person->GetActorLocation())<FMath::Min(Closest,180.)) return INDEX_NONE;
+    return Best;
 }
 
 bool ACyradilController::NearMissionBoard() const
@@ -210,14 +281,16 @@ void ACyradilController::Travel(int32 Destination)
         VisitAnnex(-1);
         return;
     }
-    if (Destination>=FirstFloor) FurnishFloor(Destination-FirstFloor+1);
+    if (Destination==OvenRoom) ResetOven();
+    else if (Destination>=FirstFloor) FurnishFloor(Destination-FirstFloor+1);
     else if (!Outside && Destination>=6) Furnish(Destination-6);
-    const FVector Door = Outside ? Square+(RoomIndex>=6 ? Front(RoomIndex-6) : Doors[RoomIndex].Outside) : Inside(Destination);
-    const float Step = Outside ? (RoomIndex == 0 ? 205 : 155) : 235;
+    const FVector Door = Outside ? Square+(InOven() ? OvenDoor : RoomIndex>=6 ? Front(RoomIndex-6) : Doorsteps[RoomIndex]) : Inside(Destination);
+    const bool Delving = Destination == OvenRoom;
+    const float Step = Outside ? (RoomIndex == 0 ? 205 : 155) : Delving ? -235 : 235;
     auto* Move = Hero->GetCharacterMovement();
     Move->StopMovementImmediately();
     Hero->ConsumeMovementInputVector();
-    Hero->SetActorLocationAndRotation(Door+FVector(-Step,0,103),FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
+    Hero->SetActorLocationAndRotation(Door+FVector(-Step,0,103),FRotator(0,Delving ? 0 : 180,0),false,nullptr,ETeleportType::TeleportPhysics);
     Hero->bOutside = Outside;
     RoomIndex = Destination;
     Trail.Reset();
@@ -229,15 +302,38 @@ void ACyradilController::Travel(int32 Destination)
 
 void ACyradilController::Use()
 {
-    if (!Hero || Hero->bCreating || Dying > 0) return;
+    if (!Hero || Hero->bCreating || Dying > 0 || bAway) return;
+    if (Hero->IsRiding() && !Prompt().IsEmpty()) Hero->Mount({});
+    if (Wide && Wide->Talking())
+    {
+        Wide->Use();
+        return;
+    }
     if (Speaker != INDEX_NONE)
     {
         if (RecruitSpeaker!=INDEX_NONE)
         {
-            const int Id=RecruitSpeaker;
+            const int Id=RecruitSpeaker, Who=Id-Recruit::First;
+            if (Who>=0 && !Look->Village.Band.Joined[Who])
+            {
+                if (CanJoin(Who))
+                {
+                    LeaveConversation();
+                    Enlist(Who);
+                }
+                else if (Line++) LeaveConversation();
+                else
+                {
+                    Look->Village.Band.Met[Who]=true;
+                    Save();
+                    Hero->Nod();
+                    SetOverlay(Hud());
+                }
+                return;
+            }
             LeaveConversation();
             if (Look->Party.Remove(Id)) Notice=WorkerName(Id)+TEXT(" returned to patrol");
-            else if (Look->Party.Num()<3)
+            else if (Look->Party.Num()<Recruit::Party)
             {
                 Look->Party.Add(Id);
                 Notice=WorkerName(Id)+TEXT(" joined your party");
@@ -256,7 +352,7 @@ void ACyradilController::Use()
         }
         return;
     }
-    if (bBoard || bPlanning || bInventory || bSpellbook || bWorldMap) return;
+    if (StrikeWork() || bBoard || bPlanning || bInventory || bSpellbook || bWorldMap || bTrades || bCourt || bGuild || Station != INDEX_NONE) return;
     if (OpenBag != INDEX_NONE)
     {
         TakeLoot(INDEX_NONE);
@@ -273,6 +369,10 @@ void ACyradilController::Use()
         if (!Busy()) UseVellmoor();
         return;
     }
+    if (Wide && Wide->Abroad() && Wide->Use()) return;
+    if (UseRealms()) return;
+    if (InTheWild() && UseReach()) return;
+    if (Wide && Wide->Abroad()) return;
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
     {
@@ -298,10 +398,21 @@ void ACyradilController::Use()
     }
     if (AtTable()) return OpenLedger();
     if (AnnexSite()>=0) return VisitAnnex(AnnexSite());
+    if (InOven()) return;
     if (RoomIndex>=6) return UseService();
+    if (const int32 Bench=RoomBench(); Bench!=INDEX_NONE) return OpenBench(Bench,true);
     Speaker = NearbyVillager();
     AHeir* Person=nullptr;
-    if (Speaker!=INDEX_NONE) Person=Family[Speaker];
+    if (Speaker!=INDEX_NONE)
+    {
+        Person=Family[Speaker];
+        if (Speaker<Quest::NeighbourCount && Look->Village.Board.Reach(Quest::Deliver,Speaker))
+        {
+            Notice=TEXT("Parcel delivered    ·    Return to the mission board");
+            NoticeTime=4;
+            Save();
+        }
+    }
     else
     {
         const int Index=NearbyRecruit();
@@ -320,6 +431,7 @@ void ACyradilController::Use()
 void ACyradilController::LeaveConversation()
 {
     if (Speaker == INDEX_NONE) return;
+    if (Wide) Wide->Leave(false);
     Speaker = RecruitSpeaker = INDEX_NONE;
     Hero->bTalking = false;
     SetOverlay(Hud());
@@ -328,9 +440,12 @@ void ACyradilController::LeaveConversation()
 FString ACyradilController::PlaceName() const
 {
     if (Town) return TEXT("Vellmoor");
+    if (Wide && Wide->Abroad()) return Wide->PlaceName();
     if (Upstairs()) return FloorName(Upstairs());
+    if (InOven()) return TEXT("The Buried Oven");
     if (RoomIndex>=6) return SiteName(RoomIndex-6);
-    return RoomIndex == INDEX_NONE ? TEXT("Briarwell") : Doors[RoomIndex].Name;
+    if (RoomIndex == INDEX_NONE && LastPlace != INDEX_NONE) return Places[LastPlace].Name;
+    return RoomIndex == INDEX_NONE ? TEXT("The Vale") : Doors[RoomIndex].Name;
 }
 
 FString ACyradilController::ResidentName(int32 Id) const
@@ -340,18 +455,25 @@ FString ACyradilController::ResidentName(int32 Id) const
 
 FString ACyradilController::SpeakerName() const
 {
+    if (Wide && Wide->Talking()) return Wide->SpeakerName();
     if (RecruitSpeaker>=0) return WorkerName(RecruitSpeaker);
     return Town ? TownName(Speaker) : Residents[Speaker].Name;
 }
 
 FString ACyradilController::Dialogue() const
 {
+    if (Wide && Wide->Talking()) return Wide->Dialogue();
     if (RecruitSpeaker>=0)
     {
+        const int Who=RecruitSpeaker-Recruit::First;
+        if (Who>=0 && !Look->Village.Band.Joined[Who])
+        {
+            const auto& A=Recruit::Band[Who];
+            return UTF8_TO_TCHAR(CanJoin(Who) ? A.Joining : Line || Look->Village.Band.Met[Who] ? A.Asking : A.Greeting);
+        }
         if (Look->Party.Contains(RecruitSpeaker)) return TEXT("I’ve got your back. Want me to return to patrol?");
-        if (Look->Party.Num()>=3) return TEXT("You’ve got three with you already. Send someone back and I’ll join you.");
-        return Look->Village.State.Kills>=0 ? TEXT("I know where the pack hunts. Want another blade?") :
-            TEXT("My sword’s sharp and my pack’s ready. Shall I come with you?");
+        if (Look->Party.Num()>=Recruit::Party) return TEXT("You’ve got four with you already. Send someone back and I’ll join you.");
+        return TEXT("My blade’s sharp and my pack’s ready. Shall I come with you?");
     }
     return Town ? TownLine() : Residents[Speaker].Lines[Line];
 }
@@ -368,10 +490,17 @@ FString ACyradilController::Prompt() const
 {
     if (NearbyBag() != INDEX_NONE) return TEXT("E   Open loot bag");
     if (Town) return TownPrompt();
+    if (Wide && Wide->Abroad())
+        if (const auto Text = Wide->Prompt(); !Text.IsEmpty()) return Text;
+    if (const FString Word = RealmsPrompt(); !Word.IsEmpty()) return Word;
+    if (const auto Reach = Within(); Reach.Kind!=FReach::None) return ReachPrompt(Reach);
+    if (Wide && Wide->Abroad()) return {};
     const int32 Door = NearbyDoor();
     if (Door != INDEX_NONE)
     {
         if (Upstairs()) return TEXT("E   Downstairs to ")+FloorName(Upstairs()-1);
+        if (InOven()) return TEXT("E   Climb back out");
+        if (RoomIndex==INDEX_NONE && Door==OvenRoom) return TEXT("E   Enter The Buried Oven    ·    Level 5-9");
         if (InAnnex()) return TEXT("E   Return to main room");
         if (RoomIndex!=INDEX_NONE) return TEXT("E   Go outside to Briarwell");
         return FString(TEXT("E   Enter "))+(Door>=6 ? SiteName(Door-6) : FString(Doors[Door].Name));
@@ -381,26 +510,27 @@ FString ACyradilController::Prompt() const
     if (NearMissionBoard()) return TEXT("E   Inspect mission board");
     if (AtTable()) return TEXT("E   Planning table");
     if (AnnexSite()>=0) return TEXT("E   Enter new wing");
+    if (InOven()) return {};
     if (RoomIndex>=6)
     {
         const auto& Site=Look->Village.State.Site[RoomIndex-6];
         if (!Site.Level) return TEXT("E   Inspect ruins");
         if (Site.Kind==Briar::House) return TEXT("E   Rest");
-        if (Site.Kind==Briar::Apothecary) return TEXT("E   Bottle a potion");
-        if (Site.Kind==Briar::Tavern || Site.Kind==Briar::Bakery) return TEXT("E   Share a meal");
+        if (const int32 Bench=RoomBench(); Bench!=INDEX_NONE)
+            return FString(TEXT("E   Work at the "))+FString(UTF8_TO_TCHAR(Trades::Stations[Bench])).ToLower();
         return TEXT("E   Visit workstation");
     }
+    if (const int32 Bench=RoomBench(); Bench!=INDEX_NONE)
+        return FString(TEXT("E   Work at the "))+FString(UTF8_TO_TCHAR(Trades::Stations[Bench])).ToLower();
     const int32 Person = NearbyVillager();
     if (Person != INDEX_NONE) return FString(TEXT("E   Talk to "))+Residents[Person].Name;
     const int Recruit=NearbyRecruit();
     if (Recruit>=0) return TEXT("E   Talk to ")+WorkerName(WalkerIds[Recruit]);
     if (RoomIndex == INDEX_NONE)
     {
-        if (WolfTarget) return {};
+        if (Foe) return {};
         const int32 Id = CurrentPlot();
-        if (Id == INDEX_NONE)
-            return FVector::Dist2D(Hero->GetActorLocation(),Square+Doors[0].Outside)<2200 ?
-                TEXT("Wolf pack   ·   Behind the guild hall to the north") : TEXT("E   Talk or enter a building nearby");
+        if (Id == INDEX_NONE) return {};
         if (Look->Village.State.Site[Id].Kind) return TEXT("Building plot   ·   ")+SiteName(Id);
         const auto Size = Plots[Id].GetSize();
         return FString::Printf(TEXT("Building plot %03d    ·    %.0f × %.0f m"),Id+1,Size.Y/100,Size.X/100);
@@ -416,13 +546,25 @@ void ACyradilController::TickVillage(float Delta)
     for (int32 I=0; I<Buildings.Num(); ++I)
     {
         const auto& Door = Doors[I];
-        const auto Offset = Here-Door.Outside;
+        const auto Offset = Here-Doorsteps[I];
         const bool Behind = Offset.X > Door.HideStart && Offset.X < Door.HideEnd && FMath::Abs(Offset.Y)<Door.HideWidth;
         const bool Replaced=(I==1 && Look->Village.State.Site[Briar::West].Level) || (I==0 && Look->Village.State.Rank());
         Buildings[I]->SetVisibility(!Behind && !Replaced);
     }
+    auto Blocks = [Player=Hero->GetActorLocation()](const FBox& Box) {
+        return Player.X >= Box.Min.X && Player.X < Box.Max.X+(Box.Max.Z-Player.Z)*.86 &&
+            Player.Y >= Box.Min.Y-30 && Player.Y < Box.Max.Y+30;
+    };
     for (const auto& Entry : Facades)
     {
+        if (Entry.Key>=Briar::Works)
+        {
+            const int Kind=Briar::WestBridge+Entry.Key-Briar::Works;
+            if (Kind!=Briar::Mill && Kind!=Briar::Watchtower && Kind!=Briar::Docks) continue;
+            const bool Hide=Blocks(Entry.Value->GetChildComponent(0)->Bounds.GetBox());
+            if (Entry.Value->IsVisible()==Hide) Entry.Value->SetVisibility(!Hide,true);
+            continue;
+        }
         const auto Offset=Here-Front(Entry.Key);
         const int Rank=Look->Village.State.Rank();
         const double Width=FMath::Abs(Offset.Y);
@@ -432,39 +574,51 @@ void ACyradilController::TickVillage(float Delta)
             Offset.X>590 && Offset.X<1430 && Width<530;
         if (Entry.Value->IsVisible()==Hide) Entry.Value->SetVisibility(!Hide,true);
     }
-    for (auto& Batch : Crowns)
+    auto Shades = [Here](const FTransform& Pose) {
+        const auto Gap = Here-Pose.GetLocation();
+        const double Size = Pose.GetScale3D().Z;
+        return FMath::Abs(Gap.Y)<205*Size && Gap.X>-155*Size && Gap.X<735*Size-Gap.Z*.8;
+    };
+    for (int32 I=0; I<Crowns.Num(); ++I)
     {
-        const FBox Search(Here-FVector(1160,280,1300),Here+FVector(250,280,1300));
+        auto* Batch = Crowns[I].Get();
+        for (auto It = Felled[I].CreateIterator(); It; ++It)
+        {
+            if (Shades(It.Value())) continue;
+            Batch->UpdateInstanceTransform(It.Key(),It.Value(),false,true,true);
+            It.RemoveCurrent();
+        }
+        const FBox Search(Here-FVector(1460,380,1600),Here+FVector(320,380,1500));
         for (int32 Id : Batch->GetInstancesOverlappingBox(Search,false))
         {
             FTransform Pose;
-            Batch->GetInstanceTransform(Id,Pose);
-            const auto Gap = Here-Pose.GetLocation();
-            const bool Hide = FMath::Abs(Gap.Y)<205 && Gap.X>-155 && Gap.X<735-Gap.Z*.8;
-            if (Hide == (Pose.GetScale3D().Z<1)) continue;
-            Pose.SetScale3D(Hide ? FVector(.001) : FVector::OneVector);
+            if (Felled[I].Contains(Id) || !Batch->GetInstanceTransform(Id,Pose) || !Shades(Pose)) continue;
+            Felled[I].Add(Id,Pose);
+            Pose.SetScale3D(FVector(.001));
             Batch->UpdateInstanceTransform(Id,Pose,false,true,true);
         }
     }
     for (const auto& Part : Canopies)
     {
-        const auto Box = Part->Bounds.GetBox();
-        const auto Player = Hero->GetActorLocation();
-        const bool Between = Player.X >= Box.Min.X && Player.X < Box.Max.X+(Box.Max.Z-60)*.86 &&
-                             Player.Y >= Box.Min.Y-30 && Player.Y < Box.Max.Y+30;
-        Part->SetVisibility(!Between);
+        const bool Hide = Blocks(Part->Bounds.GetBox());
+        if (Part->IsVisible()==Hide) Part->SetVisibility(!Hide);
     }
     for (int32 I=0; I<Family.Num(); ++I)
     {
         auto* Local = Family[I].Get();
         const auto& Person = Residents[I];
         const FVector Position = Local->GetActorLocation()-Square;
-        const FVector Goal = Local->bReturning ? Person.Start : Person.End;
+        const bool Far = FVector::Dist2D(Here,Position)>5500;
+        Local->SetActorTickEnabled(!Far);
+        Local->GetCharacterMovement()->SetComponentTickEnabled(!Far);
+        if (Far) continue;
+        const auto& Spot = *FindSpot(TEXT("npc"),Person.Key);
+        const FVector Goal = Spot.At+(Local->bReturning ? FVector::ZeroVector : Person.Stroll);
         const bool Nearby = FVector::Dist2D(Here,Position)<226;
-        FRotator Facing(0,Local->bReturning ? Person.EndFacing : Person.Facing,0);
+        FRotator Facing(0,Local->bReturning ? Person.EndFacing : Spot.Yaw,0);
         Local->Work = NAME_None;
         Local->bTalking = Speaker == I;
-        if (Nearby || Person.Chores[0].IsNone())
+        if (Nearby || Person.Stroll.IsZero())
         {
             Local->GetCharacterMovement()->StopMovementImmediately();
             if (Nearby) Facing = (Here-Position).GetSafeNormal2D().Rotation();
@@ -478,7 +632,7 @@ void ACyradilController::TickVillage(float Delta)
         {
             Local->GetCharacterMovement()->StopMovementImmediately();
             Local->bReturning = !Local->bReturning;
-            Local->WorkTime = 5.f+I;
+            Local->WorkTime = 5.f+I%5;
         }
         else
         {

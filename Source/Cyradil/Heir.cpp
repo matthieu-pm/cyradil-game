@@ -1,6 +1,8 @@
 #include "Cyradil.h"
 #include "Voxel.h"
+#include "SharedVoxel.h"
 #include "HeirMotion.h"
+#include "VoxelMotion.h"
 #include "SpellMotion.h"
 #include "CombatPose.h"
 #include "Camera/CameraTypes.h"
@@ -79,6 +81,7 @@ void UHeirSave::Validate()
         Item.Bonus.SetNumZeroed(Training::StatCount);
     }
     Items.RemoveAll([](const FHeirItem& Item) { return !Item.Rule().Valid(); });
+    Craft.State.Fit();
     Refit();
     Level = FMath::Clamp(Level,1,Training::MaxLevel);
     Xp = FMath::Clamp(Xp,0,FMath::Max(0,Training::XpToNext(Level)-1));
@@ -157,17 +160,23 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
     Torso = Joint(Hips,FVector(0,0,-Pelvis));
     Head = Joint(Torso,FVector(0,0,Neck));
 
-    check(Look.HasOutfit());
-    const FString ModelName = Look.OutfitModel();
-    const FString PathName = FString::Printf(TEXT("/Game/Art/%s/SK_%s.SK_%s"),*Look.AppearanceName(),*ModelName,*ModelName);
-    auto* Skin = LoadObject<USkeletalMesh>(nullptr,*PathName);
-    checkf(Skin,TEXT("Missing character mesh %s"),*PathName);
-    OutfitMesh = NewObject<UPoseableMeshComponent>(this);
-    OutfitMesh->SetupAttachment(Model);
-    OutfitMesh->SetSkinnedAssetAndUpdate(Skin);
-    OutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    OutfitMesh->RegisterComponent();
-    if (bCreating) OutfitMesh->PrestreamTextures(5.f,true);
+    OutfitMesh = nullptr;
+    const bool Skinned = Look.Folk.IsEmpty() || FPackageName::DoesPackageExist(TEXT("/Game/Art/Recruits/SK_")+Look.Folk);
+    if (Skinned)
+    {
+        check(Look.HasOutfit() || !Look.Folk.IsEmpty());
+        const FString ModelName = Look.Folk.IsEmpty() ? Look.OutfitModel() : Look.Folk;
+        const FString Folder = Look.Folk.IsEmpty() ? Look.AppearanceName() : FString(TEXT("Recruits"));
+        const FString PathName = FString::Printf(TEXT("/Game/Art/%s/SK_%s.SK_%s"),*Folder,*ModelName,*ModelName);
+        auto* Skin = LoadObject<USkeletalMesh>(nullptr,*PathName);
+        checkf(Skin,TEXT("Missing character mesh %s"),*PathName);
+        OutfitMesh = NewObject<UPoseableMeshComponent>(this);
+        OutfitMesh->SetupAttachment(Model);
+        OutfitMesh->SetSkinnedAssetAndUpdate(Skin);
+        OutfitMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        OutfitMesh->RegisterComponent();
+        if (bCreating) OutfitMesh->PrestreamTextures(5.f,true);
+    }
     CapeTrain = Joint(Torso,FVector(14,0,113));
 
     for (int32 S : {-1,1})
@@ -181,6 +190,29 @@ void AHeir::Dress(const UHeirSave& Look, const FString& ToolMesh)
         if (S < 0) Arm->SetRelativeScale3D(FVector(1,-1,1));
         Arms.Add(Arm);
         Forearms.Add(Joint(Arm,FVector(-2,5,-29)));
+    }
+    if (!Skinned)
+    {
+        const auto Piece = [&Look](USceneComponent* Bone, const TCHAR* Name, FVector At = FVector::ZeroVector) {
+            Voxel::AddShared(Bone,TEXT("Folk/")+Look.Folk+TEXT(".")+Name,At);
+        };
+        Piece(Hips,TEXT("Hips"));
+        Piece(Torso,TEXT("Torso"),FVector(0,0,Pelvis));
+        Piece(Head,TEXT("Head"));
+        for (int32 I = 0; I < 2; ++I)
+        {
+            Piece(Arms[I],TEXT("Arm"));
+            Piece(Forearms[I],TEXT("Forearm"));
+            Piece(Legs[I],TEXT("Thigh"));
+            Piece(Shins[I],TEXT("Shin"));
+            Piece(Feet[I],TEXT("Foot"));
+        }
+    }
+    if (Look.bUnarmed && Chore == INDEX_NONE)
+    {
+        Weapon = nullptr;
+        Animate(0,2);
+        return;
     }
     if (Chore != INDEX_NONE || !ToolMesh.IsEmpty())
     {
@@ -263,6 +295,19 @@ void AHeir::InitAttackEffects(USceneComponent* Root)
     Effect->SetCastShadows(false);
     Effect->SetVisibility(false);
     Effect->RegisterComponent();
+}
+
+void AHeir::Hold(const FString& Mesh, bool bCast)
+{
+    if (Tool) Tool->DestroyComponent();
+    Tool = nullptr;
+    if (Mesh.IsEmpty() || Forearms.IsEmpty()) return;
+    bKeepDrawn = false;
+    DrawRemaining = 0;
+    Tool = Voxel::Add(Forearms.Last(),Mesh,Palm);
+    // The trade tools are drawn blade to the side for their icons.
+    ToolTurn = Mesh.StartsWith(TEXT("Props/")) ? FRotator(0,90,0).Quaternion() : FQuat::Identity;
+    bCastRod = bCast;
 }
 
 void AHeir::ToggleWeapon()
@@ -529,6 +574,8 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
     }
     Pose.Blend(Moving,FMath::SmoothStep(0.f,1.f,Motion));
 
+    if (Steed) PoseSteed(Delta,Pose);
+
     const auto* Move = SpellIndex==INDEX_NONE ? nullptr : &SpellMotion::Moves[SpellIndex/Spells::Count][SpellIndex%Spells::Count];
     const bool DrawingString = !Move || SpellMotion::DrawsBow(*Move);
     Combat::FPose BowPose{};
@@ -610,7 +657,9 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
         const float Lift = Motion*(6+Sprint*18+3*FMath::Sin(4*PI*Stride));
         CapeTrain->SetRelativeRotation(FRotator(Lift,0,-Beat*3));
     }
-    if (Tool) Tool->SetRelativeRotation(R(EHeirPart::Hand1));
+    if (Tool && bCastRod)
+        Tool->SetWorldRotation(FRotationMatrix::MakeFromZY(GetActorForwardVector()*.8f+FVector::UpVector*.6f,FVector::DownVector).ToQuat());
+    else if (Tool) Tool->SetRelativeRotation(R(EHeirPart::Hand1)*ToolTurn);
     if (Weapon)
     {
         if (Bow)
@@ -644,6 +693,90 @@ void AHeir::Animate(float Delta, float AttackPhase, int32 SpellIndex)
     const float Yaw = bCreating ? PreviewYaw : 180;
     Model->SetRelativeRotation(FRotator(0,Yaw,0));
     Model->SetRelativeLocation(FVector(0,0,-100));
+    if (Steed) Model->SetRelativeTransform(FTransform(FVector(0,0,-Pelvis))*SteedParts[Saddle]->GetRelativeTransform()*Steed->GetRelativeTransform());
+}
+
+void AHeir::Mount(const FString& Coat)
+{
+    auto* Move = GetCharacterMovement();
+    if (Steed)
+    {
+        for (const auto& Part : SteedParts) Part->DestroyComponent();
+        SteedParts.Reset();
+        Steed->DestroyComponent();
+        Steed = nullptr;
+        const auto* Usual = GetDefault<AHeir>()->GetCharacterMovement();
+        Move->RotationRate = Usual->RotationRate;
+        Move->BrakingDecelerationWalking = Usual->BrakingDecelerationWalking;
+        Move->MaxAcceleration = Usual->MaxAcceleration;
+        Move->MaxStepHeight = Usual->MaxStepHeight;
+    }
+    if (Coat.IsEmpty() || !FHeirMotion::Riding()) return;
+    static TMap<FString,TSharedPtr<const FVoxelMotion>> Stable;
+    auto& Known = Stable.FindOrAdd(Coat);
+    if (!Known)
+    {
+        auto Fresh = MakeShared<FVoxelMotion>();
+        if (!Fresh->Load(TEXT("Horse")/Coat,4)) return;
+        Known = Fresh;
+    }
+    SteedMotion = Known;
+    Saddle = SteedMotion->Names.IndexOfByKey(Coat+TEXT(".saddle"));
+    if (Saddle==INDEX_NONE) return;
+    Steed = NewObject<USceneComponent>(this);
+    Steed->SetupAttachment(GetRootComponent());
+    Steed->SetRelativeLocationAndRotation(FVector(0,0,-100),FRotator(0,180,0));
+    Steed->RegisterComponent();
+    for (const auto& Name : SteedMotion->Names) SteedParts.Add(Voxel::Add(Steed,TEXT("Horse")/Name));
+    bKeepDrawn = false;
+    DrawRemaining = Canter = Hoof = 0;
+    Move->RotationRate = FRotator(0,330,0);
+    Move->BrakingDecelerationWalking = 1700;
+    Move->MaxAcceleration = 1500;
+    Move->MaxStepHeight = 32;
+}
+
+/** Runs the horse's gaits and the rider's with one stride, so the seat follows the back beneath it. */
+void AHeir::PoseSteed(float Delta, FHeirPose& Pose)
+{
+    enum { Stand, Walk, Gallop };
+    constexpr float Ground[] = {0,180,500};
+    const auto* Library = FHeirMotion::Riding();
+    const float Speed = GetVelocity().Size2D();
+    // Standing, walking and galloping are 0, 1 and 2, with anything between a mix of its neighbours.
+    const float Goal = Speed<20 ? 0 : Speed<260 ? FMath::GetRangePct(20.f,160.f,Speed) : 1+FMath::GetRangePct(260.f,640.f,Speed);
+    Canter = FMath::FInterpTo(Canter,FMath::Clamp(Goal,0.f,2.f),Delta,5);
+    const int32 Low = FMath::Min(int32(Canter),1);
+    const float Mix = Canter-Low, Length = Low==Stand ? Ground[Walk] : FMath::Lerp(Ground[Walk],Ground[Gallop],Mix);
+    Hoof = FMath::Fmod(Hoof+Delta*FMath::Min(Speed/Length,2.5f),1.f);
+    HoofIdle += Delta;
+    auto Beat=[&](int32 Clip) {
+        const float End = SteedMotion->Frames[Clip]-1;
+        return Clip==Stand ? FMath::Fmod(HoofIdle*SteedMotion->Fps,End) : Hoof*End;
+    };
+    const int32 Count = SteedParts.Num();
+    auto At=[&](int32 Clip, float Sample, int32 Part) {
+        const int32 First = FMath::Min(FMath::FloorToInt(Sample),SteedMotion->Frames[Clip]-2), Offset = (SteedMotion->Start[Clip]+First)*Count+Part;
+        FTransform Mixed;
+        Mixed.Blend(SteedMotion->Poses[Offset],SteedMotion->Poses[Offset+Count],Sample-First);
+        return Mixed;
+    };
+    const float A = Beat(Low), B = Beat(Low+1);
+    for (int32 I=0; I<Count; ++I)
+    {
+        FTransform Mixed;
+        Mixed.Blend(At(Low,A,I),At(Low+1,B,I),Mix);
+        SteedParts[I]->SetRelativeTransform(Mixed);
+    }
+    const TCHAR* const Names[] = {TEXT("Ride"),TEXT("RideWalk"),TEXT("RideGallop")};
+    FHeirPose Layer;
+    auto Seat=[&](int32 Clip, FHeirPose& Out) {
+        const int32 Id = Library->Find(Names[Clip]);
+        Library->Sample(Id,Clip==Stand ? HoofIdle : Hoof*Library->Duration(Id),Out);
+    };
+    Seat(Low,Pose);
+    Seat(Low+1,Layer);
+    Pose.Blend(Layer,Mix);
 }
 
 
@@ -664,4 +797,5 @@ void AHeir::CalcCamera(float DeltaTime, FMinimalViewInfo& View)
     const float Close = 1.f-FMath::SmoothStep(230.f,500.f,CurrentDistance);
     const FVector Offset = bCreating ? FVector(0,-90,0) : FVector(0,0,-12+56*Close);
     View.Location = GetActorLocation()+Offset-View.Rotation.Vector()*(bCreating ? 645 : CurrentDistance);
+    Voxel::FitSun(bCreating ? 645 : CurrentDistance);
 }

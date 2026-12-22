@@ -1,0 +1,16 @@
+30 61 25 37 11 46
+AntlerBeetle.body
+AntlerBeetle.head
+AntlerBeetle.legL0
+AntlerBeetle.legL1
+AntlerBeetle.legL2
+AntlerBeetle.legR0
+AntlerBeetle.legR1
+AntlerBeetle.legR2
+AntlerBeetle.shell
+AntlerBeetle.shinL0
+AntlerBeetle.shinL1
+AntlerBeetle.shinL2
+AntlerBeetle.shinR0
+AntlerBeetle.shinR1
+AntlerBeetle.shinR2

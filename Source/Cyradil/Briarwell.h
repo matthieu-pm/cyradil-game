@@ -7,12 +7,14 @@ namespace Briar
 {
 enum EKind {
     Empty, House, Farm, Bakery, Apothecary, Mine, Smithy, Lumber, Builder, Jeweler,
-    Tailor, Tavern, Hunter, Fishery, Enchanter, Market, Library, Hall, Council, Vale, Forge, Pantry, Count
+    Tailor, Tavern, Hunter, Fishery, Enchanter, Market, Library, Hall, Council, Vale, Forge, Pantry,
+    WestBridge, EastBridge, Mill, Docks, Stalls, Shrine, Lamps, Watchtower, Count
 };
 inline constexpr const char* Names[] = {
     "Empty land","Guild house","Farm","Bakery","Apothecary","Ore yard","Smithy","Lumberyard",
     "Builder's shop","Jeweler","Tailor","Tavern","Hunting lodge","Fishery","Enchanter","Market",
-    "Library","Guild hall","Town hall","Vale cottage","Oren's forge","Seed pantry"
+    "Library","Guild hall","Town hall","Vale cottage","Oren's forge","Seed pantry",
+    "West bridge","East bridge","Water mill","River docks","Market square","Moon shrine","Street lamps","Watchtower"
 };
 inline constexpr const char* Roles[] = {
     "Adventurer","","Farmer","Baker","Alchemist","Miner","Smith","Lumberjack","Builder",
@@ -40,23 +42,43 @@ constexpr int Ingredient(int Kind)
         default: return Empty;
     }
 }
-constexpr int Parcels=23, West=34, Guild=35, TownHall=36, Vales=37, OldForge=38, Seeds=39, Sites=40;
+constexpr int Parcels=23, West=34, Guild=35, TownHall=36, Vales=37, OldForge=38, Seeds=39, Works=40, Sites=48;
 constexpr int Members=48, Day=120;
+/** Job of a place in the guild whose holder died or left. The next recruit takes it over. */
+constexpr int Gone=-1;
 struct FSite
 {
     bool operator==(const FSite&) const = default;
     int Kind=Empty, Level=0, Style=0, Work=0;
     int Beds() const { return Kind==House ? Level*2 : 0; }
-    int Limit() const { return Kind==Hall ? 10 : 3; }
+    int Limit() const { return Kind==Hall ? 10 : Kind>=WestBridge ? 1 : 3; }
 };
 struct FMember
 {
-    bool operator==(const FMember&) const = default;
     int Home=-1, Job=Empty;
+    /** Wounded or out on a mission, so their work waits. Worked out again after loading. */
+    bool Away=false;
+    bool operator==(const FMember& M) const { return Home==M.Home && Job==M.Job; }
 };
 struct FCost
 {
     int Coins, Wood, Ore, Seconds, Fame;
+};
+/** The landmarks the village lost, cheapest first where it matters: the west bridge opens the wild country. */
+struct FWork
+{
+    FCost Cost;
+    const char* Benefit;
+};
+inline constexpr FWork Restorations[Sites-Works] = {
+    {{10,4,0,6,0},"Opens the road to the west and the wild country"},
+    {{25,8,2,12,0},"Opens the east bank   /   2 more gold per cycle"},
+    {{45,12,6,20,15},"2 more grain per cycle, and farmers bring in double"},
+    {{40,14,4,20,15},"Pell’s boats land 2 fish per cycle"},
+    {{60,12,6,24,30},"Every sale pays 2 more gold   /   Marta buys your finds"},
+    {{35,4,10,18,20},"Pray there for health and a day’s blessing"},
+    {{50,6,14,20,40},"Every adventurer on patrol brings in 1 more gold"},
+    {{70,16,12,28,60},"Bram marks elite beasts on your map"}
 };
 
 struct FState
@@ -65,36 +87,30 @@ struct FState
     FSite Site[Sites];
     FMember People[Members];
     int Stock[Count]{};
-    int Size=0, Reputation=0, Time=0, Kills=-1, Orders=0, Supplies=-1;
+    int Size=0, Reputation=0, Time=0;
     bool Funded=false;
-    int Reward() const { return 32+Rank()*3; }
-    int Progress(bool Hunt) const { return Hunt ? Kills : std::min(Supplies,Stock[Order()]); }
-    bool Accept(bool Hunt)
+    /** Extra gold the hall's standing adds to every mission. */
+    int Bonus() const { return Rank()*3; }
+    void Gather(int Kind,int N) { Stock[Kind]+=N; }
+    bool Restored(int Kind) const { return Site[Works+Kind-WestBridge].Level>0; }
+    /** Families in the cottages and members of the guild. */
+    int Villagers() const
     {
-        int& Count=Hunt ? Kills : Supplies;
-        if (Count>=0) return false;
-        Count=0;
-        return true;
-    }
-    void Kill()
-    {
-        if (Kills>=0 && Kills<3) ++Kills;
-    }
-    void Gather(int Kind,int N)
-    {
-        Stock[Kind]+=N;
-        if (Supplies>=0 && Kind==Order()) Supplies=std::min(4,Supplies+N);
+        int N=Living();
+        for (int I=Parcels; I<=West; ++I) N+=Site[I].Beds();
+        return N;
     }
     FState()
     {
-        for (int I=Parcels; I<=West; ++I) Site[I]={House,0,(I-Parcels)%8};
+        for (int I=Parcels; I<=West; ++I) Site[I]={House,I<Parcels+2 ? 1 : 0,(I-Parcels)%8};
+        for (int I=Works; I<Sites; ++I) Site[I]={WestBridge+I-Works};
         Site[Guild]={Hall};
         Site[TownHall]={Council,1};
         Site[Vales]={Vale,1};
         Site[OldForge]={Forge,1};
         Site[Seeds]={Pantry,1};
-        Stock[Lumber]=30;
-        Stock[Mine]=18;
+        Stock[Lumber]=20;
+        Stock[Mine]=10;
     }
     int Rank() const { return Site[Guild].Level; }
     int Beds() const
@@ -115,17 +131,36 @@ struct FState
             if (I!=Skip && Occupants(I)<Site[I].Beds()) return I;
         return -1;
     }
+    bool Present(int Id) const { return Id>=0 && Id<Size && People[Id].Job!=Gone; }
+    int Living() const
+    {
+        int N=0;
+        for (int I=0; I<Size; ++I) N+=Present(I);
+        return N;
+    }
+    /** The place the next recruit takes, or Members when the guild is full. */
+    int NextPlace() const
+    {
+        int Id=0;
+        while (Id<Size && Present(Id)) ++Id;
+        return Id;
+    }
+    void Leave(int Id)
+    {
+        if (Present(Id)) People[Id]={-1,Gone};
+    }
     bool Recruit()
     {
-        const int Home=Vacancy();
-        if (Home<0 || Size>=Members) return false;
-        People[Size++]={Home};
+        const int Home=Vacancy(), Id=NextPlace();
+        if (Home<0 || Id>=Members) return false;
+        People[Id]={Home};
+        Size=std::max(Size,Id+1);
         Reputation+=3;
         return true;
     }
     bool HouseMember(int Id,int Home)
     {
-        if (Id<0 || Id>=Size || Home<0 || Home>=Parcels || Occupants(Home)>=Site[Home].Beds()) return false;
+        if (!Present(Id) || Home<0 || Home>=Parcels || Occupants(Home)>=Site[Home].Beds()) return false;
         People[Id].Home=Home;
         return true;
     }
@@ -143,12 +178,12 @@ struct FState
     int Staff(int Job) const
     {
         int N=0;
-        for (int I=0; I<Size; ++I) N+=People[I].Job==Job;
+        for (int I=0; I<Size; ++I) N+=People[I].Job==Job && !People[I].Away;
         return N;
     }
     bool Assign(int Id,int Job)
     {
-        if (Id<0 || Id>=Size || (Job!=Empty && (Job<Farm || Job>Market || !Level(Job)))) return false;
+        if (!Present(Id) || (Job!=Empty && (Job<Farm || Job>Market || !Level(Job)))) return false;
         People[Id].Job=Job;
         return true;
     }
@@ -169,7 +204,7 @@ struct FState
         if (Id<0 || Id>=Parcels || Site[Id].Work || Site[Id].Kind!=House) return false;
         int Capacity=0;
         for (int I=0; I<Parcels; ++I) if (I!=Id) Capacity+=Site[I].Beds();
-        if (Capacity<Size) return false;
+        if (Capacity<Living()) return false;
         Site[Id]={};
         for (int I=0; I<Size; ++I)
             if (People[I].Home==Id) People[I].Home=Vacancy();
@@ -179,6 +214,7 @@ struct FState
     {
         const int N=Site[Id].Level+1;
         if (Id>=Parcels && Id<=West && N==1) return {6,2,1,6,0};
+        if (Id>=Works) return Restorations[Id-Works].Cost;
         if (Id==Guild) return {18*N,5+2*N,3+N,12+4*N,10*N*N};
         return {12*N,4*N,2*N,10*N,0};
     }
@@ -202,31 +238,8 @@ struct FState
         return true;
     }
     int Speed() const { return 1+std::min(5,Staff(Builder)*Level(Builder)); }
-    int Price() const { return 2+Site[TownHall].Level+Level(Market)*(Staff(Market)>0); }
+    int Price() const { return 2+Site[TownHall].Level+Level(Market)*(Staff(Market)>0)+2*Restored(Stalls); }
     int Training() const { return 1+Level(Library); }
-    int Order() const
-    {
-        constexpr int Sequence[]={Farm,Lumber,Mine,Bakery,Fishery,Hunter,Smithy,Tailor,Apothecary,Jeweler,Tavern,Enchanter};
-        return Sequence[Orders%std::size(Sequence)];
-    }
-    bool Contract(bool Hunt,int& Gold)
-    {
-        if (Hunt)
-        {
-            if (Kills<3) return false;
-            Kills=-1;
-        }
-        else
-        {
-            if (Progress(false)<4) return false;
-            Supplies=-1;
-            Stock[Order()]-=4;
-            ++Orders;
-        }
-        Gold+=Reward();
-        Reputation+=15;
-        return true;
-    }
     bool Trade(int Kind,bool Buy,int& Gold)
     {
         if (Kind<Farm || Kind>=Market || Kind==Builder) return false;
@@ -260,14 +273,15 @@ struct FState
             Changed=true;
         }
         if (Time%30) return Changed;
-        Gather(Farm,Site[Vales].Level+Site[Seeds].Level-1);
+        Gather(Farm,Site[Vales].Level+Site[Seeds].Level-1+2*Restored(Mill));
+        Gather(Fishery,2*Restored(Docks));
         Gather(Mine,Site[OldForge].Level);
         Gather(Lumber,1);
-        Gold+=2+Rank()+Staff(Market)*Level(Market)+Staff(Empty)*Training();
+        Gold+=2+Rank()+2*Restored(EastBridge)+Staff(Market)*Level(Market)+Staff(Empty)*(Training()+Restored(Lamps));
         for (int Kind=Farm; Kind<Market; ++Kind)
         {
             if (Kind==Builder) continue;
-            int N=Staff(Kind)*Level(Kind);
+            int N=Staff(Kind)*Level(Kind)*(Kind==Farm && Restored(Mill) ? 2 : 1);
             const int Input=Ingredient(Kind);
             if (Input)
             {

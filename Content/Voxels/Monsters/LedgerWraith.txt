@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+LedgerWraith.armL
+LedgerWraith.armR
+LedgerWraith.body
+LedgerWraith.head
+LedgerWraith.hem
+LedgerWraith.rags

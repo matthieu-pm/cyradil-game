@@ -1,0 +1,9 @@
+30 61 25 37 11 46
+OldSlosher.body
+OldSlosher.tail
+OldSlosher.tail2
+OldSlosher.tail3
+OldSlosher.tipL
+OldSlosher.tipR
+OldSlosher.wingL
+OldSlosher.wingR

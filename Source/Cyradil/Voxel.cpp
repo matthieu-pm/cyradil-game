@@ -8,6 +8,8 @@
 #include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
@@ -44,7 +46,7 @@ T* Attach(USceneComponent* Parent, FVector Offset)
 }
 
 UProceduralMeshComponent* Voxel::Add(USceneComponent* Parent, const FString& Name,
-    FVector Offset, FColor Tint, bool bWalkable)
+    FVector Offset, FColor Tint, bool bWalkable, const FLand* Land)
 {
     const auto Data = LoadFaces(Name);
     auto* Terrain = bWalkable ? NewObject<UWalkableVoxel>(Parent->GetOwner()) : nullptr;
@@ -85,12 +87,19 @@ UProceduralMeshComponent* Voxel::Add(USceneComponent* Parent, const FString& Nam
         }
         Indices.Append({V,V+1,V+2});
     }
-    Part->CreateMeshSection_LinearColor(0, Vertices, Indices, Normals, {}, {}, {}, {}, Colors, {}, bWalkable, false);
-    Part->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/M_Voxel.M_Voxel")));
+    TArray<FVector2D> Meters, Kind, Base;
+    if (Land) Land->Dress(Vertices,Colors,Meters,Kind,Base);
+    Part->CreateMeshSection_LinearColor(0, Vertices, Indices, Normals, Meters, Kind, Base, {}, Colors, {}, bWalkable, false);
+    Part->SetMaterial(0, Material(Land ? TEXT("M_Ground") : TEXT("M_Voxel")));
     return Part;
 }
 
-void Voxel::Barriers(USceneComponent* Parent, const FString& File)
+UMaterialInterface* Voxel::Material(const TCHAR* Name)
+{
+    return LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Art/%s.%s"),Name,Name));
+}
+
+void Voxel::Barriers(USceneComponent* Parent, const FString& File, TFunctionRef<bool(const FVector&)> Keep)
 {
     TArray<FString> Rows;
     FFileHelper::LoadFileToStringArray(Rows, *ArtFile(File));
@@ -101,10 +110,24 @@ void Voxel::Barriers(USceneComponent* Parent, const FString& File)
         auto Triple = [&](int32 I) {
             return FVector(FCString::Atod(*Values[I]), FCString::Atod(*Values[I+1]), FCString::Atod(*Values[I+2]));
         };
+        if (!Keep(Triple(0))) continue;
         auto* Box = Attach<UBoxComponent>(Parent, Triple(0));
         Box->SetBoxExtent(Triple(3));
         Box->SetCollisionProfileName(TEXT("BlockAll"));
     }
+}
+
+namespace
+{
+TWeakObjectPtr<UDirectionalLightComponent> Daylight;
+}
+
+void Voxel::FitSun(double Distance)
+{
+    // Steps of a quarter, so shadows hold still between them.
+    const double Step = FMath::Pow(1.25,FMath::CeilToDouble(FMath::Loge(FMath::Max(Distance,300.))/FMath::Loge(1.25)));
+    const float Reach = Step*1.75+2200;
+    if (auto* Sun = Daylight.Get(); Sun && Sun->DynamicShadowDistanceMovableLight!=Reach) Sun->SetDynamicShadowDistanceMovableLight(Reach);
 }
 
 void Voxel::BuildRoom(USceneComponent* Parent)
@@ -115,8 +138,28 @@ void Voxel::BuildRoom(USceneComponent* Parent)
     Door->SetCollisionProfileName(TEXT("BlockAll"));
     auto* Sun = Attach<UDirectionalLightComponent>(Parent, FVector(0,0,800));
     Sun->SetRelativeRotation(FRotator(-58, 34, 0));
-    Sun->SetIntensity(4.0f);
-    Sun->SetLightColor(FLinearColor(1.f,.9f,.78f));
+    Sun->SetIntensity(3.85f);
+    Sun->SetLightColor(FLinearColor(1.f,.89f,.76f));
+    Sun->SetLightSourceAngle(1.6f);
+    Sun->SetDynamicShadowCascades(2);
+    Sun->SetCascadeDistributionExponent(1.2f);
+    Sun->SetCascadeTransitionFraction(.15f);
+    Daylight = Sun;
+    FitSun(1800);
+    auto* Clouds = UMaterialInstanceDynamic::Create(Material(TEXT("M_Clouds")),Parent);
+    Clouds->SetScalarParameterValue(TEXT("Edge"),CloudEdge);
+    Sun->SetLightFunctionMaterial(Clouds);
+    Sun->SetLightFunctionFadeDistance(400000);
+    Sun->SetLightFunctionDisabledBrightness(1);
+    auto* Grade = Attach<UPostProcessComponent>(Parent,FVector::ZeroVector);
+    Grade->bUnbound = true;
+    auto& Look = Grade->Settings;
+    Look.bOverride_ColorContrast = Look.bOverride_VignetteIntensity = true;
+    Look.ColorContrast = FVector4(1.03,1.03,1.03,1);
+    Look.VignetteIntensity = .22f;
+    Look.bOverride_BloomIntensity = Look.bOverride_BloomThreshold = true;
+    Look.BloomIntensity = .5f;
+    Look.BloomThreshold = .9f;
     auto Glow = [Parent](FVector Position, FColor Color, float Radius) {
         auto* Light = Attach<UPointLightComponent>(Parent, Position);
         Light->SetLightColor(FLinearColor::FromSRGBColor(Color));
@@ -131,6 +174,76 @@ void Voxel::BuildRoom(USceneComponent* Parent)
     }
     Glow(FVector(301,-837,161), FColor(255,154,58), 310);
     Glow(FVector(326,814,161), FColor(255,154,58), 310);
+}
+
+bool Voxel::Sways(const FString& Name)
+{
+    static const TSet<FString> Still = [] {
+        TSet<FString> Names = {TEXT("Trunk"),TEXT("Shingle"),TEXT("Shards"),TEXT("Scree"),TEXT("FallenLog"),TEXT("Windfalls"),
+            TEXT("Toadstools"),TEXT("FrozenTree"),TEXT("IceShards"),TEXT("MapleLeaves"),TEXT("MossPad"),TEXT("MossMound"),
+            TEXT("Saguaro"),TEXT("BarrelCactus"),TEXT("RootKnees"),TEXT("Shells"),TEXT("FanCoral"),TEXT("Shoal")};
+        TArray<FString> Rows;
+        FFileHelper::LoadFileToStringArray(Rows,*ArtFile(TEXT("World/Nature/nature.txt")));
+        for (const FString& Row : Rows)
+        {
+            TArray<FString> Words;
+            if (Row.ParseIntoArrayWS(Words) == 5 && Words[2] == TEXT("rock")) Names.Add(Words[1]);
+        }
+        return Names;
+    }();
+    const FString Plant = FPaths::GetCleanFilename(Name);
+    if (Still.Contains(Plant) || Plant.StartsWith(TEXT("Ore")) || Plant.StartsWith(TEXT("Log"))) return false;
+    // Glowing parts stand still, so the plant that carries them has to as well.
+    return !FPaths::FileExists(ArtFile(TEXT("World/Nature")/Plant+TEXT("Glow.vxm")));
+}
+
+UStaticMesh* Voxel::Asset(UObject* Owner, const FString& Name, UMaterialInterface* Material, bool SimpleCollision)
+{
+    static TMap<FString,TWeakObjectPtr<UStaticMesh>> Made;
+    auto& Known = Made.FindOrAdd(Name+(SimpleCollision ? TEXT("+") : TEXT("-"))+GetPathNameSafe(Material));
+    if (Known.IsValid()) return Known.Get();
+    // Few models have a glowing part, so asking for one that isn't there is no mistake.
+    if (Name.EndsWith(TEXT("Glow")) && !FPaths::FileExists(ArtFile(Name+TEXT(".vxm")))) return nullptr;
+    const auto Data = LoadFaces(Name);
+    if (Data.IsEmpty()) return nullptr;
+    FMeshDescription Mesh;
+    FStaticMeshAttributes(Mesh).Register();
+    FMeshDescriptionBuilder Builder;
+    Builder.SetMeshDescription(&Mesh);
+    Builder.SetNumUVLayers(1);
+    FStaticMaterial Paint(Material);
+    Paint.UVChannelData = FMeshUVChannelInfo(1.f);
+    const auto Slot = Builder.AppendPolygonGroup(Paint.MaterialSlotName);
+    for (int32 Byte=4; Byte<Data.Num(); Byte+=sizeof(FMeshFaceRecord))
+    {
+        FMeshFaceRecord Face;
+        FMemory::Memcpy(&Face,Data.GetData()+Byte,sizeof(Face));
+        const auto* P = Face.Coordinates;
+        FVector Points[] = {{P[0],P[1],P[2]}, {P[3],P[4],P[5]}, {P[6],P[7],P[8]}};
+        const auto Tangent = (Points[1]-Points[0]).GetSafeNormal();
+        const auto Normal = FVector::CrossProduct(Points[2]-Points[0],Tangent).GetSafeNormal();
+        const auto* C = Face.Color;
+        const auto Color = FLinearColor::FromSRGBColor(FColor(C[0],C[1],C[2]));
+        FVertexInstanceID Corners[3];
+        for (int32 I=0; I<3; ++I)
+        {
+            Corners[I] = Builder.AppendInstance(Builder.AppendVertex(Points[I]));
+            Builder.SetInstanceTangentSpace(Corners[I],Normal,Tangent,1.f);
+            Builder.SetInstanceColor(Corners[I],FVector4f(Color.R,Color.G,Color.B,1));
+        }
+        Builder.AppendTriangle(Corners[0],Corners[1],Corners[2],Slot);
+    }
+    auto* Asset = NewObject<UStaticMesh>(Owner);
+    Asset->bAllowCPUAccess = SimpleCollision;
+    Asset->GetStaticMaterials().Add(Paint);
+    UStaticMesh::FBuildMeshDescriptionsParams Params;
+    Params.bFastBuild = true;
+    Params.bCommitMeshDescription = false;
+    Params.bMarkPackageDirty = false;
+    Params.bBuildSimpleCollision = SimpleCollision;
+    Asset->BuildFromMeshDescriptions({&Mesh},Params);
+    Known = Asset;
+    return Asset;
 }
 
 void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Crowns,
@@ -149,48 +262,11 @@ void Voxel::Groves(USceneComponent* Parent, TArray<TObjectPtr<UInstancedStaticMe
         else Groups.FindOrAdd(Words[0]).Emplace(FRotator(0,FCString::Atod(*Words[4]),0),Position,
             FVector(FCString::Atod(*Words[5])));
     }
-    auto* Material = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Art/M_Voxel.M_Voxel"));
     for (const auto& Group : Groups)
     {
-        const auto Data = LoadFaces(Folder/Group.Key);
-        if (Data.IsEmpty()) continue;
-        FMeshDescription Mesh;
-        FStaticMeshAttributes(Mesh).Register();
-        FMeshDescriptionBuilder Builder;
-        Builder.SetMeshDescription(&Mesh);
-        Builder.SetNumUVLayers(1);
-        FStaticMaterial Paint(Material);
-        Paint.UVChannelData = FMeshUVChannelInfo(1.f);
-        const auto Slot = Builder.AppendPolygonGroup(Paint.MaterialSlotName);
-        for (int32 Byte=4; Byte<Data.Num(); Byte+=sizeof(FMeshFaceRecord))
-        {
-            FMeshFaceRecord Face;
-            FMemory::Memcpy(&Face,Data.GetData()+Byte,sizeof(Face));
-            const auto* P = Face.Coordinates;
-            FVector Points[] = {{P[0],P[1],P[2]}, {P[3],P[4],P[5]}, {P[6],P[7],P[8]}};
-            const auto Tangent = (Points[1]-Points[0]).GetSafeNormal();
-            const auto Normal = FVector::CrossProduct(Points[2]-Points[0],Tangent).GetSafeNormal();
-            const auto* C = Face.Color;
-            const auto Color = FLinearColor::FromSRGBColor(FColor(C[0],C[1],C[2]));
-            FVertexInstanceID Corners[3];
-            for (int32 I=0; I<3; ++I)
-            {
-                Corners[I] = Builder.AppendInstance(Builder.AppendVertex(Points[I]));
-                Builder.SetInstanceTangentSpace(Corners[I],Normal,Tangent,1.f);
-                Builder.SetInstanceColor(Corners[I],FVector4f(Color.R,Color.G,Color.B,1));
-            }
-            Builder.AppendTriangle(Corners[0],Corners[1],Corners[2],Slot);
-        }
         const bool Solid = Group.Key == TEXT("Trunk");
-        auto* Asset = NewObject<UStaticMesh>(Parent);
-        Asset->bAllowCPUAccess = Solid;
-        Asset->GetStaticMaterials().Add(Paint);
-        UStaticMesh::FBuildMeshDescriptionsParams Params;
-        Params.bFastBuild = true;
-        Params.bCommitMeshDescription = false;
-        Params.bMarkPackageDirty = false;
-        Params.bBuildSimpleCollision = Solid;
-        Asset->BuildFromMeshDescriptions({&Mesh},Params);
+        auto* Asset = Voxel::Asset(Parent,Folder/Group.Key,Material(Sways(Group.Key) ? TEXT("M_Leaf") : TEXT("M_Voxel")),Solid);
+        if (!Asset) continue;
         auto* Batch = NewObject<UInstancedStaticMeshComponent>(Parent->GetOwner());
         Batch->SetupAttachment(Parent);
         Batch->SetStaticMesh(Asset);

@@ -1,0 +1,23 @@
+30 61 25 37 11 46
+KilnCrab.armL
+KilnCrab.armR
+KilnCrab.body
+KilnCrab.clawL
+KilnCrab.clawR
+KilnCrab.eyeL
+KilnCrab.eyeR
+KilnCrab.legL0
+KilnCrab.legL1
+KilnCrab.legL2
+KilnCrab.legR0
+KilnCrab.legR1
+KilnCrab.legR2
+KilnCrab.pinchL
+KilnCrab.pinchR
+KilnCrab.shell
+KilnCrab.shinL0
+KilnCrab.shinL1
+KilnCrab.shinL2
+KilnCrab.shinR0
+KilnCrab.shinR1
+KilnCrab.shinR2

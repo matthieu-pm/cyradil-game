@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+DawnStag.body
+DawnStag.foreL
+DawnStag.foreLFoot
+DawnStag.foreR
+DawnStag.foreRFoot
+DawnStag.head
+DawnStag.hindL
+DawnStag.hindLFoot
+DawnStag.hindR
+DawnStag.hindRFoot
+DawnStag.tail

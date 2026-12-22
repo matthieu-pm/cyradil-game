@@ -1,0 +1,6 @@
+30 61 25 37 11 46
+MaskSpirit.armL
+MaskSpirit.armR
+MaskSpirit.body
+MaskSpirit.head
+MaskSpirit.hem

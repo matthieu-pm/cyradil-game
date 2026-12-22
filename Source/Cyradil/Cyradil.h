@@ -7,19 +7,25 @@
 #include "GameFramework/SaveGame.h"
 #include "Training.h"
 #include "Spells.h"
-#include "GoblinCombat.h"
-#include "GoblinModel.h"
 #include "Loot.h"
 #include "Briarwell.h"
+#include "Quests.h"
+#include "Recruits.h"
+#include "Contracts.h"
+#include "Crafting.h"
+#include "Company.h"
+#include "Realms.h"
 #include "Cyradil.generated.h"
 
-class AWildWolf;
+class AMonster;
+namespace Guild { struct FLayout; }
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
-class USphereComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 struct FVellmoor;
+struct FWideWorld;
+namespace Guild { struct FLayout; }
 
 /** A carried item. Gear is one per entry; materials and potions stack. */
 USTRUCT()
@@ -38,13 +44,15 @@ struct FHeirItem
     UPROPERTY() bool bWorn = false;
     UPROPERTY() int32 Outfit = 0;
     UPROPERTY() bool bEmberPiece = false; // Read saves from before Ash.
+    /** One more than the Loot::EInlay set in a piece of gear, or 0. */
+    UPROPERTY() int32 Inlay = 0;
     UPROPERTY(Transient) bool bCatalogPreview = false;
 
     Loot::FItem Rule() const;
     static FHeirItem From(const Loot::FItem& Item);
     /** Display name without the stack count, such as "Rare Longsword". */
     FString Name() const;
-    /** Affixes for gear ("+3 Strength  +1 Luck"), the heal for potions. */
+    /** Affixes for gear ("+3 Strength  +1 Luck"), what anything else is good for. */
     FString Details() const;
 };
 
@@ -62,29 +70,101 @@ struct FBriarwellSave
     GENERATED_BODY()
 
     Briar::FState State;
+    Quest::FBoard Board;
+    Recruit::FState Band;
+    /** One bit for every chest already emptied. */
+    uint32 Opened = 0;
     bool operator==(const FBriarwellSave&) const = default;
     bool Serialize(FArchive& Ar)
     {
         auto& G=State;
-        // Older saves start directly with the first (nonnegative) building kind.
-        int Header=-1;
-        Ar << Header;
-        if (Header<0) Ar << G.Supplies;
-        for (auto& Site : G.Site)
-        {
-            if (Header>=0 && &Site==G.Site) Site.Kind=Header;
-            else Ar << Site.Kind;
-            Ar << Site.Level << Site.Style << Site.Work;
-        }
+        int32 Version=1;
+        Ar << Version;
+        for (auto& Site : G.Site) Ar << Site.Kind << Site.Level << Site.Style << Site.Work;
         for (auto& Member : G.People) Ar << Member.Home << Member.Job;
         for (auto& Value : G.Stock) Ar << Value;
-        Ar << G.Size << G.Reputation << G.Time << G.Kills << G.Orders << G.Funded;
-        if (Header>=0) G.Kills=-1;
+        Ar << G.Size << G.Reputation << G.Time << G.Funded;
+        for (auto& Q : Board.Slot)
+            Ar << Q.Kind << Q.Target << Q.Need << Q.Have << Q.Level << Q.Giver << Q.State << Q.Gold << Q.Fame << Q.Xp;
+        for (auto& Wait : Board.Wait) Ar << Wait;
+        Ar << Board.Seed << Board.Done;
+        for (int32 I=0; I<Recruit::Count; ++I) Ar << Band.Met[I] << Band.Joined[I] << Band.Have[I];
+        Ar << Opened;
         return true;
     }
 };
 
 template<> struct TStructOpsTypeTraits<FBriarwellSave> : public TStructOpsTypeTraitsBase2<FBriarwellSave>
+{
+    enum { WithSerializer=true, WithIdenticalViaEquality=true };
+};
+
+USTRUCT()
+struct FWideSave
+{
+    GENERATED_BODY()
+
+    Contract::FState State;
+    bool operator==(const FWideSave&) const = default;
+    bool Serialize(FArchive& Ar)
+    {
+        auto& S=State;
+        int32 Version=1;
+        Ar << Version;
+        for (auto& J : S.Held) Ar << J.Kind << J.From << J.To << J.Item << J.Need << J.Have << J.Level << J.Gold << J.Xp << J.Fame;
+        Ar << S.Done << S.Clock << S.SignedDay << S.X << S.Y << S.Out << S.Horse;
+        int32 Seen=int32(S.Seen.size()), Signed=int32(S.Signed.size()), Emptied=int32(S.Emptied.size());
+        Ar << Seen << Signed << Emptied;
+        if (Ar.IsLoading())
+        {
+            S.Seen.assign(FMath::Clamp(Seen,0,1000),0);
+            S.Signed.assign(FMath::Clamp(Signed,0,1000),0);
+            S.Emptied.clear();
+            for (auto& V : S.Seen) Ar << V;
+            for (auto& V : S.Signed) Ar << V;
+            for (int32 I=0; I<Emptied && !Ar.IsError(); ++I)
+            {
+                int32 Key=0;
+                double When=0;
+                Ar << Key << When;
+                S.Emptied[Key]=When;
+            }
+            return true;
+        }
+        for (auto& V : S.Seen) Ar << V;
+        for (auto& V : S.Signed) Ar << V;
+        for (const auto& Pair : S.Emptied)
+        {
+            int32 Key=Pair.first;
+            double When=Pair.second;
+            Ar << Key << When;
+        }
+        return true;
+    }
+};
+
+template<> struct TStructOpsTypeTraits<FWideSave> : public TStructOpsTypeTraitsBase2<FWideSave>
+{
+    enum { WithSerializer=true, WithIdenticalViaEquality=true };
+};
+
+USTRUCT()
+struct FRealmsSave
+{
+    GENERATED_BODY()
+
+    Realms::FState State;
+    bool operator==(const FRealmsSave&) const = default;
+    bool Serialize(FArchive& Ar)
+    {
+        int32 Version=1;
+        Ar << Version;
+        State.Pack(Ar);
+        return true;
+    }
+};
+
+template<> struct TStructOpsTypeTraits<FRealmsSave> : public TStructOpsTypeTraitsBase2<FRealmsSave>
 {
     enum { WithSerializer=true, WithIdenticalViaEquality=true };
 };
@@ -96,6 +176,12 @@ class UHeirSave : public USaveGame
 
 public:
     UPROPERTY() FBriarwellSave Village;
+    UPROPERTY() FWideSave Wide;
+    UPROPERTY() FMembersSave Company;
+    UPROPERTY() FRealmsSave Realms;
+    /** Look of a villager or recruit, used instead of the heir's outfits. */
+    UPROPERTY(Transient) FString Folk;
+    UPROPERTY(Transient) bool bUnarmed = false;
     UPROPERTY() TArray<int32> Party;
     UPROPERTY() FString HeirName = TEXT("Rowan");
     UPROPERTY() int32 Appearance = 0;
@@ -162,8 +248,18 @@ public:
 
     Training::FLoadout Gear() const
     {
-        return {Job,Hood,Cloak,Coat,Gloves,Boots,Held,Effective()};
+        return Worked({Job,Hood,Cloak,Coat,Gloves,Boots,Held,Effective()});
     }
+
+    // What the trades add: skills, stores and orders, and the meals, brews, gems and runes at work on the heir.
+    UPROPERTY() FTradeSave Craft;
+    int32 Skill(int32 Trade) const { return Craft.State.Hero[Trade].Level; }
+    /** Points from set gems, a meal and a brew. */
+    int32 Boost(int32 Stat) const;
+    /** Adds runes, brews and loaded arrows to a loadout. */
+    Training::FLoadout Worked(Training::FLoadout Base) const;
+    /** The best grade of a Loot::ETool carried, or -1. */
+    int32 ToolGrade(int32 Tool) const;
 
     UPROPERTY() TArray<int32> SpellCasts;
     UPROPERTY() TArray<int32> SpellSlots;
@@ -234,6 +330,9 @@ public:
     bool HasFallen() const { return FallTime >= 0; }
     /** Nods once while listening. */
     void Nod();
+    /** Swings into the saddle of a horse of this coat, or down again without one. */
+    void Mount(const FString& Coat);
+    bool IsRiding() const { return Steed != nullptr; }
     void CalcCamera(float DeltaTime, FMinimalViewInfo& View) override;
     void ZoomBy(float Steps, float MaxDistance, float MinDistance = 230.f);
     enum class EAllegiance { Villager, Recruitable, Recruited };
@@ -248,6 +347,8 @@ public:
     float WorkTime = 0;
     /** Clip a villager works through while standing still, or NAME_None. */
     FName Work;
+    /** Puts the weapon away and a tool from Content/Voxels in the weapon hand, or nothing. */
+    void Hold(const FString& Mesh, bool bCast = false);
     float Distance = 1060;
     float PreviewYaw = 18;
 
@@ -255,10 +356,18 @@ private:
     void PoseOutfit();
     UPROPERTY() TObjectPtr<class UPoseableMeshComponent> OutfitMesh;
     UPROPERTY() TObjectPtr<USceneComponent> Model;
+    UPROPERTY() TObjectPtr<USceneComponent> Steed;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> SteedParts;
+    TSharedPtr<const struct FVoxelMotion> SteedMotion;
+    int32 Saddle = INDEX_NONE;
+    float Canter = 0, Hoof = 0, HoofIdle = 0;
+    void PoseSteed(float Delta, struct FHeirPose& Pose);
     UPROPERTY() TObjectPtr<USceneComponent> Hips;
     UPROPERTY() TObjectPtr<USceneComponent> Torso;
     UPROPERTY() TObjectPtr<USceneComponent> Head;
     UPROPERTY() TObjectPtr<USceneComponent> Tool;
+    FQuat ToolTurn = FQuat::Identity;
+    bool bCastRod = false;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Arms;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Forearms;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Shins;
@@ -332,22 +441,6 @@ private:
     UPROPERTY() TObjectPtr<AHeir> Hero;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Dummy;
     TSharedPtr<SWidget> Overlay;
-    struct FHallGoblin
-    {
-        FGoblinModel Model;
-        USphereComponent* Body = nullptr;
-        Goblin::FFighter Fighter;
-        Spells::FStatus Ailments;
-        FString Name;
-        FVector Home;
-        float Phase = 0;
-
-        FHallGoblin(Goblin::EKind Kind, const TCHAR* Label, FVector Position);
-        void Reset(bool Reroll);
-        FVector Position() const { return Model.Pivot->GetComponentLocation(); }
-        FString Status() const;
-    };
-    TArray<FHallGoblin> Goblins;
     struct FLootBag
     {
         FVector Position = FVector::ZeroVector;
@@ -362,12 +455,16 @@ private:
     int32 OpenBag = INDEX_NONE;
     bool bInventory = false;
     bool bWorldMap = false;
+    /** On the way somewhere, behind a black screen. */
+    bool bAway = false;
+    void ToggleHorse();
+    void TickHorse();
     void ToggleWorldMap();
-    void ShowWorldMap(int32 Selected);
+    void ShowValeMap(int32 Selected);
     float PotionTime = 0;
     bool Busy() const
     {
-        return bPlanning || Speaker != INDEX_NONE || bInventory || bSpellbook || bWorldMap || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
+        return bAway || Station != INDEX_NONE || bTrades || bGuild || bCourt || bPlanning || Speaker != INDEX_NONE || bInventory || bSpellbook || bWorldMap || OpenBag != INDEX_NONE || Shop != INDEX_NONE || bBoard;
     }
     void DropLoot(Loot::ESource Source, int32 Level, FVector Where);
     int32 PlaceBag(FVector Where);
@@ -424,35 +521,39 @@ private:
     void TickSpells(float Delta);
     void ResetSpells();
     void RenderSpell();
-    void DamageWolf(AWildWolf* Wolf, int32 Damage);
-    void DamageGoblin(int32 Id, int32 Damage);
+    /** From is whoever struck, or the heir. It decides whom the beast turns on. */
+    void DamageFoe(AMonster* Beast, int32 Damage, const AActor* From = nullptr, int32 Pull = 1);
+    void CallHelpers(AMonster* Caller);
+    void SmokeBeasts(float Delta);
     void DamageDummy(int32 Damage);
     void SmokeSpells(float Delta);
     TSharedRef<SWidget> Spellbook();
     TSharedRef<SWidget> Hotbar();
-    int32 AttackId = INDEX_NONE;
     float NoticeTime = 0;
     FString Notice;
-    void BuildGoblins(USceneComponent* Root);
-    void ResetGoblins();
     void Revive();
     /** Plays the heir's fall, then revives them in the hall. */
     void Collapse();
     /** Seconds left in the heir's fall before they wake in the hall. */
     float Dying = 0;
-    void TickGoblins(float Delta);
-    void HitGoblin(int32 Id, const Training::FSkill& Skill);
-    int32 ClosestTarget() const;
-    bool ClearStrike(const FVector& Position) const;
     void SmokeCombat(float Delta);
     Training::FTarget Target;
     FString Error;
-    FString Slot = TEXT("GuildHeir");
+    /** Heirs from before the vale was rebuilt stay untouched under "GuildHeir". */
+    FString Slot = TEXT("ValeHeir");
     float SmokeTime = 0;
     int32 SmokeStep = 0;
     TWeakObjectPtr<class ACyradilPackFx> SmokePack;
     void Smoke(float Delta);
-    void SmokeWolves(float Delta);
+    void SmokeVale(float Delta);
+    void SmokeLight(float Delta);
+    void SmokeOven(float Delta);
+    void SmokeWide(float Delta);
+    void SmokeRooms(float Delta);
+    void SmokeDelve(float Delta);
+    void SmokeTravel(float Delta);
+    /** Empties every den and puts one beast at a spot instead. */
+    AMonster* Summon(int32 Species, int32 Level, FVector Where);
     void SmokeLoot(float Delta);
     void SmokeGuildkeeper(float Delta);
     void SmokeCostumes(float Delta);
@@ -467,9 +568,24 @@ private:
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Buildings;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Canopies;
     UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Crowns;
+    /** Trees shrunk out of the camera's way, with the pose to give back. */
+    TArray<TMap<int32,FTransform>> Felled;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Water;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Droplets;
-    TMap<int32, FVector2D> Banks;
+    struct FBank
+    {
+        double West = 0, WestHalf = 0, East = 0, EastHalf = 0;
+        /** Metres from the middle of the nearer channel, or beyond 100 on dry land. */
+        double Across(double Y) const
+        {
+            const bool Near = FMath::Abs(Y-West)-WestHalf <= FMath::Abs(Y-East)-EastHalf;
+            const double Gap = Y-(Near ? West : East);
+            return FMath::Abs(Gap) <= (Near ? WestHalf : EastHalf)+1 ? Gap*.01 : 1000;
+        }
+    };
+    TMap<int32,FBank> Banks;
+    struct FPool { FVector At; double Radius = 0; };
+    TArray<FPool> Pools;
     float WaterLevel = 0;
     bool bWet[2] = {};
     struct FSplash
@@ -482,7 +598,10 @@ private:
     void BuildRiver(USceneComponent* Root);
     void TickRiver();
     static const FVector Square;
-    static FVector Inside(int32 Id);
+    /** Where the village's interiors stand, far from the open country. */
+    static const FVector Rooms;
+    UPROPERTY() TObjectPtr<USceneComponent> RoomsRoot;
+    FVector Inside(int32 Id) const;
     TArray<FBox> Plots;
     UPROPERTY() TObjectPtr<USceneComponent> VillageRoot;
     UPROPERTY() TArray<TObjectPtr<AHeir>> Walkers;
@@ -493,13 +612,19 @@ private:
     int32 RecruitSpeaker = INDEX_NONE;
     FString Reply() const;
     void Follow(int32 Id,AHeir* Person,float Delta);
+    /** Class of a guild member or named recruit. */
+    int32 Calling(int32 Id) const;
+    bool CanJoin(int32 Who) const;
+    void Enlist(int32 Who);
+    /** Takes Count of a material out of the pack, from as many stacks as needed. */
+    bool SpendMaterial(int32 Type, int32 Count);
     TMap<int32,USceneComponent*> Facades;
     USceneComponent* Suite = nullptr;
     USceneComponent* HallDetails = nullptr;
     USceneComponent* HallInterior = nullptr;
     bool bRestored = false;
     static constexpr int32 FirstFloor = 6+Briar::Sites;
-    int32 Upstairs() const { return FMath::Max(0,RoomIndex-FirstFloor+1); }
+    int32 Upstairs() const { return InOven() || RoomIndex>=WideRoom ? 0 : FMath::Max(0,RoomIndex-FirstFloor+1); }
     void SetHallInterior(bool Restored);
     void FurnishFloor(int32 Floor);
     bool AtStairs() const;
@@ -527,22 +652,157 @@ private:
     bool InAnnex() const;
     int32 AnnexSite() const;
     void VisitAnnex(int32 Id);
-    void UseService();
+    /** Direct skips the bench of a workshop and takes what its workers put by. */
+    void UseService(bool Direct = false);
     void SmokeBriarwell(float Delta);
 
     int32 CurrentPlot() const;
     int32 RoomIndex = 0;
     int32 Speaker = INDEX_NONE;
     int32 Line = 0;
-    UPROPERTY() TArray<TObjectPtr<AWildWolf>> Pack;
-    UPROPERTY() TObjectPtr<AWildWolf> WolfTarget;
+    UPROPERTY() TArray<TObjectPtr<AMonster>> Pack;
+    UPROPERTY() TObjectPtr<AMonster> Foe;
     FString CombatNote;
     float NoteTime = 0;
-    void BuildPack();
     void ClearCombat();
-    AWildWolf* NearestWolf() const;
-    void ResolveWolfAttack(const Training::FSkill& Skill);
+    AMonster* NearestFoe() const;
+    void ResolveAttack(const Training::FSkill& Skill);
     void TickPack(float Delta);
+    void GainXp(int32 Amount);
+
+    // The vale: what the region's files say stands, lives and grows where.
+    struct FSpot
+    {
+        FString Kind, Name;
+        FVector At;
+        float Yaw = 0;
+        double Tag = 0;
+    };
+    TArray<FSpot> Spots;
+    static TArray<FSpot> ReadSpots(const TCHAR* File);
+    const FSpot* FindSpot(const TCHAR* Kind, const FString& Name) const;
+    TArray<FVector> Doorsteps;
+    TArray<FVector> Landmarks;
+    FVector OvenDoor = FVector::ZeroVector;
+    static const TCHAR* LostName(int32 Spot);
+    struct FPlace
+    {
+        FString Name, Levels;
+        FVector At;
+        double Radius = 0;
+    };
+    TArray<FPlace> Places;
+    int32 LastPlace = INDEX_NONE;
+    void ReadRegion();
+    void BuildRegion(AActor* Settlement);
+    void TickRegion(float Delta);
+    int32 PlaceAt(FVector Here) const;
+
+    struct FDen
+    {
+        int32 Species = 0;
+        int32 Level = 1;
+        FVector At;
+        bool bInside = false;
+        /** Vanishes for good once beaten. */
+        bool bOnce = false;
+        float Empty = 0;
+        /** Place of the wide world it belongs to. Leaders count for bounties. */
+        int32 Place = INDEX_NONE;
+        bool bLeader = false;
+        /** Down in a mine or dungeon of the wide world. */
+        bool bDelve = false;
+        /** A soldier of whoever rules the place. They come back only with a new garrison. */
+        bool bTroop = false;
+        TWeakObjectPtr<AMonster> Beast;
+    };
+    TArray<FDen> Dens;
+    void AddDen(const FSpot& Spot, FVector Origin, bool Inside, bool Once = false);
+    void TickDens(float Delta);
+    bool InTheWild() const { return RoomIndex == INDEX_NONE || InOven() || RoomIndex == DelveRoom; }
+
+    struct FTrove
+    {
+        FString Kind;
+        FVector At;
+        int32 Level = 0;
+        bool bInside = false;
+        float Empty = 0;
+        USceneComponent* Full = nullptr;
+        USceneComponent* Spent = nullptr;
+    };
+    TArray<FTrove> Nodes, Chests;
+    void AddTrove(TArray<FTrove>& List, const FSpot& Spot, USceneComponent* Root, FVector Origin, bool Inside);
+    void ShowChests();
+    void GatherNode(int32 Id);
+    void OpenChest(int32 Id);
+
+    /** Whatever E would do here besides doors, people and bags. */
+    struct FReach
+    {
+        enum EKind { None, Node, Chest, Furnace, Stones, Shrine, Lost, Grave, Memorial, Fallen } Kind = None;
+        int32 Id = INDEX_NONE;
+    };
+    FReach Within() const;
+    bool UseReach();
+    FString ReachPrompt(const FReach& Reach) const;
+
+    struct FGlow
+    {
+        UPointLightComponent* Light = nullptr;
+        bool bStreet = false;
+        bool bInside = false;
+    };
+    TArray<FGlow> Glows;
+    void AddGlow(USceneComponent* Root, FVector At, bool Street, bool Inside);
+    float GlowTime = 0;
+    USceneComponent* MillWheel = nullptr;
+    USceneComponent* Cage = nullptr;
+    TArray<USceneComponent*> Swallows;
+
+    // The roads as a graph, so everyone walks round the river until its bridges stand.
+    struct FLink { int32 To; double Length; int32 Gate; };
+    TArray<FVector> Crossings;
+    TArray<TArray<FLink>> Links;
+    struct FRoute { uint32 Key = 0; TArray<FVector> Path; double Length = 0; };
+    TMap<int32,FRoute> Routes;
+    void ReadWays();
+    const FRoute& Route(int32 Id, int32 Home, int32 Place);
+    bool FindWay(FVector From, FVector To, TArray<FVector>& Path) const;
+    /** Drops At onto whatever lies beneath it, looking from Up above. */
+    void Ground(FVector& At, double Up = 320) const;
+    void March(AHeir* Person, FVector Goal, FVector Facing, float Speed, float Delta);
+
+    // Missions.
+    float BoardClock = 0;
+    int32 BoardSeconds = 0;
+    FString QuestTitle(const Quest::FQuest& Q) const;
+    FString QuestGoal(const Quest::FQuest& Q) const;
+    FString QuestHint(const Quest::FQuest& Q) const;
+    FString GiverName(int32 Giver) const;
+    int32 QuestCount(const Quest::FQuest& Q) const;
+    bool QuestReady(const Quest::FQuest& Q) const;
+    bool QuestPoint(const Quest::FQuest& Q, FVector& At) const;
+    void TickBoard(float Delta);
+    void ClaimQuest(int32 Id);
+    /** Lost villagers walking behind the heir. */
+    TSet<int32> Escorted;
+    static constexpr int32 LostFolk = 2000;
+    void WalkHome(int32 Lost, AHeir* Person, float Delta);
+
+    // The Buried Oven.
+    static constexpr int32 OvenRoom = 6+Briar::Sites+16;
+    static const FVector OvenOrigin;
+    bool InOven() const { return RoomIndex == OvenRoom; }
+    UPROPERTY() TObjectPtr<USceneComponent> OvenRoot;
+    TArray<FSpot> Furnaces;
+    TArray<USceneComponent*> Fires;
+    USceneComponent* OvenGate = nullptr;
+    int32 Burning = 0;
+    void BuildOven();
+    void ResetOven();
+    void LightFurnace(int32 Id);
+    void OpenOvenGate(bool Open);
     void BuildVillage();
     void TickVillage(float Delta);
     int32 NearbyDoor() const;
@@ -565,6 +825,270 @@ private:
     TSharedRef<SWidget> Creator();
     TSharedRef<SWidget> GearMenu(int32 Part);
     TSharedRef<SWidget> Hud();
+
+    // The wide world beyond the vale: its land, places, people and ways across it.
+    friend struct FWideWorld;
+    TSharedPtr<FWideWorld> Wide;
+    static constexpr int32 WideRoom = 900, DelveRoom = 901;
+    /** Speaker while somebody of the wide world is talking. */
+    static constexpr int32 WideSpeaker = 9000;
+    /** Shop while a counter of the wide world is open. */
+    static constexpr int32 WideShop = 100;
+    // The trades. World nodes call GatherResource, workshops and city shops OpenBench.
+public:
+    /** Starts gathering a resource by its contract name on land of a level. Done runs once it has been taken. */
+    bool GatherResource(const FString& Name, int32 Level, FVector At, bool Glint = false, TFunction<void()> Done = {});
+    bool GatherResource(const FString& Name, int32 Level) { return GatherResource(Name,Level,Hero->GetActorLocation()+Hero->GetActorForwardVector()*90); }
+    /** What E would do at such a node: the resource, the level it takes and whether it glints. */
+    FString GatherPrompt(const FString& Name, bool Glint = false) const;
+    /** Whether a fresh node should glint, and the sparkle to put over it. */
+    static bool RollGlint();
+    static USceneComponent* AddGlint(USceneComponent* Root, FVector At);
+    /** Opens the bench of a trade, numbered from Trades::FirstCraft. A home bench also draws on the village stores. */
+    void OpenBench(int32 Bench, bool Home = false);
+    void ToggleTrades();
+
+private:
+    friend class SWorkRing;
+    friend class SStrikeBar;
+    struct FGathering
+    {
+        enum EPhase { Work, Wait, Bite, Reel } Phase = Work;
+        int32 Resource = INDEX_NONE;
+        int32 Level = 1;
+        FVector At = FVector::ZeroVector;
+        bool bGlint = false;
+        /** Seconds into the phase, and how long it lasts. */
+        float Clock = 0, Length = 0;
+        /** Where on the ring a well-timed swing falls, and how that went: 1 clean, -1 missed. */
+        float Notch = 0;
+        int32 Swing = 0;
+        int32 Escapes = 0;
+        Trades::FTiming Line;
+        TFunction<void()> Done;
+    } Gathering;
+    static constexpr float NotchHalf = .065f;
+    /** Whether the village stores are within reach. */
+    bool AtHome() const;
+    /** The bench of the room the heir stands in, or INDEX_NONE. */
+    int32 RoomBench() const;
+    bool AtWork() const { return Gathering.Resource != INDEX_NONE; }
+    void StopGathering();
+    void FinishGathering(bool Clean);
+    void TickGathering(float Delta);
+    void TickTrades(float Delta);
+    /** Spends a press of E, Space or the mouse on the work in hand. */
+    bool StrikeWork();
+    void Learn(int32 Trade, int32 Xp);
+    /** Dresses a beast: more hide, sometimes sinew, and Hunting. */
+    void Skin(Loot::ESource Source, int32 Level, FLootBag& Bag);
+    struct FGlint { bool bRolled = false, bRich = false; USceneComponent* Spark = nullptr; };
+    TArray<FGlint> Glints;
+
+    int32 Station = INDEX_NONE;
+    bool bHomeBench = false, bTrades = false, bTiming = false;
+    int32 BenchFilter = 0, BenchPage = 0, Recipe = INDEX_NONE, Pattern = 0, BatchSize = 5;
+    Trades::FTiming Timing;
+    /** Seconds the finished bar stays up, and since the last strike. */
+    float Settle = 0, SinceStrike = 1;
+    FString BenchNote;
+    FHeirItem LastMade;
+    int32 TradesTab = 0, TradesPage = 0, Apprentice = 0;
+    int32 Holding(int32 Id) const;
+    bool Affordable(const Trades::FRecipe& R, int32 Times = 1) const;
+    bool TakeMaterials(const Trades::FRecipe& R);
+    void BeginCraft();
+    void CraftMany(int32 Times);
+    FHeirItem FinishCraft(double Score);
+    void ShowBench();
+    void TimingPanel();
+    void TradesWindow();
+    TSharedRef<SWidget> WorkRing();
+    /** Uses a meal, brew, tool, inlay or ware from the pack. */
+    void UseGood(int32 Index);
+    void SetInlay(int32 Index, int32 Part);
+    void DrinkBrew(int32 Potion);
+    /** Takes Count of anything stackable out of the pack: gifts for envoys, antidotes for the wounded. */
+    bool SpendItem(int32 Kind, int32 Type, int32 Count);
+    /** Members off with the heir do no work. Anything else that takes them away belongs here too. */
+    /** Whether somebody is with the hero, out on a mission, raiding or wounded, and so not at their trade. */
+    bool AwayFromWork(int32 Id) const;
+    /** The village's own work on the orders, once per thirty-second cycle. */
+    void WorkOrders();
+#if !UE_BUILD_SHIPPING
+    void SmokeTrades(float Delta);
+#endif
+    // Guild members. Guildfolk.cpp keeps their lives, GuildPanel.cpp the G window, Raid.cpp the fights.
+public:
+    void OpenGuildPanel();
+    /** Musters the plan's members around the hero and marches on Where, a point in the world. */
+    void StartRaid(const FRaidPlan& Plan, FVector Where);
+    /** Who waits at a raid's target: the beasts that live there, or the soldiers of whoever holds it. */
+    std::vector<Members::FFoe> HostFor(const FRaidPlan& Plan, int32 Fighters) const;
+    /** Kinds of siege supplies in the pack, 0 to 3. */
+    int32 SiegeKinds() const;
+    void EndRaid(bool Won);
+    /** Kills members who are at home, for good, and returns how many died. */
+    int32 LoseMembers(int32 Count, const FString& Cause);
+    int32 GuildStrength() const;
+    /** Stands a member on the ground near At, anywhere in the world, until RetireMember. */
+    void SpawnMember(int32 Id, FVector At);
+    void RetireMember(int32 Id);
+    /** From the muster until the spoils are shared out. */
+    bool Raiding() const { return Raid.Stage != Members::NoRaid; }
+
+private:
+    friend class SSquadBar;
+    bool bGuild = false;
+    std::vector<Members::FPlace> Atlas;
+    Members::FState& Crew() const { return Look->Company.State; }
+    void TickMembers(float Delta);
+    void SyncMembers();
+    void AdvanceMembers(float Seconds, bool Offline = false);
+    void Unpack(const Members::FHaul& Haul);
+    /** Drops everyone from the party who can no longer walk with the hero. */
+    void ThinParty();
+    void ResetMembers();
+    float FolkClock = 0;
+    TMap<int32,FVector> Stationed;
+    /** Destroys a member's body, so the next one is dressed afresh. */
+    void DropBody(int32 Id);
+    void DismissMember(int32 Id);
+    void GiveItem(int32 Id, int32 Item);
+
+    USceneComponent* Yard = nullptr;
+    TArray<USceneComponent*> Headstones;
+    /** Graves shown, or INDEX_NONE before the yard is laid out. */
+    int32 ShownGraves = INDEX_NONE;
+    static FVector GravePlot(int32 Id);
+    void TendGraves();
+    void NearGraves(TFunctionRef<void(int32 Kind,int32 Id,FVector At,double Bonus)> Try) const;
+    FString MemberPrompt(const FReach& Reach) const;
+    void UseMemberReach(const FReach& Reach);
+
+    int32 GuildTab = 0, Sorting = 0, RosterPage = 0, HandPage = 0, ChosenMember = 0, Told = 0, Contract = INDEX_NONE, ReportPage = 0, GravePage = 0, Quarry = 0, GiftPage = 0;
+    bool bRising = false, bConfirm = false, bFood = false, bPotions = false, bGiving = false;
+    std::vector<int> Picked;
+    TArray<int32> Roster() const;
+    void ChooseQuarry(int32 Id);
+    /** Vale fields first, then every world place FieldOf knows. */
+    bool QuarryAt(int32 Id, FRaidPlan& Plan, FVector& Where) const;
+    FRaidPlan Draft;
+    FString GuildNote;
+    void ShowGuildPanel();
+    void MembersTab(Guild::FLayout& UI);
+    void MissionsTab(Guild::FLayout& UI);
+    void RaidTab(Guild::FLayout& UI);
+    void ReportsTab(Guild::FLayout& UI);
+    void MemorialTab(Guild::FLayout& UI);
+
+    Members::FRaid Raid;
+    FVector Battlefield = FVector::ZeroVector;
+    struct FSquad { int32 Order = Squad::Follow; FVector At = FVector::ZeroVector; float Age = 100; };
+    FSquad Ranks[Members::Squads];
+    /** Squad under orders, or INDEX_NONE for all of them. */
+    int32 Commanded = INDEX_NONE;
+    /** The way the band is marching. */
+    FVector Heading = FVector::ForwardVector;
+    float Aftermath = 0;
+    TArray<TPair<int32,int32>> Arrivals;
+    UPROPERTY() TArray<TObjectPtr<AMonster>> Host;
+    TArray<USceneComponent*> Rings;
+    UPROPERTY() TArray<TObjectPtr<AHeir>> Bodies;
+    float BodyTime = 0;
+    TMap<int32,Members::FFighter> Beside;
+    TMap<int32,FFighterMind> Minds;
+    int32 Striker = INDEX_NONE;
+    FFighterMind& Mind(int32 Id) { return Minds.FindOrAdd(Id); }
+    /** Health of somebody at the hero's side, or null for everyone else. */
+    Members::FFighter* Fighter(int32 Id);
+    const Members::FFighter* Fighter(int32 Id) const { return const_cast<ACyradilController*>(this)->Fighter(Id); }
+    void BindMemberKeys();
+    void Order(int32 What);
+    void NextSquad();
+    /** World position of a raid's field, or false while there is no way there. */
+    bool FieldOf(int32 Place, FVector& Where) const;
+    static TConstArrayView<FQuarry> Quarries();
+    void TickRaid(float Delta);
+    void ReceiveHost();
+    void ShowOrders(float Delta);
+    /** Where somebody belongs under their squad's orders. */
+    FVector PostOf(const Members::FFighter& F) const;
+    /** Their station, or the hero's side if a wall is in the way. */
+    FVector MusterPoint(const Members::FFighter& F) const;
+    AMonster* ChooseEnemy(int32 Id, const Members::FFighter& F, FVector Here) const;
+    void Advance(int32 Id, AHeir* Person, FVector Goal, FVector Facing, float Speed, float Delta);
+    bool Tend(int32 Id, FVector Here, FVector& Goal, float Delta);
+    void HurtMember(int32 Id, int32 Damage);
+    void BuryMember(int32 Id, const FString& Cause);
+    void ShareKill(int32 Xp);
+    TSharedRef<SWidget> SquadBar();
+    void SmokeMembers(float Delta);
+
+    // The realms: rival guilds, letters and raids. Rules in Realms.h.
+public:
+    /** Opens the realms window, on one realm's page if given. */
+    void OpenDiplomacy(int32 Realm = INDEX_NONE);
+    /** Opens the page of the guild hall in a city. */
+    void OpenChapter(int32 Place);
+    /** Realm that rules a place, 11 for the player's guild, or INDEX_NONE for nobody. */
+    int32 RealmOwner(int32 Place) const;
+    /** What a realm thinks of the player's guild, -100 to 100. */
+    int32 Standing(int32 Realm) const;
+    bool AtWarWith(int32 Realm) const;
+    /** What shops in a place ask, in percent of the usual price. */
+    int32 Markup(int32 Place) const;
+    void TickRealms(float Delta);
+    /** The hero took a place in person, and leaves Garrison of the guild's soldiers there. */
+    void TakePlace(int32 Place, int32 Garrison = 0);
+    /** The guild finished work for a city. */
+    void CreditCity(int32 Place, int32 Fame);
+    /** Raiders are in the village. */
+    bool Besieged() const;
+    /** A building on fire, or INDEX_NONE. */
+    int32 BurningSite() const;
+    /** Members die for good, those who fell in the last raid before anyone else. Returns how many. */
+    int32 LoseFallen(int32 Count, const FString& Cause);
+    /** Members who fell in the last raid, worst hurt first. */
+    TArray<int32> FallenMembers;
+private:
+    friend class SRealmHerald;
+    friend struct FRaidFight;
+    struct FCourt
+    {
+        enum EPage { Overview, Realm, Letters, Holdings, Halls, Hall };
+        int32 Page = 0, Id = 0, Act = 0, Place = 0, Gift = 0, Letter = 0, City = 0, Land = 0, Share = 50, First = 0;
+        bool bAttack = false;
+        FString Note;
+    } Court;
+    bool bCourt = false;
+    float RealmClock = 0;
+    TSharedPtr<struct FRaidFight> Siege;
+    /** Seconds the raiders wait at the edge of the village for the hero to come home. */
+    float Muster = 0;
+    TWeakObjectPtr<AHeir> Visitor;
+    int32 VisitorLetter = 0;
+    void ToggleDiplomacy();
+    void Diplomacy();
+    void CourtRealms(Guild::FLayout& UI);
+    void CourtRealm(Guild::FLayout& UI);
+    void CourtLetters(Guild::FLayout& UI);
+    void CourtHoldings(Guild::FLayout& UI);
+    void CourtHalls(Guild::FLayout& UI);
+    void CourtHall(Guild::FLayout& UI);
+    /** What the rules need to know about the guild. Runs Do and takes its gold back. */
+    Realms::FGuild GuildNow() const;
+    bool WithGuild(TFunctionRef<bool(Realms::FGuild&)> Do);
+    void TickSiege(float Delta);
+    void StartSiege(int32 Id, float Delta);
+    void EndSiege(const Realms::FRaidOutcome& Outcome, TArray<int32> Burned);
+    void PlaceEnvoyDesk(USceneComponent* Root);
+    bool AtEnvoyDesk() const;
+    void TickEnvoy(float Delta);
+    bool UseRealms();
+    FString RealmsPrompt() const;
+    TSharedRef<SWidget> Herald(TSharedRef<SWidget> Under);
+    void SmokeRealms(float Delta);
 
     // Vellmoor, the walled harbour city opened with -Vellmoor. Its heir is temporary and never saved.
     friend struct FVellmoor;

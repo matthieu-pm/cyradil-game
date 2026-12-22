@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+PowderMoth.body
+PowderMoth.head
+PowderMoth.underL
+PowderMoth.underR
+PowderMoth.wingL
+PowderMoth.wingR

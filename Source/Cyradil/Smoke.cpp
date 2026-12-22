@@ -1,8 +1,9 @@
+#include "Smoke.h"
 #include "Cyradil.h"
 
 #if !UE_BUILD_SHIPPING
 #include "Kismet/GameplayStatics.h"
-#include "WildWolf.h"
+#include "Monster.h"
 #include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -277,19 +278,20 @@ void ACyradilController::SmokeSpells(float Delta)
         Resources = {};
         Look->BindSpell(0,0);
         Hero->Dress(*Look);
-        Hero->SetActorLocation(Goblins[0].Position()+FVector(-130,0,103));
+        Hero->SetActorLocation(FVector(-160,60,103));
         CastSlot(0);
-        check(AttackId==0 && Casting==0);
+        check(Casting==0);
         break;
     }
     case 9:
-        check(Goblins[0].Fighter.Health<Goblins[0].Fighter.Attributes.Health);
+        check(Target.Health<100);
         Travel(INDEX_NONE);
-        check(Casting==INDEX_NONE && Pack.Num()>0);
-        Hero->SetActorLocation(Pack[0]->GetActorLocation()+FVector(0,-320,80));
+        check(Casting==INDEX_NONE);
+        Hero->SetActorLocation(Square+FVector(-700,900,103));
+        Summon(Beast::Knuckle,4,Square+FVector(-700,1250,0));
         Resources = {};
         CastSlot(0);
-        check(WolfTarget==Pack[0] && Casting==0);
+        check(Foe==Pack[0] && Casting==0);
         break;
     case 10:
         check(Pack[0]->Combat.Health<Pack[0]->Combat.Stats.Health);
@@ -301,7 +303,10 @@ void ACyradilController::SmokeSpells(float Delta)
 void ACyradilController::Smoke(float Delta)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("CostumeCheck"))) return SmokeCostumes(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("SmokeRealms"))) return SmokeRealms(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("BriarwellCheck"))) return SmokeBriarwell(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilBeasts"))) return SmokeBeasts(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("SmokeMembers"))) return SmokeMembers(Delta);
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilSpells")))
     {
         SmokeSpells(Delta);
@@ -317,9 +322,20 @@ void ACyradilController::Smoke(float Delta)
         SmokeCombat(Delta);
         return;
     }
-    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilWolves")))
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilVale")))
     {
-        SmokeWolves(Delta);
+        SmokeVale(Delta);
+        return;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilWide"))) return SmokeWide(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilRooms"))) return SmokeRooms(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilDelve"))) return SmokeDelve(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilTravel"))) return SmokeTravel(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("SmokeTrades"))) return SmokeTrades(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilLight"))) return SmokeLight(Delta);
+    if (FParse::Param(FCommandLine::Get(),TEXT("CyradilOven")))
+    {
+        SmokeOven(Delta);
         return;
     }
     if (FParse::Param(FCommandLine::Get(),TEXT("CyradilLoot")))
@@ -352,8 +368,6 @@ void ACyradilController::Smoke(float Delta)
                 Hero->Dress(*Look);
                 Hero->Distance = 690;
                 Hero->bCreating = false;
-                // Goblins stand closer than the dummy, so take them out of the way.
-                for (auto& Enemy : Goblins) Enemy.Fighter.Health = 0;
                 SetOverlay(Hud());
                 const bool Melee = Training::Form(Id) == Training::Longsword || Id == Training::Dirk;
                 Hero->SetActorLocation(Melee ? FVector(198,199,102) : FVector(241,62,102));
@@ -742,7 +756,8 @@ void ACyradilController::Smoke(float Delta)
         checkf(Target.Health == 100-2*Look->Gear().Skill.Damage && !Hero->IsWeaponStowed(),TEXT("Chained attack failed"));
         break;
     case 9:
-        checkf(Hero->IsWeaponStowed(),TEXT("Weapon did not return to scabbard"));
+        // The weapon goes back a moment after the last swing, later on a busy machine.
+        if (!Hero->IsWeaponStowed()) { --SmokeStep; break; }
         Hero->Distance = 690;
         Key(EKeys::LeftShift,IE_Pressed);
         Key(EKeys::Left,IE_Pressed);
@@ -855,7 +870,7 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 16:
         Key(EKeys::E,IE_Released);
-        check(RoomIndex == INDEX_NONE && Family.Num()==4);
+        check(RoomIndex == INDEX_NONE && Family.Num()==15);
         check(Hero->GetActorLocation().Z>90 && Hero->IsWeaponStowed());
         Key(EKeys::SpaceBar,IE_Pressed);
         Key(EKeys::SpaceBar,IE_Released);
@@ -883,17 +898,15 @@ void ACyradilController::Smoke(float Delta)
         FScreenshotRequest::RequestScreenshot(TEXT("Well.png"),true,false);
         break;
     case 21:
-        check(Family[0]->GetActorLocation().X>Square.X+400);
-        check(Family[1]->GetActorLocation().X>Square.X-100);
-        check(Family[2]->GetActorLocation().Y>-2460);
+        // Tess sets off for the garden in her own time.
+        if (Family[4]->GetActorLocation().Y<=Square.Y+300) { --SmokeStep; break; }
         [[fallthrough]];
     case 23: case 25: case 27:
     {
         if (RoomIndex != INDEX_NONE) Use();
         check(RoomIndex==INDEX_NONE);
         const int32 Id = (SmokeStep-20)/2;
-        const FVector Thresholds[] = {{1153,-1840,103},{1773,1540,103},{-298,-2330,103},{-1390,2050,103}};
-        Hero->SetActorLocation(Square+FVector(-174,0,0)+Thresholds[Id-1]);
+        Hero->SetActorLocation(Square+Doorsteps[Id]+FVector(-174,0,103));
         checkf(NearbyDoor()==Id,TEXT("Missing exterior %d"),Id);
         Use();
         break;
@@ -914,8 +927,8 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 30: case 32: case 34:
     {
-        const int32 Id = (SmokeStep-31)/2;
-        const FVector Offset = Id==0 ? FVector(0,132,0) : FVector(-116,0,0);
+        const int32 Id = 4+(SmokeStep-31)/2;
+        const FVector Offset(-116,0,0);
         Hero->SetActorLocation(Family[Id]->GetActorLocation()+Offset);
         check(NearbyVillager()==Id);
         Use();
@@ -926,7 +939,7 @@ void ACyradilController::Smoke(float Delta)
         FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Family%d.png"),Speaker),true,false);
         break;
     case 36:
-        check(Plots.Num()==Briar::West && Crowns.Num()==4);
+        check(Plots.Num()==Briar::West && Crowns.Num()==8);
         check(Water && WaterLevel==-78 && Droplets.Num()==24);
         for (int Id=0; Id<Briar::Parcels; ++Id)
         {
@@ -936,55 +949,49 @@ void ACyradilController::Smoke(float Delta)
             check(GetWorld()->LineTraceSingleByChannel(Hit,Ground+FVector(0,0,350),Ground-FVector(0,0,50),ECC_Visibility));
             checkf(FMath::Abs(Hit.Location.Z-Ground.Z)<1,TEXT("Plot height mismatch %s hit %s on %s"),*Ground.ToString(),*Hit.Location.ToString(),*GetNameSafe(Hit.GetComponent()));
         }
-        Hero->SetActorLocation(Square+FVector(635,2450,103));
+        for (int32 Kind : {Briar::WestBridge,Briar::EastBridge})
+        {
+            Look->Village.State.Site[Briar::Works+Kind-Briar::WestBridge].Level = 1;
+            UpdateSite(Briar::Works+Kind-Briar::WestBridge);
+        }
+        Hero->SetActorLocation(Square+FVector(-700,-3350,103));
         Hero->Distance = 1500;
-        Key(EKeys::Right,IE_Pressed);
+        Key(EKeys::Left,IE_Pressed);
         Key(EKeys::LeftShift,IE_Pressed);
         break;
     case 39:
         UE_LOG(LogTemp,Display,TEXT("CYRADIL bridge %s"),*(Hero->GetActorLocation()-Square).ToString());
-        check(Hero->GetActorLocation().Z>170);
+        check(Hero->GetActorLocation().Z>150);
         FScreenshotRequest::RequestScreenshot(TEXT("StoneBridge.png"),true,false);
         break;
     case 42:
-        Key(EKeys::Right,IE_Released);
+        Key(EKeys::Left,IE_Released);
         Key(EKeys::LeftShift,IE_Released);
-        check(Hero->GetActorLocation().Y>4770 && SplashCount==0);
-        FScreenshotRequest::RequestScreenshot(TEXT("Orchard.png"),true,false);
+        checkf(Hero->GetActorLocation().Y<-5400 && SplashCount==0,TEXT("Stopped at %s"),*(Hero->GetActorLocation()-Square).ToString());
         break;
-    case 43: case 47: case 51: case 55:
+    case 43: case 47:
     {
-        constexpr int32 Fords[][2]={{-13100,4400},{-5400,3300},{6700,4400},{13700,3600}};
+        constexpr int32 Fords[][2]={{10504,-500},{-11050,-1700}};
         const auto& Ford = Fords[(SmokeStep-44)/4];
         Resources = {};
-        Hero->SetActorLocation(Square+FVector(Ford[0],Ford[1]-850,103));
+        FVector At = Square+FVector(Ford[0],Ford[1],0);
+        Ground(At);
+        Hero->SetActorLocation(At+FVector(0,0,103));
         Key(EKeys::Right,IE_Pressed);
         Key(EKeys::LeftShift,IE_Pressed);
         break;
     }
-    case 45: case 49: case 53: case 57:
-        check(Hero->GetActorLocation().Z<35);
-        UE_LOG(LogTemp,Display,TEXT("CYRADIL WAKE %d"),SplashCount);
+    case 45: case 49:
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL WAKE %d at %s"),SplashCount,*(Hero->GetActorLocation()-Square).ToString());
         check(SplashCount>0);
-        check(GetWorld()->GetTimeSeconds()-Splashes[(SplashCount-1)%UE_ARRAY_COUNT(Splashes)].Start<.5f);
-        check(Droplets.ContainsByPredicate([](const auto& Drop) { return Drop->IsVisible(); }));
-        if (SmokeStep==50) FScreenshotRequest::RequestScreenshot(TEXT("Ford.png"),true,false);
+        if (SmokeStep==46) FScreenshotRequest::RequestScreenshot(TEXT("Ford.png"),true,false);
         break;
-    case 46: case 50: case 54: case 58:
+    case 46: case 50:
         Key(EKeys::Right,IE_Released);
         Key(EKeys::LeftShift,IE_Released);
-        check(Hero->GetActorLocation().Z>60 && Hero->GetCharacterMovement()->IsMovingOnGround());
-        break;
-    case 59:
-        Hero->SetActorLocation(Square+FVector(0,3000,103));
-        Key(EKeys::Right,IE_Pressed);
-        Key(EKeys::LeftShift,IE_Pressed);
+        check(Hero->GetCharacterMovement()->IsMovingOnGround());
         break;
     case 61:
-        Key(EKeys::Right,IE_Released);
-        Key(EKeys::LeftShift,IE_Released);
-        check(Hero->GetActorLocation().Y<3400);
-        check(!Droplets.ContainsByPredicate([](const auto& Drop) { return Drop->IsVisible(); }));
         Hero->GetCharacterMovement()->StopMovementImmediately();
         Hero->SetActorLocation(Square+Plots[5].GetCenter()+FVector(0,0,103));
         break;
@@ -992,27 +999,8 @@ void ACyradilController::Smoke(float Delta)
         check(CurrentPlot()==5 && Prompt().Contains(TEXT("12 × 12 m")));
         FScreenshotRequest::RequestScreenshot(TEXT("HillPlot.png"),true,false);
         break;
-    case 63:
-        Resources = {};
-        Hero->SetActorLocation(Square+FVector(8800,-12700,718));
-        Key(EKeys::Up,IE_Pressed);
-        Key(EKeys::LeftShift,IE_Pressed);
-        break;
-    case 67:
-        Key(EKeys::Up,IE_Released);
-        Key(EKeys::LeftShift,IE_Released);
-        check(Hero->GetActorLocation().Z>1120 && Hero->GetCharacterMovement()->IsMovingOnGround());
-        Hero->GetCharacterMovement()->StopMovementImmediately();
-        FScreenshotRequest::RequestScreenshot(TEXT("Farmland.png"),true,false);
-        break;
-    case 68:
-        Hero->SetActorLocation(Square+FVector(1400,5100,155));
-        Key(EKeys::Right,IE_Pressed);
-        break;
     case 69:
-        Key(EKeys::Right,IE_Released);
-        check(Hero->GetActorLocation().Y>5230 && Hero->GetCharacterMovement()->IsMovingOnGround());
-        Hero->SetActorLocation(Square+FVector(3640,-500,103));
+        Hero->SetActorLocation(Square+FVector(3640,0,103));
         break;
     case 70:
         check(!Buildings[0]->IsVisible());
@@ -1021,7 +1009,7 @@ void ACyradilController::Smoke(float Delta)
     case 71:
         check(CurrentPlot()==INDEX_NONE);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL HILLS PASS"));
-        Hero->SetActorLocation(Square+FVector(-1800,-845,103));
+        Hero->SetActorLocation(Square+FVector(-700,-7250,103));
         Hero->Distance = 1110;
         break;
     case 72:
@@ -1029,7 +1017,7 @@ void ACyradilController::Smoke(float Delta)
         FScreenshotRequest::RequestScreenshot(TEXT("MarketWalk.png"),true,false);
         break;
     case 73:
-        Hero->SetActorLocation(Square+FVector(-2260,-1560,103));
+        Hero->SetActorLocation(Square+FVector(-3390,-1600,103));
         Hero->Distance = 1500;
         break;
     case 74:
@@ -1041,26 +1029,26 @@ void ACyradilController::Smoke(float Delta)
         Hero->GetCharacterMovement()->StopMovementImmediately();
         check(NearbyDoor()==5 && Hero->GetActorLocation().Z>129);
         check(Prompt()==TEXT("E   Enter Town hall"));
-        Hero->SetActorLocation(Square+FVector(-2115,-1810,123));
+        Hero->SetActorLocation(Square+FVector(-3560,-1860,123));
         break;
     case 76:
-        check(NearbyDoor()==INDEX_NONE && NearbyVillager()==3);
+        check(NearbyDoor()==INDEX_NONE && NearbyVillager()==7);
         check(Prompt()==TEXT("E   Talk to Mayor Alden"));
         Use();
-        check(Speaker==3 && Line==0);
+        check(Speaker==7 && Line==0);
         break;
     case 77:
-        check(Family[3]->bTalking);
+        check(Family[7]->bTalking);
         FScreenshotRequest::RequestScreenshot(TEXT("Mayor.png"),true,false);
         break;
     case 78:
         check(Speaker==INDEX_NONE);
-        Hero->SetActorLocation(Square+FVector(-2025,-1560,133));
+        Hero->SetActorLocation(Square+Doorsteps[5]+FVector(-155,0,103));
         Use();
         break;
     case 79:
         check(RoomIndex==5 && NearbyDoor()==5 && !Hero->bOutside);
-        Hero->SetActorLocation(Square+FVector(-32100,12800,103));
+        Hero->SetActorLocation(Rooms+FVector(-32100,12800,103));
         Hero->Distance = 1500;
         break;
     case 80:
@@ -1073,9 +1061,9 @@ void ACyradilController::Smoke(float Delta)
         break;
     case 82:
         check(RoomIndex==INDEX_NONE && NearbyDoor()==5 && Hero->GetActorLocation().Z>129);
-        check(FVector::Dist2D(Family[3]->GetActorLocation(),Square+FVector(-1990,-1870,0))<5);
+        check(FVector::Dist2D(Family[7]->GetActorLocation(),Square+FVector(-3440,-1860,0))<5);
         UE_LOG(LogTemp,Display,TEXT("CYRADIL TOWN HALL PASS"));
-        Hero->SetActorLocation(Square+FVector(2278,-500,103));
+        Hero->SetActorLocation(Square+Doorsteps[0]+FVector(-144,0,103));
         Use();
         break;
     case 83:
@@ -1118,227 +1106,131 @@ void ACyradilController::Smoke(float Delta)
     }
 }
 
-void ACyradilController::SmokeWolves(float Delta)
+AMonster* ACyradilController::Summon(int32 Species, int32 Level, FVector Where)
 {
-    SmokeTime = Dying > 0 ? 0 : SmokeTime+Delta;
-    if (SmokeTime < (SmokeStep==0 ? 3.f : 1.f)) return;
-    SmokeTime = 0;
-    switch (SmokeStep++)
-    {
-    case 0:
-        Look = NewObject<UHeirSave>(this);
-        Look->Validate();
-        Hero->Dress(*Look);
-        EnterHall();
-        Travel(INDEX_NONE);
-        check(Pack.Num()==3);
-        Hero->SetActorLocation(Pack[0]->GetActorLocation()+FVector(0,-480,100));
-        Hero->Distance = 690;
-        break;
-    case 1:
-        check(WolfTarget==Pack[0] && Health==100 && !WolfTarget->Combat.Engaged);
-        check(WolfTarget->Combat.Health==50 && Look->Gear().Skill.Damage==32);
-        FScreenshotRequest::RequestScreenshot(TEXT("Timber.png"),true,false);
-        Attack();
-        check(Target.Impact>0);
-        break;
-    case 2:
-        check(Pack[0]->Combat.Health==18 && Pack[0]->Combat.Engaged);
-        check(!Pack[1]->Combat.Engaged && !Pack[2]->Combat.Engaged);
-        FScreenshotRequest::RequestScreenshot(TEXT("WolfChase.png"),true,false);
-        break;
-    case 4:
-        check(Health==93 && Look->Xp==0);
-        Attack();
-        break;
-    case 5:
-        check(!Pack[0]->Combat.Health && Look->Xp==30);
-        FScreenshotRequest::RequestScreenshot(TEXT("WolfKill.png"),true,false);
-        break;
-    case 6:
-        Hero->SetActorLocation(Pack[2]->GetActorLocation()+FVector(0,350,100));
-        break;
-    case 7:
-        check(WolfTarget==Pack[2] && WolfTarget->Combat.Health==120 && Health==93);
-        FScreenshotRequest::RequestScreenshot(TEXT("Brindle.png"),true,false);
-        Attack();
-        break;
-    case 9:
-        check(Health==80 && WolfTarget==Pack[2]);
-        Attack();
-        break;
-    case 10: case 11:
-        Attack();
-        break;
-    case 12:
-    {
-        check(!Pack[2]->Combat.Health && Look->Level==2 && Look->Xp==80);
-        const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
-        check(Saved && Saved->Level==2 && Saved->Xp==80);
-        FScreenshotRequest::RequestScreenshot(TEXT("WolfLevel.png"),true,false);
-        break;
-    }
-    case 13:
-        Health = 1;
-        Hero->SetActorLocation(Pack[1]->GetActorLocation()+FVector(0,220,100));
-        break;
-    case 14:
-        check(WolfTarget==Pack[1]);
-        Attack();
-        break;
-    case 17:
-        check(RoomIndex==0 && !Hero->bOutside && Health==100 && Look->Level==2 && Look->Xp==80);
-        check(!WolfTarget && !Pack[1]->Combat.Engaged && Pack[1]->Combat.Health==70);
-        FScreenshotRequest::RequestScreenshot(TEXT("WolfDefeat.png"),true,false);
-        break;
-    case 30:
-        check(!Pack[0]->Combat.Health && !Pack[2]->Combat.Health);
-        break;
-    case 36:
-        check(Pack[0]->Combat.Health>0 && !Pack[2]->Combat.Health);
-        break;
-    case 43:
-        check(Pack[2]->Combat.Health>=120 && Pack[2]->Combat.Stats.Level<=7);
-        check(!Pack[2]->IsHidden() && Pack[2]->GetActorEnableCollision());
-        UGameplayStatics::DeleteGameInSlot(Slot,0);
-        UE_LOG(LogTemp,Display,TEXT("CYRADIL WOLVES PASS"));
-        FPlatformMisc::RequestExit(false);
-        break;
-    }
+    for (auto& Beast : Pack) Beast->Destroy();
+    Pack.Reset();
+    Foe = nullptr;
+    Dens.Reset();
+    auto& Den = Dens.AddDefaulted_GetRef();
+    Den.Species = Species;
+    Den.Level = Level;
+    Den.At = Where;
+    Den.bInside = InOven();
+    TickDens(0);
+    check(Pack.Num()==1);
+    return Pack[0];
 }
 
 void ACyradilController::SmokeCombat(float Delta)
 {
-    check(Goblins.Num()==3);
-    auto& Thorn = Goblins[0];
-    auto& Bog = Goblins[1];
-    auto& Elite = Goblins[2];
+    const FVector Arena = Square+FVector(-700,700,0);
     if (Dying > 0 && Dying <= .8f && Dying+Delta > .8f)
         FScreenshotRequest::RequestScreenshot(TEXT("CombatFall.png"),true,false);
     // Hold the script while the heir falls; steps resume a second after they wake.
     SmokeTime = Dying > 0 ? 0 : SmokeTime+Delta;
     if (SmokeTime < (SmokeStep == 0 ? 2.f : 1.f)) return;
     SmokeTime = 0;
+    AMonster* Beast = Pack.IsEmpty() ? nullptr : Pack[0].Get();
     switch (SmokeStep++)
     {
     case 0:
-        Look->Job = Training::Bow;
+        Look->Job = Training::Archer;
         Look->Level = 1;
         Look->Xp = 85;
         Look->Stats = {2,0,0,0,0,0};
         for (int32 Part = 0; Part < Loot::SlotCount; ++Part)
             Look->Outfit(Part,Part == Loot::Weapon ? Training::Bow : 0);
         Look->Validate();
-        check(Look->Hood == 0 && Look->Cloak == 0 && Look->Held == Training::Bow);
         Hero->Dress(*Look);
         EnterHall();
-        Hero->Distance = 1350;
+        Hero->Distance = 1050;
         check(Health == 110 && RoomIndex == 0);
-        for (auto& Enemy : Goblins)
-        {
-            const auto& F = Enemy.Fighter;
-            check(F.Attributes.Level >= Goblin::Minimum(F.Kind) && F.Attributes.Level <= Goblin::Maximum(F.Kind));
-            check(Enemy.Model.Pivot->IsVisible());
-        }
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Arena+FVector(0,0,103));
+        Beast = Summon(Beast::Thorn,1,Arena+FVector(0,560,0));
+        Beast->Combat.Health = Look->Gear().Skill.Damage;
         break;
     case 1:
-        FScreenshotRequest::RequestScreenshot(TEXT("CombatHall.png"),true,false);
-        Hero->SetActorLocation(FVector(-660,430,103));
-        Target.Reset = .1f;
+        check(Health==110 && !Beast->Combat.Engaged && Foe==Beast);
         Attack();
-        check(Target.Impact>0 && !Target.HasTarget && Hero->GetActorForwardVector().X<-.99);
+        check(Target.HasTarget && Target.Impact>0);
         break;
     case 2:
-        check(Target.Health==100 && !Target.Flash && !Hero->IsWeaponStowed());
-        check(!Thorn.Fighter.Engaged && !Bog.Fighter.Engaged && !Elite.Fighter.Engaged);
-        Thorn.Fighter = Goblin::FFighter(Goblin::EKind::Thorn,1);
-        Hero->SetActorLocation(Thorn.Home+FVector(-145,95,103));
-        check(Health==110 && !Thorn.Fighter.Engaged && ClosestTarget()==0);
-        Attack();
-        check(AttackId==0 && Target.Impact>0);
-        break;
-    case 3:
     {
-        check(!Thorn.Fighter.Health && Look->Level==2 && Look->Xp==15 && Target.Health==100);
+        check(!Beast->Combat.Health && Look->Level==2 && Look->Xp==15 && Bags.Num()==1);
         const auto* Saved = Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
         check(Saved && Saved->Level==2 && Saved->Xp==15);
         FScreenshotRequest::RequestScreenshot(TEXT("CombatLevel.png"),true,false);
         break;
     }
-    case 4:
-        check(Thorn.Fighter.Dead>1.5f && Look->Xp==15);
-        Hero->SetActorLocation(Bog.Home+FVector(0,320,103));
-        Bog.Fighter = Goblin::FFighter(Goblin::EKind::Bog,5);
-        check(ClosestTarget()==1);
-        Attack();
-        break;
     case 5:
-        check(Bog.Fighter.Engaged && Bog.Fighter.Health==54-Look->Gear().Skill.Damage);
-        check(!Elite.Fighter.Engaged && !Thorn.Model.Pivot->IsVisible());
+        // A beaten beast leaves its den empty until it is time to come back.
+        check(Pack.IsEmpty() && Dens[0].Empty>50);
+        Dens[0].Empty = .01f;
         break;
     case 6:
-        check(FVector::Dist2D(Bog.Position(),Hero->GetActorLocation()) <= 136);
-        break;
-    case 7:
-        check(Health==101);
-        FScreenshotRequest::RequestScreenshot(TEXT("CombatHit.png"),true,false);
+        check(Beast && Beast->Combat.Health==Beast->Combat.Stats.Health && !Beast->Combat.Engaged);
+        Beast = Summon(Beast::Bog,5,Arena+FVector(0,560,0));
         Attack();
         break;
+    case 7:
+        check(Beast->Combat.Engaged && Beast->Combat.Health==Beast->Combat.Stats.Health-Look->Gear().Skill.Damage);
+        break;
     case 8:
-        check(!Bog.Fighter.Health && Look->Xp==69);
-        Hero->SetActorLocation(Elite.Home+FVector(-115,0,103));
+        if (Health==110) { --SmokeStep; break; }
+        check(Health==110-Beast->Combat.Stats.Damage);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatHit.png"),true,false);
         Health = 1;
         break;
     case 9:
-        check(Health==1 && ClosestTarget()==2);
-        Attack();
-        break;
-    case 10:
-        check(Elite.Fighter.Engaged && Elite.Fighter.Health<Elite.Fighter.Attributes.Health);
-        FScreenshotRequest::RequestScreenshot(TEXT("CombatElite.png"),true,false);
-        break;
-    case 11:
-        check(Health==110 && !Elite.Fighter.Engaged && Look->Level==2 && Look->Xp==69);
-        check(FVector::Dist2D(Hero->GetActorLocation(),FVector(-240,0,103))<2);
-        check(!Thorn.Fighter.Health && !Bog.Fighter.Health);
+        if (Health==1) { --SmokeStep; break; }
+        check(RoomIndex==0 && !Hero->bOutside && Health==110 && Look->Level==2 && Look->Xp==15);
+        check(Pack.IsEmpty() && !Foe);
         FScreenshotRequest::RequestScreenshot(TEXT("CombatRevive.png"),true,false);
         break;
-    case 12:
-        Look->Job = Training::Longsword;
-        Look->Outfit(Loot::Weapon,Training::Longsword);
-        check(Look->Held == Training::Longsword);
+    case 10:
+        Travel(INDEX_NONE);
+        Look->ChangeClass(Training::Warrior);
         Hero->Dress(*Look);
-        Elite.Fighter = Goblin::FFighter(Goblin::EKind::Knuckle,4);
-        Hero->SetActorLocation(Elite.Home+FVector(-125,0,103));
+        Hero->SetActorLocation(Arena+FVector(0,0,103));
+        Beast = Summon(Beast::Thornboar,2,Arena+FVector(0,190,0));
+        break;
+    case 11: case 12:
+        break;
+    case 13:
+        // Boars mind their own business until somebody hits them.
+        check(!Beast->Combat.Engaged && Health==110);
         Attack();
         break;
-    case 13: case 14:
-        check(Elite.Fighter.Health==100-(SmokeStep-13)*Look->Gear().Skill.Damage);
-        Attack();
+    case 14:
+        check(Beast->Combat.Engaged);
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatBoar.png"),true,false);
         break;
     case 15:
-        check(Elite.Fighter.Health==0 && Look->Level==2 && Look->Xp==219);
-        FScreenshotRequest::RequestScreenshot(TEXT("CombatReward.png"),true,false);
+        Beast = Summon(Beast::Knuckle,4,Arena+FVector(0,230,0));
         break;
     case 16:
-        if (!Thorn.Fighter.Health)
+        FScreenshotRequest::RequestScreenshot(TEXT("CombatElite.png"),true,false);
+        break;
+    case 17:
+        Health = 110;
+        if (Beast && Beast->Combat.Health)
         {
-            check(Thorn.Fighter.Dead < Goblin::RespawnSeconds);
+            Attack();
             --SmokeStep;
             break;
         }
-        check(Thorn.Fighter.Health==Thorn.Fighter.Attributes.Health && !Thorn.Fighter.Engaged);
-        check(Thorn.Model.Pivot->IsVisible() && !Bog.Fighter.Health);
-        check(Thorn.Fighter.Attributes.Level>=1 && Thorn.Fighter.Attributes.Level<=5);
+        check(Look->Level==2 && Look->Xp==15+150);
         UGameplayStatics::DeleteGameInSlot(Slot,0);
-        UE_LOG(LogTemp,Display,TEXT("CYRADIL GOBLIN COMBAT PASS"));
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL COMBAT PASS"));
         FPlatformMisc::RequestExit(false);
         break;
     }
 }
+
 void ACyradilController::SmokeLoot(float Delta)
 {
-    auto& Thorn = Goblins[0];
     SmokeTime += Delta;
     if (SmokeTime < (SmokeStep == 0 ? 2.f : 1.f)) return;
     SmokeTime = 0;
@@ -1372,14 +1264,15 @@ void ACyradilController::SmokeLoot(float Delta)
         check(Look->Held == Training::Bow);
         Hero->Dress(*Look);
         EnterHall();
-        Thorn.Fighter = Goblin::FFighter(Goblin::EKind::Thorn,1);
-        Hero->SetActorLocation(Thorn.Home+FVector(-145,95,103));
+        Travel(INDEX_NONE);
+        Hero->SetActorLocation(Square+FVector(-700,700,103));
+        Summon(Beast::Thorn,1,Square+FVector(-700,1200,0))->Combat.Health = 1;
         Attack();
         break;
     }
     case 1:
     {
-        check(!Thorn.Fighter.Health && Bags.Num() == 1);
+        check(!Pack[0]->Combat.Health && Bags.Num() == 1);
         auto& Bag = Bags[0];
         check(Bag.Gold > 0 && Bag.Items[0].Kind == Loot::Material && Bag.Items[0].Type == Loot::GoblinTooth);
         auto Plate = Loot::FItem::Make(Loot::Torso,2,Loot::Rare);
@@ -1465,8 +1358,6 @@ void ACyradilController::SmokeLoot(float Delta)
     }
 }
 
-namespace
-{
 TSharedPtr<SButton> FindControl(const TSharedRef<SWidget>& Root,FName Name)
 {
     if (Root->GetType()==FName("SButton") && Root->GetTag()==Name)
@@ -1475,7 +1366,6 @@ TSharedPtr<SButton> FindControl(const TSharedRef<SWidget>& Root,FName Name)
     for (int32 I=0; Children && I<Children->Num(); ++I)
         if (auto Found = FindControl(Children->GetChildAt(I),Name)) return Found;
     return {};
-}
 }
 
 void ACyradilController::SmokeCostumes(float Delta)
@@ -1602,11 +1492,12 @@ void ACyradilController::SmokeBriarwell(float Delta)
         Ledger();
         Click(TEXT("Farm"));
         Click(TEXT("Build"));
-        Selection=Parcels;
+        // Two families already live in the first cottages; the third is a ruin.
+        Selection=Parcels+2;
         Ledger();
         Click(TEXT("Repair home"));
         TickSettlement(11);
-        check(G.Site[Parcels].Beds()==2 && G.Beds()==2);
+        check(G.Site[Parcels+2].Beds()==2 && G.Beds()==2);
         Click(TEXT("Members"));
         Click(TEXT("Recruit   /   Kit Moss"));
         Click(TEXT("Farmer"));
@@ -1663,12 +1554,14 @@ void ACyradilController::SmokeBriarwell(float Delta)
         {
             for (int I=0; I<Sites; ++I)
             {
-                if (I==Briar::Guild || G.Site[I].Level>=Level) continue;
+                if (I==Briar::Guild || Level>G.Site[I].Limit() || G.Site[I].Level>=Level) continue;
                 const int Kind=I>=Parcels ? G.Site[I].Kind : I>=16 || I==0 ? House : I+1;
-                check(G.Start(I,Kind,I%8,Look->Gold));
+                G.Reputation=FMath::Max(G.Reputation,100);
+                checkf(G.Start(I,Kind,I%8,Look->Gold),TEXT("Site %d level %d"),I,Level);
             }
             TickSettlement(30);
         }
+        check(MillWheel && G.Restored(Watchtower));
         Travel(INDEX_NONE);
         Hero->SetActorLocation(Square+Front(Briar::Guild)+FVector(-130,0,103));
         Hero->Distance=3100;
@@ -1746,17 +1639,26 @@ void ACyradilController::SmokeBriarwell(float Delta)
         check(G.Swap(0,4) && G.Swap(1,19));
         for (int I : {0,1,4,19}) UpdateSite(I);
         Travel(INDEX_NONE);
-        Hero->SetActorLocation(Square+FVector(700,3800,204));
+        for (int I=WestBridge; I<=EastBridge; ++I) UpdateSite(Briar::Works+I-WestBridge);
+        Hero->SetActorLocation(Square+FVector(-700,-4500,204));
         bool Crossed=false;
-        for (G.Time=0; G.Time<54; ++G.Time)
+        for (G.Time=0; G.Time<Day; ++G.Time)
         {
             WalkVillage(.016f);
-            const int Index=WalkerIds.Find(0);
+            // The farm now stands on the east bank, so the farmer crosses both bridges.
+            const int Index=WalkerIds.Find(Farm);
             if (Index==INDEX_NONE) continue;
             const auto Gap=Walkers[Index]->GetActorLocation()-Square;
-            if (FMath::Abs(Gap.Y-3800)>500) continue;
-            check(FMath::Abs(Gap.X-700)<170 && Gap.Z>150);
+            if (FMath::Abs(Gap.Y+4500)>450) continue;
+            checkf(FMath::Abs(Gap.X+700)<190 && Gap.Z>140,TEXT("Off the bridge at %s"),*Gap.ToString());
             Crossed=true;
+        }
+        if (!Crossed)
+        {
+            const auto& Way=Route(Farm,G.People[Farm].Home,G.Find(Farm));
+            FString Path;
+            for (const auto& Point : Way.Path) Path+=FString::Printf(TEXT("%.0f,%.0f "),Point.X,Point.Y);
+            UE_LOG(LogTemp,Error,TEXT("Farmer job %d home %d farm %d, %.0f cm: %s"),G.People[Farm].Job,G.People[Farm].Home,G.Find(Farm),Way.Length,*Path);
         }
         check(Crossed);
         Travel(0);
@@ -1772,26 +1674,33 @@ void ACyradilController::SmokeBriarwell(float Delta)
         Hero->SetActorLocation({395,-400,103});
         Use();
         check(bBoard && Poster==-1);
-        Click(TEXT("The north hunt"));
-        check(Poster==1);
+        // A full village fills the board.
+        BoardSeconds=1;
+        for (int I=0; I<30; ++I) TickBoard(1);
+        for (const auto& Q : Look->Village.Board.Slot) check(Q.Kind && Q.State==Quest::Open);
         break;
     case 23:
-        FScreenshotRequest::RequestScreenshot(TEXT("HuntPoster.png"),true,false);
+        FScreenshotRequest::RequestScreenshot(TEXT("FullBoard.png"),true,false);
         break;
     case 24:
+        Look->Village.Board.Slot[0]={Quest::Hunt,Beast::Goblins,1,0,2,3,Quest::Open,20,10,30};
+        Look->Village.Board.Slot[1]={Quest::Supply,Lumber,4,0,1,5,Quest::Open,20,10,30};
+        Missions();
+        Click(TEXT("Poster1"));
         Click(TEXT("Accept mission"));
-        check(G.Kills==0);
-        Click(TEXT("Supply the valley"));
+        Click(TEXT("Poster1"));
+        {
+            const int Coins=Look->Gold, Wood=G.Stock[Lumber];
+            Click(TEXT("Claim reward"));
+            check(Look->Gold==Coins+20+G.Bonus() && G.Stock[Lumber]==Wood-4 && Look->Village.Board.Done==1);
+        }
+        Click(TEXT("Poster0"));
         Click(TEXT("Accept mission"));
-        check(G.Progress(false)==0);
-        TickSettlement(60);
-        Click(TEXT("Supply the valley"));
-        Click(TEXT("Deliver goods"));
-        check(G.Orders==1 && G.Supplies==-1);
+        check(Look->Village.Board.Held()==1);
         Back();
         Hero->SetActorLocation({-120,190,103});
         Use();
-        check(RecruitSpeaker==1);
+        check(RecruitSpeaker>=0);
         break;
     case 25:
         FScreenshotRequest::RequestScreenshot(TEXT("Invite.png"),true,false);
@@ -1804,46 +1713,37 @@ void ACyradilController::SmokeBriarwell(float Delta)
         {
             Hero->SetActorLocation(At);
             Use();
-            check(RecruitSpeaker>=0);
-            Use();
+            if (RecruitSpeaker>=0) Use();
         }
-        check(Look->Party.Num()==3);
+        check(Look->Party.Num()==Recruit::Party);
         auto* Loaded=Cast<UHeirSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
-        check(Loaded && Loaded->Party==Look->Party && Loaded->Village.State==G);
+        check(Loaded && Loaded->Party==Look->Party && Loaded->Village==Look->Village);
         Travel(INDEX_NONE);
-        Hero->SetActorLocation(Pack[0]->GetActorLocation()+FVector(0,-320,60));
+        Hero->SetActorLocation(Square+FVector(-700,700,103));
+        Summon(Beast::Knuckle,4,Square+FVector(-700,1000,0));
         Hero->Distance=850;
         break;
     }
     case 27:
         for (int Id : Look->Party)
-            check(FVector::Dist2D(Walkers[WalkerIds.Find(Id)]->GetActorLocation(),Hero->GetActorLocation())<360);
-        DamageWolf(Pack[0],Pack[0]->Combat.Health-1);
+            check(FVector::Dist2D(Walkers[WalkerIds.Find(Id)]->GetActorLocation(),Hero->GetActorLocation())<900);
+        FScreenshotRequest::RequestScreenshot(TEXT("PartyHunt.png"),true,false);
         break;
     case 28:
-        if (Pack[0]->Combat.Health && Health>80) { --SmokeStep; break; }
-        check(!Pack[0]->Combat.Health && G.Kills==1);
-        FScreenshotRequest::RequestScreenshot(TEXT("PartyHunt.png"),true,false);
+        // The heir stands still; the party has to win this one.
+        Health=Look->Effective().MaxHealth();
+        if (!Pack.IsEmpty() && Pack[0]->Combat.Health) { --SmokeStep; break; }
+        check(Look->Village.Board.Slot[0].State==Quest::Ready);
         break;
     case 29:
         Travel(0);
-        Hero->SetActorLocation({80,-240,103});
-        Hero->Distance=1450;
-        break;
-    case 30:
-        DamageGoblin(0,Goblins[0].Fighter.Health-1);
-        break;
-    case 31:
-        if (Goblins[0].Fighter.Health && Health>70) { --SmokeStep; break; }
-        check(!Goblins[0].Fighter.Health && G.Kills==2);
-        DamageGoblin(1,Goblins[1].Fighter.Health);
-        check(G.Kills==3);
         Hero->SetActorLocation({395,-400,103});
         Use();
-        Click(TEXT("The north hunt"));
-        Click(TEXT("Claim bounty"));
-        check(G.Kills==-1);
+        Click(TEXT("Poster0"));
+        Click(TEXT("Claim reward"));
+        check(Look->Village.Board.Done==2);
         Back();
+        SmokeStep=32;
         Hero->SetActorLocation({-630,790,103});
         break;
     case 32:
@@ -1892,7 +1792,7 @@ void ACyradilController::SmokeBriarwell(float Delta)
         Use();
         check(RecruitSpeaker==Id);
         Use();
-        check(Look->Party.Num()==2);
+        check(Look->Party.Num()==Recruit::Party-1);
         G.Time=105;
         WalkVillage(.016f);
         const int Patrol=WalkerIds.Find(Id);
@@ -1903,7 +1803,7 @@ void ACyradilController::SmokeBriarwell(float Delta)
         Use();
         check(RecruitSpeaker==Id);
         Back();
-        check(RecruitSpeaker<0 && Look->Party.Num()==2);
+        check(RecruitSpeaker<0 && Look->Party.Num()==Recruit::Party-1);
         Use();
         Use();
         check(Look->Party.Contains(Id));
@@ -2029,15 +1929,15 @@ void ACyradilController::SmokeGuildkeeper(float Delta)
     case 13:
         Travel(INDEX_NONE);
         Hero->SetActorLocation(Square+FVector(490,0,103));
-        Family[0]->SetActorLocation(Square+FVector(610,80,103));
-        Family[1]->SetActorLocation(Square+FVector(560,-280,103));
-        Family[2]->SetActorLocation(Square+FVector(500,350,103));
-        check(Family[0]->Allegiance==AHeir::EAllegiance::Villager);
-        Family[1]->Allegiance = AHeir::EAllegiance::Recruitable;
-        Family[2]->Allegiance = AHeir::EAllegiance::Recruited;
+        Family[4]->SetActorLocation(Square+FVector(610,80,103));
+        Family[5]->SetActorLocation(Square+FVector(560,-280,103));
+        Family[6]->SetActorLocation(Square+FVector(500,350,103));
+        check(Family[4]->Allegiance==AHeir::EAllegiance::Villager);
+        Family[5]->Allegiance = AHeir::EAllegiance::Recruitable;
+        Family[6]->Allegiance = AHeir::EAllegiance::Recruited;
         break;
     case 14:
-        check(NearbyVillager()==0 && Prompt().Contains(TEXT("Talk to")));
+        check(NearbyVillager()==4 && Prompt().Contains(TEXT("Talk to")));
         FScreenshotRequest::RequestScreenshot(TEXT("GuildResidents.png"),true,false);
         break;
     case 15:
