@@ -1,0 +1,13 @@
+float2 root = Root.xy*.01;
+float height = max(0,Place.z-Root.z), top = max(30,Top);
+float high = saturate(height/top);
+float own = w.hash(floor(root*4)+7)*6.2832;
+const float2 wind = normalize(float2(.55,.84));
+// Gusts cross the land at five metres a second; between them the air barely moves.
+float gust = smoothstep(.3,.85,w.noise((root-wind*Seconds*5.2)*.055))*(.65+.35*w.noise((root-wind*Seconds*6.5)*.21));
+float reach = min(17,1.5+top*.052);
+float lean = gust*(.75+.25*sin(Seconds*2.3+own))+(.16+.3*gust)*sin(Seconds*1.45+own);
+float cross = (.1+.22*gust)*sin(Seconds*1.9+own*1.7);
+float flutter = (.05+.12*gust)*sin(Seconds*5.1+own+dot(Place.xy-Root.xy,float2(.021,.017)));
+float2 push = (wind*(lean+flutter)+float2(-wind.y,wind.x)*cross)*reach*high*high;
+return float3(push,-dot(push,push)/max(60,height*2));

@@ -490,16 +490,21 @@ def district(east,north):
             obj.location.y+=north
 
 
-with district(-500,1000):
+lots = {name: (x*100, y*100-330) for name,(x,y) in highlands.fixed_lots.items()}
+with district(0,800):
     guildhall()
-cottage(-1840,1153,'West',2)
-cottage(1540,1773,'Home',0)
-cottage(-2330,-298,'Forge',0,True)
-cottage(2050,-1390,'South',1)
+cottage(*lots['West'],'West',2)
+cottage(*lots['Home'],'Home',0)
+cottage(*lots['Forge'],'Forge',0,True)
+cottage(*lots['South'],'South',1)
+for name in ('West','Home','Forge','South'):
+    highlands.spot('house',name,lots[name][0]/100,lots[name][1]/100)
+highlands.spot('house','Guild',0,22.22)
+highlands.spot('house','TownHall',-16,-30,z=30)
 well()
 
 
-def stall(x,y,cloth,broken,index):
+def stall(x,y,cloth,broken):
     for i in sides:
         for j in sides:
             h = 98 if broken and i==1 else 235
@@ -514,7 +519,6 @@ def stall(x,y,cloth,broken,index):
         for j in range(9):
             box(a,y-120+j*30,221+12*(4-abs(j-4))-sag,34,32,14,color)
         box(a,y-129,204-sag,34,12,32 if i%3 else 22,color)
-    mesh(f'Canopy{index}')
     for i in range(4):
         box(x,y-91,16+i*21,344,60,19,pick(oak))
     box(x,y-91,89,372,89,11,beamwood)
@@ -526,186 +530,45 @@ def stall(x,y,cloth,broken,index):
     block(x,y-12,365,231,142)
 
 
-stall(-914,-735,'993841',True,0)
-mesh('Stall')
-stall(-1445,-987,'477778',False,1)
-rubble(-882,-991,20,110)
-barrel(-1696,-1081)
-block(-1696,-1081,84,81,90)
-beam((-982,-951,15),(-802,-1072,8),22,timber[2])
-mesh('Market')
-for s in sides:
-    fence(1480+s*410,-295,6,0,131)
-    fence(1480+s*131,-295,2,s*139,0)
-fence(1070,491,6,137,0)
-for i in [-2,-1,1,2]:
-    x=1480+i*145
-    box(x,92,3,118,645,9,'684637')
+def garden(x,y):
     for s in sides:
-        box(x+s*57,92,14,9,645,25,timber[0])
-    block(x,92,113,647,42)
-    for j in range(8):
-        if rand(0,6)==0:
-            continue
-        y=-176+j*76
-        for dx,dy in [(0,18),(-18,0),(18,0),(0,-18)]:
-            box(x+dx,y+dy,22,25,24,rand(14,32),pick(leaves))
-        box(x,y,36,32,32,26,pick(['acbb4e','7ca847','e3a042']))
-mesh('Garden')
-with district(-800,0):
-    box(-1828,-500,37,93,82,73,timber[0])
+        fence(x+s*410,y-393,6,0,131)
+        fence(x+s*131,y-393,2,s*139,0)
+    fence(x-410,y+393,6,137,0)
+    for i in [-2,-1,1,2]:
+        a=x+i*145
+        box(a,y-6,3,118,645,9,'684637')
+        for s in sides:
+            box(a+s*57,y-6,14,9,645,25,timber[0])
+        block(a,y-6,113,647,42)
+        for j in range(8):
+            if rand(0,6)==0:
+                continue
+            b=y-274+j*76
+            for dx,dy in [(0,18),(-18,0),(18,0),(0,-18)]:
+                box(a+dx,b+dy,22,25,24,rand(14,32),pick(leaves))
+            box(a,b,36,32,32,26,pick(['acbb4e','7ca847','e3a042']))
+    mesh('Garden')
+
+
+def anvil(x,y):
+    """Oren's yard, west of the forge door."""
+    box(x-568,y-120,37,93,82,73,timber[0])
     for z,w in [(78,94),(93,54),(114,123)]:
-        box(-1828,-500,z,w,59,20,iron)
-    box(-1753,-500,118,43,35,14,iron)
-    block(-1828,-500,113,92,124)
+        box(x-568,y-120,z,w,59,20,iron)
+    box(x-493,y-120,118,43,35,14,iron)
+    block(x-568,y-120,113,92,124)
     for i in range(4):
-        box(-1260,-418,24+32*i,197-i*26,92,31,pick(rock))
-    box(-1260,-418,158,150,84,24,coal)
+        box(x-560,y+120,24+32*i,197-i*26,92,31,pick(rock))
+    box(x-560,y+120,158,150,84,24,coal)
     for i in range(19):
-        box(-1260+rand(-66,66),-418+rand(-34,34),174,18,16,rand(7,28),pick(['f48a2a','ed5223','ffbd55',coal]))
-    block(-1260,-418,198,100,172)
+        box(x-560+rand(-66,66),y+120+rand(-34,34),174,18,16,rand(7,28),pick(['f48a2a','ed5223','ffbd55',coal]))
+    block(x-560,y+120,198,100,172)
     mesh('Anvil')
 
-for x,y in [(-655,480),(573,488)]:
-    bench(x,y)
-for x,y in [(-381,952),(411,955),(-615,-275),(665,-362)]:
-    lamp(x,y)
-with decoration(1721):
-    for x,y in [(-655,480),(573,488)]:
-        for s in sides:
-            planter(x+s*157,y,100)
-    for s in sides:
-        planter(s*534,1149,270)
-        planter(s*752,-253,142)
-        planter(s*534,295,188)
-        for j in range(3):
-            flowers(s*(869+j*60),352,0,14,28)
-    for x,y in [(-1112,-1180),(-224,-1180),(-2072,-2255),(-1048,-2255)]:
-        lamp(x,y)
-    pennants(-1112,-1180,-224)
-    for x,y in [(1183,-319),(1776,-319),(1198,477),(1770,477)]:
-        flowers(x,y,0,23,86)
-    mesh('Square')
 
-    # The last intact stall shares its produce with the long table.
-    for i in range(3):
-        for j in range(10):
-            box(-1556+i*102+rand(-28,28),-1067+rand(-18,18),rand(116,131),17,18,19,
-                pick([['ad3130','dc483a'],['db9a27','ecc04a'],['82a039','6b9530']][i]))
-    flowers(-1020,-817,95,16,30)
-    flowers(-436,-897,57,38,81)
-    counter(-519,-1525,324,121)
-    bench(-519,-1370)
-    bench(-519,-1680,-1)
-    box(-520,-1525,96,98,124,5,wine)
-    for s in sides:
-        box(-520+s*41,-1525,99,5,122,3,gold)
-        for j in sides:
-            a,b=-519+108*s,-1525+27*j
-            box(a,b,98,49,43,6,cream)
-            box(a,b,107,34,24,13,'da9444')
-            box(a+s*32,b,109,14,14,29,teal)
-            box(a+s*32,b,124,12,12,3,cream)
-    box(-520,-1525,110,39,39,22,teal)
-    flowers(-520,-1525,119,12,20)
-    planter(-523,-1806,255)
-    mesh('Commons')
-    blossom_tree(-942,346,8)
-    blossom_tree(922,350,9)
-
-
-def path(x,y):
-    radius=math.hypot(x,y)
-    road=min(abs(x)-164 if y<1150 else abs(x+min(500,(y-1058)*.68))-168,abs(y-691)-131,
-             abs(y+526)-133 if x<0 else 999,
-             abs(y+495)-131 if x>0 else 999,
-             abs(x-2050)-118 if y<-500 else 999,
-             abs(x+1810)-145 if y>720 else abs(x+1140)-150 if y<-450 else 999,
-             abs(x-1480)-95 if -469<y<760 else 999)
-    return min(radius-488,road,abs(x-1540)-128 if y>700 else 999)
-
-
-def market_path(x,y):
-    # Bend between the collapsed stall and the cart, then past the common table.
-    center=-640+max(-210,min(0,y+886))
-    lane=max(abs(x-center)-133,-2070-y,y+495)
-    junction=max(abs(y+2040)-145,-1160-x,x)
-    landing=max(abs(y+2240)-130,abs(x+1560)-548)
-    south=max(abs(x)-164,y+1800)
-    return min(lane,junction,landing,south)
-
-
-grass = ['708340','748645','84944b','7b9144','788943','869850']
-dirt = ['a47c51','ae895a','b08a5a','ad8258']
-paving = ['bca985','b5a080','a89b81','c6b592','a99c86','b4a485']
-# Use a separate stream for the extension so the rest of the village keeps its layout.
-market_rng = random.Random(1471)
-for i in range(-27,28):
-    for j in range(-22,23):
-        x,y=i*102,j*102
-        edge=rand(-20,75)
-        tint=pick(dirt if path(x,y)<edge else grass)
-        if abs(i)<=23 and abs(j)<=18:
-            if market_path(x,y)<edge:
-                tint=market_rng.choice(dirt)
-            box(x,y,-5,102,102,12,tint)
-for i in range(-21,3):
-    for j in range(-23,-18):
-        x,y=i*102,j*102
-        if market_path(x,y)<38:
-            box(x,y,-8,102,102,18,market_rng.choice(dirt))
-
-for j in range(-50,40):
-    y=j*46
-    for i in range(-34,35):
-        x=i*68+(j%2)*34
-        rng=random if j>=-39 else market_rng
-        edge=rng.randint(-76,13)
-        if j<-39 or path(x,y)>=edge:
-            if market_path(x,y)>=edge:
-                continue
-            rng=market_rng
-        if rng.randint(1,10)>1:
-            box(x+rng.randint(-2,2),y,0,rng.randint(56,65),rng.randint(35,44),rng.randint(4,9),rng.choice(paving))
-with decoration(954):
-    for r,n,w in [(211,36,32),(393,56,35)]:
-        for i in range(n):
-            t=math.tau*i/n
-            a,b=math.cos(t),math.sin(t)
-            u=math.pi*r/n-1
-            color=pick(['7b695d','846450','886754']) if i%4 else 'c98854'
-            beam((a*r+b*u,b*r-a*u,4),(a*r-b*u,b*r+a*u,4),6,color,w)
-for i in range(56):
-    t = math.pi*i/28
-    a,b = math.cos(t),math.sin(t)
-    beam((a*431+b*22,b*431-a*22,3),(a*431-b*22,b*431+a*22,3),13,pick(ashlar),35)
-for _ in range(1240):
-    x,y=rand(-2320,2320),rand(-1810,1800)
-    if path(x,y)<0:
-        if rand(0,3)==0:
-            box(x,y,6,rand(4,19),rand(5,15),6,pick(rock))
-        continue
-    for i in range(rand(2,5)):
-        a,b=x+rand(-34,34),y+rand(-35,35)
-        h=rand(7,28)
-        w,d,tint=rand(6,23),rand(5,19),pick(leaves)
-        flower=pick(['f1c83b','fff1ba','d47b55','b4a1db']) if rand(0,10)==0 else None
-        if market_path(a,b)<0:
-            continue
-        box(a,b,h*.45,w,d,h,tint)
-        if flower:
-            box(a,b,h+5,10,10,11,flower)
-mesh('Ground')
-
-
-def tree(x,y,h):
-    box(x,y,h*.34,60,68,h*.7,'584134')
-    for i in range(7):
-        a,b=x+rand(-110,110),y+rand(-91,91)
-        z=h*random.uniform(.5,.91)
-        beam((x,y,h*.41),(a,b,z),24,beamwood)
-        box(a,b,z,rand(130,236),rand(148,219),rand(116,173),pick(['32573b','3f6338','45743e','547b37']))
-        box(a-12,b-18,z+70,rand(92,161),rand(92,162),68,pick(leaves))
+garden(lots['Garden'][0],lots['Garden'][1]+330)
+anvil(*lots['Forge'])
 
 
 def hearth(x,y,hot):
@@ -964,64 +827,7 @@ box(0,-18,31,20,7,19,'848287')
 mesh('Tool2',hidden=True)
 
 
-def thicket(x,y,w):
-    for i in range(w):
-        a,b=x+rand(-122,122),y+rand(-66,66)
-        h=rand(23,87)
-        box(a,b,h*.39,rand(32,77),rand(35,79),h*.79,pick(['3a6837','44693b','546d32']))
-        box(a-3,b,h*.8,rand(29,63),rand(26,69),h*.32,pick(leaves))
-        if i%3==0:
-            box(a,b,h,14,12,14,pick(['ebc76d','df905a','e9dcb6']))
-
-
-for x,y in [(-815,1148),(795,1176),(-937,244),(944,239),(-1799,812),(2031,469),(1936,-1063),
-            (-2206,-1610),(-2173,-1410),(705,-1016),(553,-850),(-2168,-1882),(-2263,-2021),
-            (-167,-1637),(310,-1685),(1802,-1596),(-2132,1232),(2127,-265),(-390,147)]:
-    thicket(x,y,20)
-mesh('Shrubs')
-for index,(x,y) in enumerate([(-911,1191),(918,1204),(-2470,1308),(2068,1330),(-2320,-1528),(1480,-1569)],2):
-    tree(x,y,rand(389,531))
-    block(x,y,71,71,380)
-    mesh(f'Canopy{index}')
-for x,y in [(-865,169),(469,-1084),(-436,-1261),(2020,888)]:
-    for i in range(7):
-        for j in range(rand(1,4)):
-            box(x+i*51+(j%2)*14,y,14+j*27,50,53,26,pick(rock))
-    block(x+151,y,357,52,101)
-    rubble(x+109,y-56,11,58)
-for i in range(750):
-    x,y=rand(-2160,2160),rand(-1730,1730)
-    if path(x,y)<-120 and rand(0,4)!=0:
-        continue
-    for j in range(rand(2,5)):
-        a,b=x+rand(-27,27),y+rand(-31,31)
-        w,d,h,tint=rand(11,38),rand(12,31),rand(3,10),pick(leaves+grass)
-        if market_path(a,b)>=0:
-            box(a,b,4,w,d,h,tint)
-for i in range(5):
-    box(-524+i*44,-889,42,42,139,15,pick(timber))
-for s in sides:
-    for i in range(3):
-        box(-437,-889+s*70,62+i*21,226,11,17,pick(timber))
-    for j in range(12):
-        t=j*math.pi/6
-        box(-437+47*math.cos(t),-889+s*85,50+47*math.sin(t),25,13,17,beamwood)
-    for j in range(3):
-        a,b=44*math.cos(j*math.pi/3),44*math.sin(j*math.pi/3)
-        beam((-437-a,-889+s*85,50-b),(-437+a,-889+s*85,50+b),8,timber[2])
-    beam((-334,-889+s*51,54),(-168,-889+s*47,8),14,beamwood)
-block(-437,-889,224,174,103)
-rubble(-422,-1026,24,97)
-for x in [1889,2180]:
-    box(x,1010,103,13,13,206,beamwood)
-    block(x,1010,14,14,212)
-beam((1889,1010,194),(2180,1010,194),4,cream)
-for i in range(5):
-    h=rand(64,106)
-    box(1932+i*52,1010,194-h/2,43,9,h,[cream,teal,'9e4640',cream,cream][i])
-mesh('Overgrowth')
-
-town_hall(-1560,-1870)
+town_hall(-1600,-3000)
 interior(12800,-32000,'Council')
 box(0,0,0,8,24,31,cream)
 for s in sides:
@@ -1030,25 +836,58 @@ for s in sides:
 box(0,13,0,12,4,34,oak[0])
 mesh('Tool3',hidden=True)
 
-with decoration(775):
-    for i,(x,y) in enumerate([(-1103,2046),(868,1570),(2257,1364),(2829,-984),(-1112,1575),(854,2266)]):
-        blossom_tree(x,y,11+i)
-    for x,y in [(-1083,1836),(790,1815),(2799,1119),(-1132,1396)]:
+def square():
+    """The island's benches, beds and hedges, which outlast the lamps and the shrine."""
+    for x,y in [(-655,480),(655,480)]:
         bench(x,y)
-        planter(x-151,y,90)
-        planter(x+151,y,90)
-    for x,y in [(-994,2216),(232,2136),(2754,-451),(2847,1567)]:
-        lamp(x,y)
-    for x in (-1025,27):
-        for j in range(3):
-            planter(x,2330+j*45,301)
-    for x,y in [(-934,1647),(28,1730),(2424,1443),(2131,1015),(712,2053)]:
-        flowers(x,y,0,45,98)
-    pennants(-994,2216,232)
-    mesh('Court')
-highlands.build(beam,lantern,market_path)
+        for s in sides:
+            planter(x+s*157,y,100)
+    for s in sides:
+        planter(s*430,1930,250)
+        planter(s*1180,1960,330)
+        planter(s*905,-280,170)
+        planter(s*1010,-1080,170)
+        for j in range(4):
+            flowers(s*(560+j*60),1210,0,14,28)
+            flowers(s*(1500+j*70),-240,0,14,30)
+        for k in range(9):
+            x,y=s*(2050+k*60),1700+k*95
+            box(x,y,38,96,96,76,pick(leaves))
+            box(x,y,82,78,78,30,pick(leaves))
+        block(s*2290,2080,560,800,90)
+    bench(-820,-1500)
+    bench(820,-1240)
+    for x,y in [(-2850,-650),(2850,-650),(2900,1650),(-1000,-4300),(1100,-4100)]:
+        for i in range(9):
+            t=i*math.tau/9
+            box(x+92*math.cos(t),y+92*math.sin(t),14,44,44,28,pick(rock))
+        flowers(x,y,4,34,66)
+    # A washing line and a fishing spot give the south point some life.
+    for x in (900,1300):
+        box(x,-4550,103,13,13,206,beamwood)
+        block(x,-4550,16,16,212)
+    beam((900,-4550,194),(1300,-4550,194),4,cream)
+    for i in range(6):
+        h=rand(64,106)
+        box(945+i*60,-4550,194-h/2,46,9,h,[cream,teal,'9e4640',cream,'d99b58',cream][i])
+    barrel(-820,-4600)
+    block(-820,-4600,80,80,90)
+    mesh('Square')
+
+
+with decoration(775):
+    square()
+    for i,(x,y) in enumerate([(-2150,900),(2150,900),(-3150,-1700),(3000,-1750),(-900,-5000),(1200,-5400),(-1500,4800),(1400,4700)]):
+        blossom_tree(x,y,i)
+folder = here.parent/'Content/Voxels/Village'
+chunks = highlands.build(beam,folder)
 import renewal
 renewal.make(globals())
+import works
+works.make(globals())
+import wilds
+wilds.make(globals())
+highlands.write_spots(folder)
 
 scene.world = bpy.data.worlds.new('Briarwell')
 scene.world.color=(.36,.44,.55)
@@ -1063,9 +902,14 @@ scene.collection.objects.link(camera)
 scene.camera = camera
 camera.data.clip_end = 120000
 camera.data.type = 'ORTHO'
-camera.data.ortho_scale = 30200
-camera.location=(0,-16100,21750)
-camera.rotation_euler=(Vector((0,1000,40))-camera.location).to_track_quat('-Z','Y').to_euler()
+camera.data.ortho_scale = 72000 if '--wide' in sys.argv else 30200
+aim = Vector((-12000,2400,0)) if '--wide' in sys.argv else Vector((-1500,1000,40))
+camera.location=aim+Vector((0,-30000,41000))
+camera.rotation_euler=(aim-camera.location).to_track_quat('-Z','Y').to_euler()
+if '--chart' in sys.argv:
+    # The map screen: straight down over the walkable country.
+    camera.data.ortho_scale = 62400
+    camera.location, camera.rotation_euler = (-12000,2400,60000), (0,0,0)
 scene.render.engine='CYCLES'
 scene.cycles.samples=4
 scene.render.resolution_x=1440
@@ -1076,8 +920,12 @@ for area in bpy.context.screen.areas:
         area.spaces.active.clip_end=120000
         area.spaces.active.region_3d.view_perspective='CAMERA'
         area.spaces.active.shading.color_type='VERTEX'
-export(scene,here.parent/'Content/Voxels/Village')
+export(scene,folder)
 bpy.ops.wm.save_as_mainfile(filepath=str(here/'Village.blend'),compress=True)
+if '--chart' in sys.argv:
+    scene.render.resolution_x,scene.render.resolution_y=1300,900
+    scene.render.filepath=str(here.parent/'Content/Guildkeeper/vale.png')
+    bpy.ops.render.render(write_still=True)
 if '--preview' in sys.argv:
-    scene.render.filepath=str(here/'Village.png')
+    scene.render.filepath=str(here/('Region.png' if '--wide' in sys.argv else 'Village.png'))
     bpy.ops.render.render(write_still=True)

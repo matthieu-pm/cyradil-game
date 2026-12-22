@@ -1,0 +1,8 @@
+// Pigment is the block's own colour. Shade is the light that reaches it out of the sun.
+float3 pigment = Tint.rgb;
+float grey = dot(pigment,float3(.3,.59,.11));
+pigment = max(0,lerp(grey.xxx,pigment,1.03));
+float up = saturate(Facing.z);
+Shade = pigment*lerp(float3(.19,.208,.272),float3(.22,.218,.226),up);
+// Only sunlight shows this lift, so shadows stay cool.
+return pigment*lerp(float3(1,1,1),float3(1.03,1.0,.96),up);

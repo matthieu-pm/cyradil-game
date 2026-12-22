@@ -23,7 +23,7 @@ def node(kind, x, y, **settings):
 
 sources = {
     'Dusk': node(ue.MaterialExpressionScalarParameter, -920, -580, parameter_name='Dusk', default_value=0.0),
-    'Meters': node(ue.MaterialExpressionTextureCoordinate, -920, -430),
+    'Meters': node(ue.MaterialExpressionAdd, -920, -430),
     'Stream': node(ue.MaterialExpressionTextureCoordinate, -920, -280, coordinate_index=1),
     'Seconds': node(ue.MaterialExpressionTime, -920, -130),
     'Depth': node(ue.MaterialExpressionDepthFade, -920, 0, fade_distance_default=140.0),
@@ -33,6 +33,10 @@ for i in range(4):
     name = f'Wake{i}'
     sources[name] = node(ue.MaterialExpressionVectorParameter, -920, 360+i*205,
                          parameter_name=name, default_value=ue.LinearColor(0,0,-100,0))
+# Coordinates are stored in half precision, so far-off water splits its metres into a near part and a round one.
+for index, pin in [(0, 'A'), (2, 'B')]:
+    part = node(ue.MaterialExpressionTextureCoordinate, -1150, -430+index*70, coordinate_index=index)
+    assert edit.connect_material_expressions(part, '', sources['Meters'], pin)
 inputs = []
 for name in sources:
     pin = ue.CustomInput()

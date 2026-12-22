@@ -10,10 +10,22 @@ if [[ ! -x "$editor" ]]; then
     exit 1
 fi
 "$batch/Mac/Build.sh" CyradilEditor Mac Development -Project="$project" -WaitMutex -NoHotReloadFromIDE
-if [[ ! -s Content/Art/M_Voxel.uasset || ! -s Content/Art/M_VoxelGlow.uasset ]]; then
+if [[ ! -s Content/Art/M_VoxelGlow.uasset || Tools/material.py -nt Content/Art/M_VoxelGlow.uasset ]]; then
     "$editor" "$project" -run=pythonscript -script="$PWD/Tools/material.py" -AllowCommandletRendering -unattended -nop4 -nosplash
-    test -s Content/Art/M_Voxel.uasset && test -s Content/Art/M_VoxelGlow.uasset
+    test -s Content/Art/M_VoxelGlow.uasset
+    touch Content/Art/M_VoxelGlow.uasset
 fi
+nature=(Tools/nature.py Tools/{nature_common,voxel,leaf,sway,ground,clouds,opening}.usf)
+natural=(M_Voxel M_Stand M_StandGlow M_Leaf M_Ground M_Clouds)
+for material in "${natural[@]}"; do
+    asset="Content/Art/$material.uasset"
+    stale=$([[ -s "$asset" && -s Content/Art/WorldState.uasset ]] && find "${nature[@]}" -newer "$asset" || echo missing)
+    if [[ -n "$stale" ]]; then
+        "$editor" "$project" -run=pythonscript -script="$PWD/Tools/nature.py" -AllowCommandletRendering -unattended -nop4 -nosplash
+        for made in WorldState "${natural[@]}"; do test -s "Content/Art/$made.uasset"; done
+        break
+    fi
+done
 if [[ ! -s Content/Art/M_River.uasset || Tools/river.usf -nt Content/Art/M_River.uasset || Tools/river.py -nt Content/Art/M_River.uasset ]]; then
     "$editor" "$project" -run=pythonscript -script="$PWD/Tools/river.py" -AllowCommandletRendering -unattended -nop4 -nosplash
     test -s Content/Art/M_River.uasset

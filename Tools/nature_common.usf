@@ -1,0 +1,18 @@
+struct Pattern
+{
+    float hash(float2 p)
+    {
+        float3 v = frac(p.xyx*float3(.1031,.1030,.0973));
+        v += dot(v,v.yzx+33.33);
+        return frac((v.x+v.y)*v.z);
+    }
+    float2 hash2(float2 p) { return float2(hash(p),hash(p+float2(41.7,19.3))); }
+    float noise(float2 p)
+    {
+        float2 i = floor(p), f = frac(p);
+        f = f*f*(3-2*f);
+        return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
+    }
+    float fbm(float2 p) { return noise(p)*.55+noise(p*2.13+17.1)*.29+noise(p*4.31+51.7)*.16; }
+};
+Pattern w;

@@ -9,13 +9,14 @@ stage = Path(__file__).resolve().parents[2] / '.artifacts/meshy'
 stage.mkdir(parents=True, exist_ok=True)
 name = bpy.context.scene.name
 costume = name.startswith(('Ember', 'Ash')) and name not in ('Ember', 'Ash')
-assert costume or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
+recruit = name in ('Sera', 'Juniper', 'Bastian', 'Nyx', 'Orla')
+assert costume or recruit or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
 body = bpy.data.objects[name]
 rig = body.parent
 assert rig.type == 'ARMATURE' and len(rig.data.bones) == 17
 assert all(v.groups for v in body.data.vertices)
-parts = ['Body'] if costume else ['Body', 'Coat', 'Gloves', 'Boots']
+parts = ['Body'] if costume or recruit else ['Body', 'Coat', 'Gloves', 'Boots']
 if has_cape:
     parts.append('Cape')
 assert [m.name for m in body.data.materials] == [name + part for part in parts]
