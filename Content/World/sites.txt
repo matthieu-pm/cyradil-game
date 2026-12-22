@@ -1,0 +1,139 @@
+0 4 0 1 3 9 Pipfold
+1 2 0 2 5 13 Hurdle Mill
+2 9 0 2 8 17 Deepbell Mine
+3 12 0 0 9 18 Hollow Stile
+4 14 0 1 63 77 Underorchard
+5 1 0 0 8 23 Wickbarrow
+6 3 0 1 10 26 Pearmouth
+7 5 0 2 18 30 Stag Turn
+8 9 0 2 24 39 Elder Ricks
+9 15 0 4 30 47 The Hook Stair
+10 13 0 7 44 59 House of Windfalls
+11 14 0 5 80 94 The Lost Acre
+12 1 1 5 40 62 Isken
+13 5 1 6 35 48 Isvar Watch
+14 11 1 6 85 100 Court of Still Noon
+15 12 1 6 67 82 The White Census
+16 3 1 4 26 42 Ismel
+17 10 1 4 58 72 Red Fir Taiga
+18 1 2 3 22 39 Tor Oss
+19 15 2 17 29 45 Needle Yoke
+20 9 2 3 47 65 The Watchers’ Vault
+21 11 2 17 71 90 The Unmoored Fell
+22 6 2 0 18 37 Flood Ledger
+23 3 2 0 14 32 Sedgewick
+24 5 2 3 41 57 Tithe Cut
+25 3 3 7 16 39 Latch
+26 5 3 7 40 56 Last Pin
+27 14 3 18 74 91 Unwritten Isle
+28 10 3 18 33 49 Salt Rookery
+29 1 4 8 24 41 Ensu
+30 9 4 5 66 83 Enrai Steps
+31 2 4 9 30 44 Enso
+32 14 4 9 64 80 Cradle of Ink
+33 13 4 8 55 74 Nine Dry Bells
+34 1 5 11 23 42 Ur Nahal
+35 3 5 10 14 31 Ur Adesh
+36 9 5 10 34 55 The Empty Aqueduct
+37 6 5 11 21 38 Ur Pel
+38 5 5 3 38 54 Brass Measure
+39 3 5 11 18 36 Ur Sel
+40 1 6 12 26 50 Mizukai
+41 3 6 12 19 35 Tokai
+42 16 6 12 40 58 Lantern Fen
+43 15 6 12 45 64 The Backfall
+44 11 6 12 82 100 Rain Without Ground
+45 14 6 18 70 88 Nekai
+46 8 6 12 36 54 Shukai
+47 1 7 13 21 40 Amat Oru
+48 3 7 11 13 28 Amat Te
+49 3 7 13 15 35 Amat Ilu
+50 8 7 13 28 48 Saffron Quarries
+51 5 7 13 42 60 House of Weights
+52 10 7 13 37 56 The Running Tables
+53 14 7 15 70 92 Aunt Below
+54 1 8 14 27 49 Nai Vara
+55 3 8 14 17 36 Nai Olo
+56 16 8 14 46 68 The Ringing Wood
+57 15 8 3 37 55 Choir Gap
+58 9 8 15 58 81 The Index of Sleep
+59 11 8 15 89 100 The Unheard Mile
+60 14 8 18 74 88 Blank Leaf
+61 6 8 15 32 51 Last Audience
+62 1 9 16 12 30 Sula Vel
+63 3 9 12 9 25 Sula Ni
+64 8 9 12 21 40 Sula Or
+65 13 9 16 39 55 Chapel of Pumice
+66 14 9 18 61 80 Third Sister
+67 10 9 12 30 51 Boiling Garden
+68 1 10 17 32 55 Keld Arn
+69 5 10 17 25 45 Keld Tor
+70 3 10 17 18 34 Keld Eyr
+71 9 10 17 45 67 Flue Nine
+72 12 10 5 62 85 The Split Kiln
+73 11 10 16 86 100 The Long Break
+74 14 10 6 93 100 South of Sound
+75 6 10 17 34 58 Coalpost
+76 4 0 0 12 24 Alder Ford
+77 6 4 8 24 43 Enri
+78 4 8 14 28 46 Nai Sen
+79 7 0 0 14 23 Skein Fair
+80 10 0 3 16 25 Burr Hollow
+81 8 0 17 17 27 Spindle Lead
+82 9 0 17 20 31 Fold of Knots
+83 7 1 5 34 45 Isren
+84 8 1 6 37 49 Blue Wick
+85 10 1 5 39 51 Milkstone Run
+86 9 1 5 43 56 Seven Desks
+87 7 2 3 48 61 The Pennant Yard
+88 8 2 3 50 64 Feather Lode
+89 10 2 3 52 66 The Empty Leashes
+90 9 2 17 58 72 Counterweight Abbey
+91 7 1 4 69 82 Isdal
+92 8 1 4 73 85 Honey Amber
+93 10 1 4 76 89 The Listening Swarm
+94 9 1 4 82 96 Comb of the Missing
+95 7 5 10 15 24 Ur Tesh
+96 8 5 10 17 27 White Throat
+97 10 5 10 19 29 The Lapping Dunes
+98 9 5 10 21 34 House Beneath Salt
+99 7 4 8 30 42 Enmei
+100 10 4 8 33 44 Paperwing Wood
+101 8 4 8 35 47 The Black Nib
+102 9 4 8 39 53 Rain Press
+103 7 6 12 46 58 Akekai
+104 8 6 12 48 63 Verdigris Pocket
+105 10 6 12 50 65 Bellmouth Pools
+106 9 6 12 55 70 The Ninth Lock
+107 7 4 9 65 78 Ensai
+108 10 4 9 68 83 Painted Eyries
+109 8 4 9 72 87 Ochre Lung
+110 9 4 9 78 95 Court of Masks
+111 7 7 13 14 25 Amat Uri
+112 10 7 13 16 28 The Husk Beds
+113 8 7 13 18 30 Red Needle Cut
+114 9 7 13 22 35 The Borrowed Granary
+115 7 8 14 27 39 Nai Telo
+116 8 8 14 30 44 Prism Shelf
+117 10 8 18 32 47 Twinwake Strand
+118 9 8 14 36 49 Mirror Anchorage
+119 7 8 14 47 60 Nai Ume
+120 10 8 14 49 64 The Low Choir
+121 8 8 14 53 67 Quiet Tin
+122 9 8 14 57 73 The Half Theatre
+123 7 8 5 70 83 Nai Leth
+124 8 8 5 73 88 Inkstone Drift
+125 10 8 5 79 92 The Following Snow
+126 9 8 5 86 100 Afterstep Tomb
+127 7 9 16 10 21 Sula Ma
+128 8 9 16 13 23 Green Spoon
+129 10 9 16 15 26 Soupstone Flats
+130 9 9 16 18 31 The Inland Ferry
+131 7 10 17 34 46 Keld Fen
+132 8 10 17 37 51 Black Thread
+133 10 10 17 40 54 The Warm Cracks
+134 9 10 17 44 59 The Second Bath
+135 7 10 5 63 77 Keld Oth
+136 10 10 5 66 81 Stamping Ground
+137 8 10 5 72 85 Dead Letter Seam
+138 9 10 5 77 94 Return to Sender

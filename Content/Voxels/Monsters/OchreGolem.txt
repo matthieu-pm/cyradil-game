@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+OchreGolem.armL
+OchreGolem.armR
+OchreGolem.handL
+OchreGolem.handR
+OchreGolem.head
+OchreGolem.hips
+OchreGolem.legL
+OchreGolem.legR
+OchreGolem.shinL
+OchreGolem.shinR
+OchreGolem.torso

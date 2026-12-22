@@ -1,0 +1,19 @@
+30 61 25 37 11 46
+BroodTick.body
+BroodTick.head
+BroodTick.legL0
+BroodTick.legL1
+BroodTick.legL2
+BroodTick.legL3
+BroodTick.legR0
+BroodTick.legR1
+BroodTick.legR2
+BroodTick.legR3
+BroodTick.shinL0
+BroodTick.shinL1
+BroodTick.shinL2
+BroodTick.shinL3
+BroodTick.shinR0
+BroodTick.shinR1
+BroodTick.shinR2
+BroodTick.shinR3

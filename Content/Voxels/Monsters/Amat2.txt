@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Amat2.armL
+Amat2.armR
+Amat2.cape
+Amat2.handL
+Amat2.handR
+Amat2.head
+Amat2.hips
+Amat2.legL
+Amat2.legR
+Amat2.shinL
+Amat2.shinR
+Amat2.torso

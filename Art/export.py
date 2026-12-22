@@ -69,12 +69,15 @@ def export(scene, folder):
     if scene.name == 'Wolves':
         wolf_motion(scene, folder)
         return
-    with (folder / 'collision.txt').open('w') as stream:
-        for obj in scene.objects:
-            if obj.type == 'EMPTY' and obj.name.startswith('Barrier'):
-                x, y, z = obj.location
-                a, b, c = obj.scale
-                print(y, x, z, b, a, abs(c), file=stream)
+    barriers = {'collision': []}
+    for obj in scene.objects:
+        if obj.type == 'EMPTY' and obj.name.startswith('Barrier'):
+            x, y, z = obj.location
+            a, b, c = obj.scale
+            # Barriers that come and go with a landmark have their own file.
+            barriers.setdefault(obj.get('work', 'collision'), []).append((y, x, z, b, a, abs(c)))
+    for name, rows in barriers.items():
+        (folder / (name + '.txt')).write_text(''.join(' '.join(map(str, row)) + '\n' for row in rows))
 
 
 if __name__ == '__main__':

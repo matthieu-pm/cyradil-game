@@ -1,0 +1,23 @@
+30 97 21 37 25 53
+WhiteMuzzle.body
+WhiteMuzzle.earL
+WhiteMuzzle.earR
+WhiteMuzzle.foreLLower
+WhiteMuzzle.foreLPaw
+WhiteMuzzle.foreLUpper
+WhiteMuzzle.foreRLower
+WhiteMuzzle.foreRPaw
+WhiteMuzzle.foreRUpper
+WhiteMuzzle.head
+WhiteMuzzle.hindLHock
+WhiteMuzzle.hindLLower
+WhiteMuzzle.hindLPaw
+WhiteMuzzle.hindLUpper
+WhiteMuzzle.hindRHock
+WhiteMuzzle.hindRLower
+WhiteMuzzle.hindRPaw
+WhiteMuzzle.hindRUpper
+WhiteMuzzle.jaw
+WhiteMuzzle.neck
+WhiteMuzzle.tail
+WhiteMuzzle.tip

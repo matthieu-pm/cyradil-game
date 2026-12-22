@@ -1,0 +1,14 @@
+30 61 25 37 11 46
+RatKing.body
+RatKing.foreL
+RatKing.foreLFoot
+RatKing.foreR
+RatKing.foreRFoot
+RatKing.head
+RatKing.hindL
+RatKing.hindLFoot
+RatKing.hindR
+RatKing.hindRFoot
+RatKing.tail
+RatKing.tail2
+RatKing.tail3

@@ -1,4 +1,4 @@
-0 295 261 home 1–7 0|Briarwell|Your grandfather’s abandoned hall stands north of the covered well. Meet Alden southwest of the market, then skirt the hall for Brindle. Survey the village for all four shallow crossings.
+0 295 261 home 1–7 0|Briarwell|Your grandfather’s abandoned hall stands on the river island, north of the covered well. Mend the west bridge to reach the market and the wild country, or wade the fords up and downstream.
 0 302 259 village 3–9 3|Pipfold|Cider growers float empty barrels down the Mere to find broken fish weirs. Follow one upstream at dusk for the missing cooper.
 0 284 245 town 5–13 3|Hurdle Mill|A sawmill above the flood line. Bring a straight axle back to the market or help the sawyers keep it for their own winter stock.
 0 288 255 monster 4–10 3|Tallow Copse|Timbers bed among candles left for dead woodcutters. Watch the wind for an Elite white muzzle guarding a buried charter.

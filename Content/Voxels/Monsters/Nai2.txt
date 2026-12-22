@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Nai2.armL
+Nai2.armR
+Nai2.cape
+Nai2.handL
+Nai2.handR
+Nai2.head
+Nai2.hips
+Nai2.legL
+Nai2.legR
+Nai2.shinL
+Nai2.shinR
+Nai2.torso

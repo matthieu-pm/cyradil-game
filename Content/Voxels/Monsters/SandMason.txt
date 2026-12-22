@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+SandMason.armL
+SandMason.armR
+SandMason.handL
+SandMason.handR
+SandMason.head
+SandMason.hips
+SandMason.legL
+SandMason.legR
+SandMason.shinL
+SandMason.shinR
+SandMason.torso

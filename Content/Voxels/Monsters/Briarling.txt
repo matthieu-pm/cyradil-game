@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Briarling.body
+Briarling.foreL
+Briarling.foreLFoot
+Briarling.foreR
+Briarling.foreRFoot
+Briarling.head
+Briarling.hindL
+Briarling.hindLFoot
+Briarling.hindR
+Briarling.hindRFoot
+Briarling.whipL
+Briarling.whipR

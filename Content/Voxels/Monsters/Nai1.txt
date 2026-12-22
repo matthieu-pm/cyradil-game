@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Nai1.armL
+Nai1.armR
+Nai1.handL
+Nai1.handR
+Nai1.head
+Nai1.hips
+Nai1.legL
+Nai1.legR
+Nai1.shinL
+Nai1.shinR
+Nai1.torso

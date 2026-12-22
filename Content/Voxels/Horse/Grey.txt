@@ -1,0 +1,27 @@
+30 121 33 17 61
+Grey.body
+Grey.earL
+Grey.earR
+Grey.foreLHoof
+Grey.foreLLower
+Grey.foreLUpper
+Grey.foreRHoof
+Grey.foreRLower
+Grey.foreRUpper
+Grey.head
+Grey.hindLCannon
+Grey.hindLHoof
+Grey.hindLLower
+Grey.hindLUpper
+Grey.hindRCannon
+Grey.hindRHoof
+Grey.hindRLower
+Grey.hindRUpper
+Grey.mane
+Grey.neck
+Grey.reinL
+Grey.reinR
+Grey.saddle
+Grey.tail
+Grey.tailMid
+Grey.tailTip

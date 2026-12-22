@@ -1,0 +1,17 @@
+30 61 25 37 11 46
+SnowHound.body
+SnowHound.foreL
+SnowHound.foreLFoot
+SnowHound.foreR
+SnowHound.foreRFoot
+SnowHound.head
+SnowHound.hindL
+SnowHound.hindLFoot
+SnowHound.hindR
+SnowHound.hindRFoot
+SnowHound.jaw
+SnowHound.midL
+SnowHound.midLFoot
+SnowHound.midR
+SnowHound.midRFoot
+SnowHound.tail

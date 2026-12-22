@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+HeadClerk.armL
+HeadClerk.armR
+HeadClerk.cape
+HeadClerk.handL
+HeadClerk.handR
+HeadClerk.head
+HeadClerk.hips
+HeadClerk.legL
+HeadClerk.legR
+HeadClerk.shinL
+HeadClerk.shinR
+HeadClerk.torso

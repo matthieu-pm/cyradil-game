@@ -1,0 +1,16 @@
+30 61 25 37 11 46
+BeetleQueen.body
+BeetleQueen.head
+BeetleQueen.legL0
+BeetleQueen.legL1
+BeetleQueen.legL2
+BeetleQueen.legR0
+BeetleQueen.legR1
+BeetleQueen.legR2
+BeetleQueen.shell
+BeetleQueen.shinL0
+BeetleQueen.shinL1
+BeetleQueen.shinL2
+BeetleQueen.shinR0
+BeetleQueen.shinR1
+BeetleQueen.shinR2

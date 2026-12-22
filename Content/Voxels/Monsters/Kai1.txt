@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Kai1.armL
+Kai1.armR
+Kai1.handL
+Kai1.handR
+Kai1.head
+Kai1.hips
+Kai1.legL
+Kai1.legR
+Kai1.shinL
+Kai1.shinR
+Kai1.torso

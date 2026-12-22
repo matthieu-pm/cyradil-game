@@ -107,6 +107,24 @@ FVector3f ProjectPoint(FVector3f P,float Cos,float Sin,float Tilt)
     const float Up = FMath::Sqrt(1-Tilt*Tilt);
     return {Cos*P.Y-Sin*P.X,-Up*P.Z-Tilt*D,Up*D-Tilt*P.Z};
 }
+
+FImage Portrait(const FModel& Model,float Angle,float Roll=0)
+{
+    const float Cos = FMath::Cos(Angle), Sin = FMath::Sin(Angle), C = FMath::Cos(Roll), S = FMath::Sin(Roll);
+    auto ProjectPoint = [C,S](FVector3f P,float X,float Y,float Tilt) {
+        const auto At = GuildArt::ProjectPoint(P,X,Y,Tilt);
+        return FVector3f(C*At.X-S*At.Y,S*At.X+C*At.Y,At.Z);
+    };
+    FBox3f Bounds(ForceInit);
+    Model.EachFace([&](const FPart&,FVector3f* V,const uint8*) {
+        for (int32 I=0; I<3; ++I) Bounds += ProjectPoint(V[I],Cos,Sin,.34f);
+    });
+    const auto Size = Bounds.GetSize();
+    const float Scale = 46.f/FMath::Max3(Size.X,Size.Y,1.f);
+    return Model.Paint(48,48,[&](const FPart&,FVector3f V) {
+        return (ProjectPoint(V,Cos,Sin,.34f)-Bounds.GetCenter())*Scale+FVector3f(23.5f,23.5f,0);
+    });
+}
 }
 
 FImage Icon(const FString& Name)
@@ -183,11 +201,47 @@ FImage Character(AHeir& Hero, EView View, float Degrees, bool WaitForTextures)
         TConstArrayView64<uint8>(reinterpret_cast<const uint8*>(Pixels.GetData()),Pixels.Num()*4)));
 }
 
+FImage Prop(const FString& Name,float Roll)
+{
+    static TMap<FString,FImage> Painted;
+    if (const auto* Found = Painted.Find(Name)) return *Found;
+    FModel Model;
+    Model.Add(TEXT("Props/")+Name);
+    return Painted.Add(Name,Portrait(Model,.6f,Roll));
+}
+
+FImage Good(int32 Kind)
+{
+    static const TCHAR* Names[Briar::Market] = {};
+    if (!Names[Briar::Mine])
+    {
+        Names[Briar::Farm] = TEXT("Grain");
+        Names[Briar::Mine] = TEXT("Ore");
+        Names[Briar::Lumber] = TEXT("Wood");
+        Names[Briar::Tailor] = TEXT("Homespun");
+        Names[Briar::Hunter] = TEXT("Hides");
+    }
+    return Kind>0 && Kind<Briar::Market && Names[Kind] ? Prop(Names[Kind]) : FImage();
+}
+
 FImage Item(const FHeirItem& It,int32 Body)
 {
-    static const TCHAR* Materials[] = {TEXT("tooth"),TEXT("band"),TEXT("pelt"),TEXT("pelt")};
-    if (It.Kind==Loot::Potion) return Icon(TEXT("potion"));
-    if (It.Kind==Loot::Material) return Icon(Materials[It.Type]);
+    static const TCHAR* Materials[] = {TEXT("tooth"),TEXT("band"),TEXT("pelt"),TEXT("pelt"),TEXT("Clay"),TEXT("Herbs"),TEXT("Wax"),
+        TEXT("Honey"),TEXT("Berries"),TEXT("BoarTusk"),TEXT("Briarwood"),TEXT("CrabShell"),TEXT("GlazedHandle"),TEXT("FiredClay"),
+        TEXT("GolemHeart"),TEXT("CinderHeart"),TEXT("WhitePelt"),TEXT("KeeperBrand"),
+#define GOOD(Id,Name,Art,Weight,Value) TEXT(Art),
+#include "Goods/Materials.inl"
+#undef GOOD
+    };
+    static_assert(UE_ARRAY_COUNT(Materials)==Loot::MaterialCount);
+    static const TCHAR* Potions[] = {TEXT(""),TEXT("PotionGreater"),TEXT("PotionSuperior"),TEXT("PotionStamina"),TEXT("PotionMana"),
+        TEXT("PotionMight"),TEXT("PotionStoneskin"),TEXT("PotionSwiftness"),TEXT("PotionAntidote"),TEXT("PotionFortune")};
+    static_assert(UE_ARRAY_COUNT(Potions)==Loot::PotionCount);
+    static const TCHAR* Tools[] = {TEXT("Pick"),TEXT("Axe"),TEXT("Sickle"),TEXT("Rod"),TEXT("Knife")};
+    if (It.Kind==Loot::Potion) return It.Type ? Prop(Potions[It.Type]) : Icon(TEXT("potion"));
+    if (It.Kind==Loot::Material) return It.Type<=Loot::AlphaPelt ? Icon(Materials[It.Type]) : Prop(Materials[It.Type]);
+    if (It.Kind==Loot::Tool) return Prop(Tools[It.Type]+FString::FromInt(It.Base),.72f);
+    if (It.Kind!=Loot::Gear) return Prop(UTF8_TO_TCHAR(It.Rule().Good().Art));
     if (It.Type==Loot::Weapon) return Weapon(It.Base);
     FModel Model;
     const FString Id = FString::FromInt(It.Base);
@@ -208,15 +262,6 @@ FImage Item(const FHeirItem& It,int32 Body)
     case Loot::Hands: Angle = 1.04f; Model.Add(TEXT("Glove")+Id); break;
     case Loot::Feet: Angle = 1.06f; Model.Add(TEXT("Boot")+Id); Model.Add(TEXT("Foot")+Id,{0,0,-42}); break;
     }
-    const float Cos = FMath::Cos(Angle), Sin = FMath::Sin(Angle);
-    FBox3f Bounds(ForceInit);
-    Model.EachFace([&](const FPart&,FVector3f* V,const uint8*) {
-        for (int32 I=0; I<3; ++I) Bounds += ProjectPoint(V[I],Cos,Sin,.34f);
-    });
-    const auto Size = Bounds.GetSize();
-    const float Scale = 46.f/FMath::Max3(Size.X,Size.Y,1.f);
-    return Model.Paint(48,48,[&](const FPart&,FVector3f V) {
-        return (ProjectPoint(V,Cos,Sin,.34f)-Bounds.GetCenter())*Scale+FVector3f(23.5f,23.5f,0);
-    });
+    return Portrait(Model,Angle);
 }
 }

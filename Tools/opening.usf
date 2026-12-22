@@ -1,0 +1,12 @@
+// Clears the view from the camera to the hero. Spot, Hero and lengths count from the camera, in centimetres.
+if (GetShadowReplaceState() || Strength<=0) return 1;
+float reach = max(1,length(Hero));
+float3 along = Hero/reach;
+float ahead = dot(Spot,along), aside = length(Spot-along*ahead), radius = 170+.04*reach;
+float cut = 1-smoothstep(radius*.68,radius,aside);
+cut *= 1-smoothstep(reach-190,reach-110,ahead);
+cut *= smoothstep(-60,-20,Spot.z-Hero.z);
+// The grain moves every frame, so temporal smoothing turns the rim into a fade.
+float2 pixel = Parameters.SvPosition.xy+5.588238*View.StateFrameIndexMod8;
+float grain = frac(52.9829189*frac(dot(pixel,float2(.06711056,.00583715))));
+return cut*saturate(Strength) > grain*.998+.001 ? 0 : 1;

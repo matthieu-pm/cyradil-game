@@ -1,0 +1,23 @@
+30 61 25 37 11 46
+PrismCrab.armL
+PrismCrab.armR
+PrismCrab.body
+PrismCrab.clawL
+PrismCrab.clawR
+PrismCrab.eyeL
+PrismCrab.eyeR
+PrismCrab.legL0
+PrismCrab.legL1
+PrismCrab.legL2
+PrismCrab.legR0
+PrismCrab.legR1
+PrismCrab.legR2
+PrismCrab.pinchL
+PrismCrab.pinchR
+PrismCrab.shell
+PrismCrab.shinL0
+PrismCrab.shinL1
+PrismCrab.shinL2
+PrismCrab.shinR0
+PrismCrab.shinR1
+PrismCrab.shinR2

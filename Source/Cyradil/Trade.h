@@ -9,8 +9,12 @@ enum EShop { Apothecary, Armory, TradingPost, Importer, ShopCount };
 inline constexpr const char* ShopNames[ShopCount] = {"Apothecary","Armorer & weaponsmith","Trading post","Dockside importer"};
 
 inline constexpr std::array<int,Loot::RarityCount> RarityValue{12,32,75,170};
-inline constexpr std::array<int,Loot::MaterialCount> MaterialValue{3,14,8,24};
-inline constexpr std::array<int,Loot::PotionCount> PotionValue{15,40};
+inline constexpr std::array<int,Loot::MaterialCount> MaterialValue{3,14,8,24, 5,4,6,7,3, 9,5,8,38,6,34,9,65,90,
+#define GOOD(Id,Name,Art,Weight,Value) Value,
+#include "Goods/Materials.inl"
+#undef GOOD
+};
+inline constexpr std::array<int,Loot::PotionCount> PotionValue{15,40,95,24,24,60,75,60,34,150};
 constexpr int LegendaryValue = 650;
 constexpr int AffixValue = 4;
 /** Charm discounts and premiums stop here, in percent. */
@@ -22,10 +26,13 @@ constexpr int Value(const Loot::FItem& Item)
 {
     if (Item.Kind == Loot::Material) return MaterialValue[Item.Type];
     if (Item.Kind == Loot::Potion) return PotionValue[Item.Type];
+    if (Item.Kind == Loot::Tool) return Loot::GradeValue[Item.Base];
+    if (Item.Kind != Loot::Gear) return Item.Good().Value;
     int Points = 0;
     for (int Bonus : Item.Bonus) Points += Bonus;
     const bool Legendary = Item.Type == Loot::Weapon && Training::IsLegendary(Item.Base);
-    return (Legendary ? LegendaryValue : RarityValue[Item.Rarity])+AffixValue*Points;
+    const int Stone = Item.Set ? Loot::Inlays[Item.Set-1].Value/2 : 0;
+    return (Legendary ? LegendaryValue : RarityValue[Item.Rarity])+AffixValue*Points+Stone;
 }
 
 /** The shop's markup on what it sells, in percent of Value. */
@@ -38,7 +45,8 @@ constexpr int Markup(int Shop)
 constexpr int Offer(int Shop, const Loot::FItem& Item)
 {
     if (Shop == Armory && Item.Kind == Loot::Gear) return Training::IsLegendary(Item.Base) && Item.Type == Loot::Weapon ? 50 : 40;
-    if (Shop == TradingPost && Item.Kind == Loot::Material) return 100;
+    if (Shop == TradingPost && Item.Kind != Loot::Gear && Item.Kind != Loot::Potion)
+        return Item.Kind == Loot::Material || Item.Kind == Loot::Ware || Item.Kind == Loot::Gift ? 100 : 60;
     return 0;
 }
 

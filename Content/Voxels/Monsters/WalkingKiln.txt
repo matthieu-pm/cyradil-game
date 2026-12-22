@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+WalkingKiln.body
+WalkingKiln.foreL
+WalkingKiln.foreLFoot
+WalkingKiln.foreR
+WalkingKiln.foreRFoot
+WalkingKiln.hindL
+WalkingKiln.hindLFoot
+WalkingKiln.hindR
+WalkingKiln.hindRFoot
+WalkingKiln.hoops
+WalkingKiln.smoke
+WalkingKiln.stack

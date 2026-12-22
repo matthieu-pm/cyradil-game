@@ -78,8 +78,10 @@ int main()
     }
     assert(Blessed > Plain*1.1);
 
-    for (auto Source : {ESource::Goblin,ESource::EliteGoblin,ESource::Wolf,ESource::AlphaWolf})
+    for (int Id = 0; Id < int(ESource::SourceCount); ++Id)
     {
+        const auto Source = ESource(Id);
+        if (Source == ESource::Keeper || WorldBoss(Source)) continue;
         int Gear = 0, Potions = 0, LuckyGear = 0, Swords = 0;
         for (int I = 0; I < 10000; ++I)
         {
@@ -102,6 +104,51 @@ int main()
         assert(Elite(Source) ? Swords > 200 && Swords < 400 : Swords == 0);
         assert(Potions > PotionChance(Source)*8.5 && Potions < PotionChance(Source)*11.5);
     }
+    int Swords = 0;
+    for (int I = 0; I < 1000; ++I)
+    {
+        const auto Drop = Roll(ESource::Keeper,9,0,Random);
+        assert(Drop.Items[0].Type == KeeperBrand && Drop.Items.size() > 1);
+        for (const auto& Item : Drop.Items) Swords += Item.Kind == Loot::Gear && Item.Type == Weapon && Training::IsLegendary(Item.Base);
+    }
+    assert(Swords > 200 && Swords < 300);
+    // Past the vale rarer gear turns up and its affixes grow, so level 100 is still worth looting.
+    static_assert(Affix(3,1) == 3 && Affix(6,12) == 6 && Affix(6,TopLevel) == 30 && Affix(6,56) > 15);
+    double Before = 0;
+    for (int Level : {1,12,30,50,75,100})
+    {
+        int Epics = 0, Best = 0;
+        double Points = 0;
+        for (int I = 0; I < 20000; ++I)
+        {
+            const int Rarity = RollRarity(Random,I%4 == 0,0,Level);
+            const auto Item = RollGear(Random,Rarity,Level);
+            assert(Item.Valid());
+            Epics += Rarity == Epic;
+            for (int Bonus : Item.Bonus)
+            {
+                Points += Bonus/20000.;
+                Best = std::max(Best,Bonus);
+            }
+        }
+        std::printf("level %3d: %4.1f%% epic, %4.1f points on a piece, best line %d\n",Level,Epics/200.,Points,Best);
+        assert(Points > Before*.97 && Best == Affix(6,Level));
+        assert(Level < 100 || (Points > 25 && Points < 45 && Epics > 2500 && Epics < 4500));
+        Before = Points;
+    }
+    int Pieces = 0, Marks = 0;
+    for (int I = 0; I < 1000; ++I)
+    {
+        const auto Drop = Roll(ESource::Noon,100,0,Random);
+        for (const auto& Item : Drop.Items)
+        {
+            assert(Item.Valid());
+            Pieces += Item.Kind == Loot::Gear;
+            Marks += Item.Kind == Material && Item.Type == NoonCrystal;
+        }
+    }
+    assert(Pieces > 4300 && Pieces < 4700 && Marks == 1000);
+    for (int Id = 0; Id < MaterialCount; ++Id) assert(MaterialNames[Id] && *MaterialNames[Id] && MaterialWeight[Id] > 0);
     FRandom Same(7), Again(7);
     const auto First = Roll(ESource::AlphaWolf,5,10,Same);
     const auto Second = Roll(ESource::AlphaWolf,5,10,Again);

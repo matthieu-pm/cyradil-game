@@ -52,7 +52,7 @@ void ACyradilController::RenderSpell()
         Shown.bAnchored = !Charging;
         Shown.Origin = Hero->GetActorLocation();
         Shown.Tip = Hero->WeaponPoint();
-        Shown.Hit = R.Shape==Spells::Self ? Shown.Origin : SpellPoint+FVector(0,0,WolfTarget ? 0 : 80);
+        Shown.Hit = R.Shape==Spells::Self ? Shown.Origin : SpellPoint+FVector(0,0,Foe ? 0 : 80);
         Shown.Direction = (Shown.Hit-Shown.Origin).GetSafeNormal2D();
         if (Shown.Direction.IsNearlyZero()) Shown.Direction = Hero->GetActorForwardVector().GetSafeNormal2D();
     }

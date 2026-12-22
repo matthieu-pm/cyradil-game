@@ -1,0 +1,10 @@
+30 61 25 37 11 46
+AshQueen.body
+AshQueen.feetL
+AshQueen.feetR
+AshQueen.head
+AshQueen.tail
+AshQueen.underL
+AshQueen.underR
+AshQueen.wingL
+AshQueen.wingR

@@ -1,0 +1,17 @@
+30 61 25 37 11 46
+SnowAlpha.body
+SnowAlpha.foreL
+SnowAlpha.foreLFoot
+SnowAlpha.foreR
+SnowAlpha.foreRFoot
+SnowAlpha.head
+SnowAlpha.hindL
+SnowAlpha.hindLFoot
+SnowAlpha.hindR
+SnowAlpha.hindRFoot
+SnowAlpha.jaw
+SnowAlpha.midL
+SnowAlpha.midLFoot
+SnowAlpha.midR
+SnowAlpha.midRFoot
+SnowAlpha.tail

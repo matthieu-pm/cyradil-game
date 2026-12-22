@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Toll0.armL
+Toll0.armR
+Toll0.handL
+Toll0.handR
+Toll0.head
+Toll0.hips
+Toll0.legL
+Toll0.legR
+Toll0.shinL
+Toll0.shinR
+Toll0.torso

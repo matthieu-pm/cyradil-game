@@ -57,15 +57,27 @@ void Stairs(USceneComponent* Parent,int Floor)
     Solid(Root,{435,0,180},{6,112,180});
 }
 
+const TCHAR* const Works[]={TEXT("Bridge"),TEXT("Bridge"),TEXT("Mill"),TEXT("Docks"),TEXT("Market"),TEXT("Shrine"),TEXT("Lamps"),TEXT("Watchtower")};
+static_assert(UE_ARRAY_COUNT(Works)==Briar::Sites-Briar::Works);
+
 constexpr int OriginalSites[]={Briar::Guild,Briar::West,Briar::Vales,Briar::OldForge,Briar::Seeds,Briar::TownHall};
+}
+
+const TCHAR* ACyradilController::LostName(int32 Spot)
+{
+    constexpr const TCHAR* Lost[Quest::LostSpots]={
+        TEXT("Old Perrin"),TEXT("Maud the weaver"),TEXT("Young Hob"),TEXT("Sister Anwen"),TEXT("Dunstan"),TEXT("Lark"),
+        TEXT("Bettany"),TEXT("Goodman Tull"),TEXT("Posy"),TEXT("Edric the tinker"),TEXT("Isolde"),TEXT("Garrick")};
+    return Lost[Spot];
 }
 
 FString ACyradilController::WorkerName(int32 Id) const
 {
-    const int FamilyId=Id<Briar::Members ? Id/12 : (Id-Briar::Members)/6;
+    if (Id>=LostFolk) return LostName(Id-LostFolk);
+    if (Id>=Recruit::First || Id<Briar::Members) return UTF8_TO_TCHAR(Crew().Name(Members::Slot(Id)).c_str());
+    const int FamilyId=(Id-Briar::Members)/6;
     constexpr const char* Locals[]={"Milo","Lyla","Enid","Otto","Elsie","Ari","Cora","Sven","Clove","Rue","Remy","Robin"};
-    const char* First=Id<Briar::Members ? Briar::First[Id%12] : Locals[(Id+FamilyId*3)%12];
-    return FString(UTF8_TO_TCHAR(First))+TEXT(" ")+UTF8_TO_TCHAR(Briar::Last[FamilyId]);
+    return FString(UTF8_TO_TCHAR(Locals[(Id+FamilyId*3)%12]))+TEXT(" ")+UTF8_TO_TCHAR(Briar::Last[FamilyId]);
 }
 
 FString ACyradilController::SiteName(int32 Id) const
@@ -87,6 +99,24 @@ void ACyradilController::UpdateSite(int32 Id)
     if (!S.Kind) return;
     auto* Root=Group(VillageRoot,Front(Id));
     Facades.Add(Id,Root);
+    if (Id>=Briar::Works)
+    {
+        const FString Name=FString(Works[Id-Briar::Works])+(S.Level ? TEXT("1") : TEXT("0"));
+        Piece(Root,Name);
+        Voxel::Barriers(Root,TEXT("Village/")+Name+TEXT(".txt"));
+        if (S.Work) Piece(Root,TEXT("Scaffold"),{-260,0,0});
+        if (S.Kind==Briar::Mill)
+        {
+            MillWheel=nullptr;
+            if (S.Level) MillWheel=Voxel::Add(Root,TEXT("Village/MillWheel"),{330,-640,200});
+        }
+        if (S.Level && S.Kind<=Briar::EastBridge)
+            Voxel::Add(Root,TEXT("Village/Deck"),FVector::ZeroVector,FColor::White,true);
+        // Step aside for whatever just went up.
+        if (RoomIndex==INDEX_NONE && Hero && !Hero->bCreating)
+            Hero->TeleportTo(Hero->GetActorLocation(),Hero->GetActorRotation());
+        return;
+    }
     if (S.Work) Piece(Root,TEXT("Scaffold"));
     if (Id==Briar::Guild)
     {
@@ -177,12 +207,13 @@ void ACyradilController::UpdateHall()
         if (Rank>=8) Piece(HallDetails,TEXT("GuildStandard"),{766,654+Side*600.,-120});
     }
     if (Rank>=10) Piece(HallDetails,TEXT("GuildStandard"),{766,654,75});
+    if (Rank>0) PlaceEnvoyDesk(HallDetails);
 }
 
 FString ACyradilController::FloorName(int32 Floor) const
 {
-    constexpr const TCHAR* Rooms[]={TEXT("Guild hall"),TEXT("Sleeping quarters"),TEXT("Guild study"),TEXT("Guildmaster’s suite")};
-    return Rooms[Floor];
+    constexpr const TCHAR* Names[]={TEXT("Guild hall"),TEXT("Sleeping quarters"),TEXT("Guild study"),TEXT("Guildmaster’s suite")};
+    return Names[Floor];
 }
 
 void ACyradilController::FurnishFloor(int32 Floor)
@@ -282,7 +313,7 @@ bool ACyradilController::AtTable() const
 
 bool ACyradilController::InAnnex() const
 {
-    return RoomIndex>=6+Briar::West;
+    return RoomIndex>=6+Briar::West && RoomIndex<6+Briar::Works;
 }
 
 int32 ACyradilController::AnnexSite() const
@@ -309,8 +340,9 @@ void ACyradilController::VisitAnnex(int32 Id)
     Hero->SetActorLocation(Inside(Parent)+FVector(Parent==0 ? -1100 : -650,0,103));
 }
 
-void ACyradilController::UseService()
+void ACyradilController::UseService(bool Direct)
 {
+    if (const int32 Bench=Direct ? INDEX_NONE : RoomBench(); Bench!=INDEX_NONE) return OpenBench(Bench,true);
     auto& G=Look->Village.State;
     const auto& S=G.Site[SuiteSite];
     NoticeTime=3;
@@ -358,7 +390,9 @@ void ACyradilController::TickSettlement(float Delta)
         TArray<int> Done;
         for (int I=0; I<Briar::Sites; ++I)
             if (G.Site[I].Work && G.Site[I].Work<=Rate) Done.Add(I);
-        if (G.Tick(Look->Gold))
+        const bool News=G.Tick(Look->Gold);
+        if (G.Time%30==0) WorkOrders();
+        if (News)
         {
             for (int Id : Done)
             {
@@ -376,8 +410,9 @@ void ACyradilController::TickSettlement(float Delta)
                     if (Gap.X>-52 && Gap.X<714 && FMath::Abs(Gap.Y)<500)
                         Hero->SetActorLocation(Square+Front(Id)+FVector(-165,0,103));
                 }
-                Notice=SiteName(Id)+TEXT(" complete");
-                NoticeTime=3;
+                Notice=SiteName(Id)+(Id>=Briar::Works ? TEXT(" restored    ·    ")+FString(UTF8_TO_TCHAR(Briar::Restorations[Id-Briar::Works].Benefit)) :
+                    FString(TEXT(" complete")));
+                NoticeTime=5;
             }
             Save();
             if (bPlanning) Ledger();
@@ -393,7 +428,7 @@ void ACyradilController::WalkVillage(float Delta)
     const double Clock=G.Time+VillageClock;
     TArray<int> Present;
     auto Walker=[&](int Id,int Job,FVector At) {
-        const bool Adventurer=Id<Briar::Members && !Job;
+        const bool Adventurer=(Id<Briar::Members || (Id>=Recruit::First && Id<LostFolk)) && !Job;
         Present.Add(Id);
         int Index=WalkerIds.Find(Id);
         if (Index<0)
@@ -404,17 +439,19 @@ void ACyradilController::WalkVillage(float Delta)
             Person->SetActorEnableCollision(false);
             Person->GetCharacterMovement()->DisableMovement();
             Person->bCreating=false;
-            if (!Adventurer) Person->Chore=Job==Briar::Smithy ? 2 : Job==Briar::Farm ? 1 : 3;
+            const int Who=Id-Recruit::First;
+            const bool Lost=Id>=LostFolk, Named=Who>=0 && !Lost, Local=Id>=Briar::Members && !Named;
+            if (Id<Briar::Members && Job) Person->Chore=Job==Briar::Smithy ? 2 : Job==Briar::Farm ? 1 : 3;
             auto* Clothes=NewObject<UHeirSave>(Person);
-            Clothes->Held=Training::Longsword;
-            Clothes->Job=Training::Warrior;
+            Clothes->Job=Local || Lost ? 0 : Calling(Id);
+            Clothes->Held=Local || Lost ? Clothes->Job : Crew().Weapon(Members::Slot(Id));
+            Clothes->bUnarmed=Local;
+            Clothes->Folk=Named ? FString(UTF8_TO_TCHAR(Recruit::Band[Who].Look)) : Id<Briar::Members ?
+                FString::Printf(TEXT("Hand%d"),Crew().Build(Id)) : FString::Printf(TEXT("Folk%d"),(Lost ? Id*5+3 : Id*7)%16);
             Person->bTalksBack=true;
-            if (Id<Briar::Members) Person->Allegiance=AHeir::EAllegiance::Recruited;
-            Clothes->Appearance=3+(Id/2)%2;
-            Clothes->Coat=Id%Training::TorsoCount;
-            Clothes->Body=Id%2;
-            Clothes->Cloak=Training::NoCape;
-            Clothes->Hood=Training::NoHead;
+            if (Named) Person->Allegiance=Look->Village.Band.Joined[Who] ? AHeir::EAllegiance::Recruited : AHeir::EAllegiance::Recruitable;
+            else if (Id<Briar::Members) Person->Allegiance=AHeir::EAllegiance::Recruited;
+            if (Adventurer) Person->InitAttackEffects(Person->GetRootComponent());
             Person->Dress(*Clothes);
             Index=Walkers.Add(Person);
             WalkerIds.Add(Id);
@@ -426,42 +463,51 @@ void ACyradilController::WalkVillage(float Delta)
     const FVector Leader=Hero->GetActorLocation();
     if (Trail.IsEmpty() || FVector::Dist(Trail.Last(),Leader)>600) Trail={Leader};
     if (FVector::Dist(Trail.Last(),Leader)>20) Trail.Add(Leader);
-    if (Trail.Num()>20) Trail.RemoveAt(0);
+    if (Trail.Num()>40) Trail.RemoveAt(0);
     TArray<int,TInlineAllocator<6>> Guests;
+    const auto& Band=Look->Village.Band;
     if (RoomIndex==0)
     {
-        if (Worker<G.Size && !G.People[Worker].Job && !Look->Party.Contains(Worker)) Guests.Add(Worker);
+        for (int I=0; I<Recruit::Count && Guests.Num()<5; ++I)
+            if (Crew().People[Members::Numbered+I].Free() && !Look->Party.Contains(Recruit::First+I)) Guests.Add(Recruit::First+I);
+        auto Resting=[&](int I) { return G.Present(I) && !G.People[I].Away && !G.People[I].Job && !Look->Party.Contains(I) && !Stationed.Contains(I); };
+        if (Resting(Worker)) Guests.Add(Worker);
         for (int I=0; I<G.Size && Guests.Num()<6; ++I)
-            if (I!=Worker && !G.People[I].Job && !Look->Party.Contains(I)) Guests.Add(I);
+            if (I!=Worker && Resting(I)) Guests.Add(I);
     }
+    if (Raiding()) Guests.Reset();
+    const FVector Seats[]={{-101,323,103},{-120,-252,103},{38,501,103},{-300,226,103},{-235,-620,103},{30,710,103}};
+    auto Stand=[&](int Id,AHeir* Person,FVector At,FRotator Facing) {
+        Person->SetActorLocationAndRotation(At,Facing);
+        Person->GetCharacterMovement()->Velocity=FVector::ZeroVector;
+        Person->Work=NAME_None;
+        Person->Animate(Delta,2);
+    };
+    auto Listen=[&](int Id,int Job) {
+        auto* Person=Walker(Id,Job,Leader);
+        const FVector At=Person->GetActorLocation();
+        Stand(Id,Person,At,(Leader-At).GetSafeNormal2D().Rotation());
+    };
     auto Walk=[&](int Id,int Home,int Job)
     {
         const bool Adventurer=Id<Briar::Members && !Job;
+        if (Raiding() && !Look->Party.Contains(Id)) return;
         if (Id==RecruitSpeaker)
         {
-            auto* Person=Walker(Id,Job,Leader);
-            Person->SetActorRotation((Leader-Person->GetActorLocation()).GetSafeNormal2D().Rotation());
-            Person->GetCharacterMovement()->Velocity=FVector::ZeroVector;
-            Person->Work=NAME_None;
-            Person->Animate(Delta,2);
+            Listen(Id,Job);
             return;
         }
-        if (Adventurer && Look->Party.Contains(Id))
+        if (Adventurer && Look->Party.Contains(Id) && !Raiding())
         {
             Follow(Id,Walker(Id,Job,Leader),Delta);
             return;
         }
         if (RoomIndex==0 && Adventurer)
         {
-            const FVector Seats[]={{-101,323,103},{-120,-252,103},{38,501,103},{-300,226,103},{-235,-620,103},{30,710,103}};
             const int Seat=Guests.Find(Id);
             if (Seat<0) return;
             const FVector At=Seats[Seat];
-            auto* Person=Walker(Id,Job,At);
-            Person->SetActorLocationAndRotation(At,(-At).GetSafeNormal2D().Rotation());
-            Person->GetCharacterMovement()->Velocity=FVector::ZeroVector;
-            Person->Work=NAME_None;
-            Person->Animate(Delta,2);
+            Stand(Id,Walker(Id,Job,At),At,(-At).GetSafeNormal2D().Rotation());
             return;
         }
         if (RoomIndex!=INDEX_NONE) return;
@@ -470,77 +516,94 @@ void ACyradilController::WalkVillage(float Delta)
         int Place=Job ? G.Find(Job) : -1;
         const bool Local=Id>=Briar::Members;
         if (Place<0) Place=Local ? (Home+1)%Briar::West : Id%7;
-        auto Lane=[&](int Site) {
-            if (Site==Briar::West) return FVector(700,-1840,102);
-            return Front(Site)+FVector(-470,0,102);
-        };
-        auto Road=[](double East) {
-            const double X=(East/100+24);
-            return 100*FMath::RoundToDouble((2*FMath::Sin(X/11)+FMath::Sin(X/7))*FMath::Clamp((FMath::Abs(East/100-12)-35)/12,0.,1.));
-        };
-        FVector A=Lane(Home), B=Lane(Place);
-
-        TArray<FVector,TInlineAllocator<40>> Path;
-        Path.Add(Front(Home)+FVector(-160,0,102));
-        auto Street=[&](FVector Start,FVector End) {
-            const int N=FMath::Max(1,FMath::CeilToInt(FMath::Abs(End.Y-Start.Y)/500));
-            for (int I=0; I<=N; ++I)
-            {
-                const double Y=FMath::Lerp(Start.Y,End.Y,double(I)/N);
-                Path.Add(FVector(Start.X+Road(Y)-Road(Start.Y),Y,102));
-            }
-        };
-        auto ToBridge=[&](FVector Start)
-        {
-            const double Spine=Start.Y<3800 ? -9200 : 9200;
-            if (FMath::Abs(Start.X-700-Road(Start.Y))>100)
-            {
-                Street(Start,{0,Spine,0});
-                Start={700+Road(Spine),Spine,102};
-            }
-            Street(Start,{0,3800,0});
-        };
-        const bool CrossesRiver=(A.Y<3800)!=(B.Y<3800);
-        if (!CrossesRiver && FMath::Abs(A.X-B.X)<650) Street(A,B);
-        else
-        {
-            const double Spine=A.Y<3800 ? -9200 : 9200;
-            if (CrossesRiver) ToBridge(A);
-            else Street(A,{0,Spine,0});
-            const int Reverse=Path.Num();
-            if (CrossesRiver) ToBridge(B);
-            else Street(B,{0,Spine,0});
-            for (int I=0; I<(Path.Num()-Reverse)/2; ++I) Path.Swap(Reverse+I,Path.Num()-1-I);
-        }
-        Path.Add(Front(Place)+FVector(-173.,(Id%3-1)*105.,102));
-        double Length=0;
-        for (int I=1; I<Path.Num(); ++I) Length+=FVector::Dist2D(Path[I-1],Path[I]);
+        const auto& Way=Route(Id,Home,Place);
+        const auto& Path=Way.Path;
+        if (Path.Num()<2) return;
+        const double Length=Way.Length;
         const double Speed=FMath::Max(155.,Length/43.);
         double Distance=FMath::Min(T,108-T)*Speed;
         FVector Pos=Path.Last(), Velocity=FVector::ZeroVector;
         for (int I=1; I<Path.Num(); ++I)
         {
             const FVector Segment=Path[I]-Path[I-1];
-            if (Distance<Segment.Size())
+            if (Distance<Segment.Size2D())
             {
-                Pos=Path[I-1]+Segment.GetSafeNormal()*Distance;
-                Velocity=Segment.GetSafeNormal()*(T>54 ? -Speed : Speed);
+                Pos=Path[I-1]+Segment*(Distance/FMath::Max(Segment.Size2D(),1.));
+                Velocity=Segment.GetSafeNormal2D()*(T>54 ? -Speed : Speed);
                 break;
             }
-            Distance-=Segment.Size();
+            Distance-=Segment.Size2D();
         }
-        if (!Velocity.IsNearlyZero()) Pos+=FVector(-Velocity.Y,Velocity.X,0).GetSafeNormal()*(25+Id%3*17);
-        if (FMath::Abs(Pos.Y-3800)<800) Pos.Z+=98*(1-FMath::Square((Pos.Y-3800)/800));
+        if (!Velocity.IsNearlyZero()) Pos+=FVector(-Velocity.Y,Velocity.X,0).GetSafeNormal()*(25+Id%3*17.);
         if (FVector::Dist2D(Here,Pos)>2800) return;
-        auto* Person=Walker(Id,Job,Square+Pos);
-        Person->SetActorLocationAndRotation(Square+Pos,Velocity.Rotation());
+        FVector Foot=Square+Pos;
+        Ground(Foot);
+        Foot.Z+=102;
+        auto* Person=Walker(Id,Job,Foot);
+        Person->SetActorLocationAndRotation(Foot,Velocity.Rotation());
         Person->GetCharacterMovement()->Velocity=Velocity;
         Person->Work=!Adventurer && Velocity.IsNearlyZero() ? FName(Job==Briar::Farm ? TEXT("Harvest") : Job==Briar::Smithy ? TEXT("Hammer") : TEXT("Kneel")) : NAME_None;
         Person->Animate(Delta,2);
     };
-    for (int I=0; I<G.Size; ++I) Walk(I,G.People[I].Home,G.People[I].Job);
+    for (int I=0; I<G.Size; ++I)
+        if (G.Present(I) && !G.People[I].Away && !Stationed.Contains(I)) Walk(I,G.People[I].Home,G.People[I].Job);
+    if (RoomIndex==INDEX_NONE)
+    {
+        for (const auto& F : Raid.Band)
+            if (!F.Dead) Follow(F.Id,Walker(F.Id,0,WalkerIds.Contains(F.Id) ? Leader : MusterPoint(F)),Delta);
+        for (const auto& Post : Stationed)
+        {
+            if (FVector::Dist2D(Leader,Post.Value)>6000 || Raid.Band.end()!=std::find_if(Raid.Band.begin(),Raid.Band.end(),
+                [&](const Members::FFighter& F) { return F.Id==Post.Key; })) continue;
+            FVector At=Post.Value;
+            Ground(At);
+            At.Z+=102;
+            Stand(Post.Key,Walker(Post.Key,0,At),At,FRotator(0,180,0));
+        }
+    }
     for (int H=Briar::Parcels; H<=Briar::West; ++H)
         for (int J=0; J<G.Site[H].Beds(); ++J) Walk(Briar::Members+(H-Briar::Parcels)*6+J,H,0);
+    for (int I=0; I<Recruit::Count; ++I)
+    {
+        const int Id=Recruit::First+I;
+        const bool Joined=Band.Joined[I];
+        const auto& Record=Crew().People[Members::Numbered+I];
+        if (Record.Dead || (Joined && (!Record.Free() || Stationed.Contains(Id)))) continue;
+        if (Id==RecruitSpeaker) Listen(Id,0);
+        else if (Joined && Look->Party.Contains(Id) && !Raiding()) Follow(Id,Walker(Id,0,Leader),Delta);
+        else if (const int Seat=Guests.Find(Id); Joined && Seat>=0)
+            Stand(Id,Walker(Id,0,Seats[Seat]),Seats[Seat],(-Seats[Seat]).GetSafeNormal2D().Rotation());
+        else if (const auto* Camp=FindSpot(TEXT("recruit"),UTF8_TO_TCHAR(Recruit::Band[I].Look)); !Joined && Camp &&
+            RoomIndex==INDEX_NONE && FVector::Dist2D(Here,Camp->At)<4500)
+        {
+            FVector At=Square+Camp->At;
+            Ground(At,130);
+            Stand(Id,Walker(Id,0,At+FVector(0,0,102)),At+FVector(0,0,102),FRotator(0,Camp->Yaw,0));
+        }
+    }
+    if (RoomIndex==INDEX_NONE)
+    {
+        int Spot=0;
+        for (const auto& S : Spots)
+        {
+            if (S.Kind!=TEXT("lost")) continue;
+            const int Lost=Spot++;
+            const auto* Missing=Look->Village.Board.Find(Quest::Rescue,Lost);
+            if (!Missing || Missing->State!=Quest::Taken)
+            {
+                Escorted.Remove(Lost);
+                continue;
+            }
+            if (Escorted.Contains(Lost)) WalkHome(Lost,Walker(LostFolk+Lost,0,Leader),Delta);
+            else if (FVector::Dist2D(Here,S.At)<4500)
+            {
+                FVector At=Square+S.At;
+                Ground(At);
+                auto* Person=Walker(LostFolk+Lost,0,At+FVector(0,0,102));
+                Stand(LostFolk+Lost,Person,At+FVector(0,0,102),(Here-S.At).GetSafeNormal2D().Rotation());
+            }
+        }
+    }
     for (int I=Walkers.Num()-1; I>=0; --I)
         if (!Present.Contains(WalkerIds[I]))
         {

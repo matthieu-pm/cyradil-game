@@ -1,0 +1,14 @@
+30 61 25 37 11 46
+GranaryRat.body
+GranaryRat.foreL
+GranaryRat.foreLFoot
+GranaryRat.foreR
+GranaryRat.foreRFoot
+GranaryRat.head
+GranaryRat.hindL
+GranaryRat.hindLFoot
+GranaryRat.hindR
+GranaryRat.hindRFoot
+GranaryRat.tail
+GranaryRat.tail2
+GranaryRat.tail3

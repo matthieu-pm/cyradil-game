@@ -1,0 +1,8 @@
+30 61 25 37 11 46
+Strawman.armL
+Strawman.armR
+Strawman.handL
+Strawman.handR
+Strawman.head
+Strawman.hips
+Strawman.torso

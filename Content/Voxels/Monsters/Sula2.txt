@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Sula2.armL
+Sula2.armR
+Sula2.cape
+Sula2.handL
+Sula2.handR
+Sula2.head
+Sula2.hips
+Sula2.legL
+Sula2.legR
+Sula2.shinL
+Sula2.shinR
+Sula2.torso

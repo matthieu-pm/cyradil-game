@@ -1,0 +1,14 @@
+30 61 25 37 11 46
+GlassNewt.body
+GlassNewt.foreL
+GlassNewt.foreLFoot
+GlassNewt.foreR
+GlassNewt.foreRFoot
+GlassNewt.head
+GlassNewt.hindL
+GlassNewt.hindLFoot
+GlassNewt.hindR
+GlassNewt.hindRFoot
+GlassNewt.tail
+GlassNewt.tail2
+GlassNewt.tail3

@@ -1,0 +1,27 @@
+30 121 33 17 61
+Bay.body
+Bay.earL
+Bay.earR
+Bay.foreLHoof
+Bay.foreLLower
+Bay.foreLUpper
+Bay.foreRHoof
+Bay.foreRLower
+Bay.foreRUpper
+Bay.head
+Bay.hindLCannon
+Bay.hindLHoof
+Bay.hindLLower
+Bay.hindLUpper
+Bay.hindRCannon
+Bay.hindRHoof
+Bay.hindRLower
+Bay.hindRUpper
+Bay.mane
+Bay.neck
+Bay.reinL
+Bay.reinR
+Bay.saddle
+Bay.tail
+Bay.tailMid
+Bay.tailTip

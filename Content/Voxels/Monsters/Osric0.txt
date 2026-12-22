@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Osric0.armL
+Osric0.armR
+Osric0.handL
+Osric0.handR
+Osric0.head
+Osric0.hips
+Osric0.legL
+Osric0.legR
+Osric0.shinL
+Osric0.shinR
+Osric0.torso

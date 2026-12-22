@@ -1,0 +1,19 @@
+30 61 25 37 11 46
+SeedTick.body
+SeedTick.head
+SeedTick.legL0
+SeedTick.legL1
+SeedTick.legL2
+SeedTick.legL3
+SeedTick.legR0
+SeedTick.legR1
+SeedTick.legR2
+SeedTick.legR3
+SeedTick.shinL0
+SeedTick.shinL1
+SeedTick.shinL2
+SeedTick.shinL3
+SeedTick.shinR0
+SeedTick.shinR1
+SeedTick.shinR2
+SeedTick.shinR3

@@ -1,0 +1,15 @@
+under 2 4 Root gallery
+under 4 3 Root gallery
+under 20 24 Bell duct
+sea 6 63 The Cider Packet
+sea 6 49 Summer Sound
+sea 23 49 Reed shuttle
+sea 25 35 The Chain Run
+sea 55 39 Ink passage
+sea 70 48 Mail sloop
+sea 55 41 Long monsoon
+sea 63 70 Ash circuit
+under 36 37 Sand siphon
+under 57 58 Sleepwalk
+under 64 71 Copper lung
+under 71 68 Copper lung

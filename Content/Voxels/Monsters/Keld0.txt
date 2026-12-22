@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Keld0.armL
+Keld0.armR
+Keld0.handL
+Keld0.handR
+Keld0.head
+Keld0.hips
+Keld0.legL
+Keld0.legR
+Keld0.shinL
+Keld0.shinR
+Keld0.torso

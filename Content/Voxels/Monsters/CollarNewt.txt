@@ -1,0 +1,14 @@
+30 61 25 37 11 46
+CollarNewt.body
+CollarNewt.foreL
+CollarNewt.foreLFoot
+CollarNewt.foreR
+CollarNewt.foreRFoot
+CollarNewt.head
+CollarNewt.hindL
+CollarNewt.hindLFoot
+CollarNewt.hindR
+CollarNewt.hindRFoot
+CollarNewt.tail
+CollarNewt.tail2
+CollarNewt.tail3

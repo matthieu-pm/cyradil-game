@@ -1,0 +1,19 @@
+30 61 25 37 11 46
+SlagCrawler.footL0
+SlagCrawler.footL1
+SlagCrawler.footL2
+SlagCrawler.footL3
+SlagCrawler.footL4
+SlagCrawler.footR0
+SlagCrawler.footR1
+SlagCrawler.footR2
+SlagCrawler.footR3
+SlagCrawler.footR4
+SlagCrawler.head
+SlagCrawler.jaw
+SlagCrawler.seg0
+SlagCrawler.seg1
+SlagCrawler.seg2
+SlagCrawler.seg3
+SlagCrawler.seg4
+SlagCrawler.seg5

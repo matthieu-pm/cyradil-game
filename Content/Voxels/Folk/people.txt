@@ -1,0 +1,143 @@
+person ValeFolk0 0.958 shepherd
+person ValeFolk1 1.028 spinner
+person ValeFolk2 1.000 miller
+person ValeFolk3 0.972 dyer
+person ValeFolk4 1.042 carter
+person ValeFolk5 1.014 fuller
+person ValeFolk6 0.986 cloth cutter
+person ValeFolk7 0.760 child
+person ValeKeeper 1.028 draper
+person ValeHost 1.000 innkeeper
+person ValeMaster 0.972 guildmaster
+person ValeRuler 1.042 ruler
+person ValeEnvoy 1.014 envoy
+person RimeFolk0 0.958 ice cutter
+person RimeFolk1 1.028 net mender
+person RimeFolk2 1.000 map copyist
+person RimeFolk3 0.972 oil seller
+person RimeFolk4 1.042 herder
+person RimeFolk5 1.014 elder
+person RimeFolk6 0.986 sled driver
+person RimeFolk7 0.760 child
+person RimeKeeper 1.028 furrier
+person RimeHost 1.000 innkeeper
+person RimeMaster 0.972 guildmaster
+person RimeRuler 1.042 ruler
+person RimeEnvoy 1.014 envoy
+person OsricFolk0 0.958 ore trader
+person OsricFolk1 1.028 silk weaver
+person OsricFolk2 1.000 well keeper
+person OsricFolk3 0.972 baker
+person OsricFolk4 1.042 groom
+person OsricFolk5 1.014 elder
+person OsricFolk6 0.986 coppersmith
+person OsricFolk7 0.760 child
+person OsricKeeper 1.028 carpet seller
+person OsricHost 1.000 caravan host
+person OsricMaster 0.972 guildmaster
+person OsricRuler 1.042 ruler
+person OsricEnvoy 1.014 envoy
+person TollFolk0 0.958 ropemaker
+person TollFolk1 1.028 fishwife
+person TollFolk2 1.000 pilot
+person TollFolk3 0.972 net washer
+person TollFolk4 1.042 salvage diver
+person TollFolk5 1.014 light keeper
+person TollFolk6 0.986 shipwright
+person TollFolk7 0.760 child
+person TollKeeper 1.028 chandler
+person TollHost 1.000 tavern host
+person TollMaster 0.972 guildmaster
+person TollRuler 1.042 ruler
+person TollEnvoy 1.014 envoy
+person EnshuFolk0 0.958 field hand
+person EnshuFolk1 1.028 indigo dyer
+person EnshuFolk2 1.000 carpenter
+person EnshuFolk3 0.972 papermaker
+person EnshuFolk4 1.042 lacquer tapper
+person EnshuFolk5 1.014 elder
+person EnshuFolk6 0.986 court clerk
+person EnshuFolk7 0.760 child
+person EnshuKeeper 1.028 stationer
+person EnshuHost 1.000 innkeeper
+person EnshuMaster 0.972 guildmaster
+person EnshuRuler 1.042 ruler
+person EnshuEnvoy 1.014 envoy
+person UrFolk0 0.958 brick maker
+person UrFolk1 1.028 water carrier
+person UrFolk2 1.000 dyer
+person UrFolk3 0.972 wind tower mason
+person UrFolk4 1.042 cistern diver
+person UrFolk5 1.014 elder
+person UrFolk6 0.986 date seller
+person UrFolk7 0.760 child
+person UrKeeper 1.028 cloth merchant
+person UrHost 1.000 cool-house host
+person UrMaster 0.972 guildmaster
+person UrRuler 1.042 ruler
+person UrEnvoy 1.014 envoy
+person KaiFolk0 0.958 boat poler
+person KaiFolk1 1.028 tea seller
+person KaiFolk2 1.000 fishmonger
+person KaiFolk3 0.972 rice broker
+person KaiFolk4 1.042 umbrella maker
+person KaiFolk5 1.014 elder
+person KaiFolk6 0.986 student
+person KaiFolk7 0.760 child
+person KaiKeeper 1.028 storehouse keeper
+person KaiHost 1.000 canal host
+person KaiMaster 0.972 guildmaster
+person KaiRuler 1.042 ruler
+person KaiEnvoy 1.014 envoy
+person AmatFolk0 0.958 house painter
+person AmatFolk1 1.028 granary keeper
+person AmatFolk2 1.000 weaver
+person AmatFolk3 0.972 drummer
+person AmatFolk4 1.042 cattle herder
+person AmatFolk5 1.014 elder
+person AmatFolk6 0.986 potter
+person AmatFolk7 0.760 child
+person AmatKeeper 1.028 cloth seller
+person AmatHost 1.000 compound host
+person AmatMaster 0.972 guildmaster
+person AmatRuler 1.042 ruler
+person AmatEnvoy 1.014 envoy
+person NaiFolk0 0.958 reed cutter
+person NaiFolk1 1.028 weaver
+person NaiFolk2 1.000 glassblower
+person NaiFolk3 0.972 gallery builder
+person NaiFolk4 1.042 listener
+person NaiFolk5 1.014 elder
+person NaiFolk6 0.986 orchard keeper
+person NaiFolk7 0.760 child
+person NaiKeeper 1.028 bead seller
+person NaiHost 1.000 long-house host
+person NaiMaster 0.972 guildmaster
+person NaiRuler 1.042 ruler
+person NaiEnvoy 1.014 envoy
+person SulaFolk0 0.958 salt raker
+person SulaFolk1 1.028 salt washer
+person SulaFolk2 1.000 deckhand
+person SulaFolk3 0.972 sponge diver
+person SulaFolk4 1.042 spice seller
+person SulaFolk5 1.014 old fisher
+person SulaFolk6 0.986 boat painter
+person SulaFolk7 0.760 child
+person SulaKeeper 1.028 chart seller
+person SulaHost 1.000 harbour host
+person SulaMaster 0.972 guildmaster
+person SulaRuler 1.042 ruler
+person SulaEnvoy 1.014 envoy
+person KeldFolk0 0.958 pipe fitter
+person KeldFolk1 1.028 silk gatherer
+person KeldFolk2 1.000 peat cutter
+person KeldFolk3 0.972 knitter
+person KeldFolk4 1.042 smith
+person KeldFolk5 1.014 elder
+person KeldFolk6 0.986 kiln runner
+person KeldFolk7 0.760 child
+person KeldKeeper 1.028 iron seller
+person KeldHost 1.000 warm-house host
+person KeldMaster 0.972 guildmaster
+person KeldRuler 1.042 ruler
+person KeldEnvoy 1.014 envoy

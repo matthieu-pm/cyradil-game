@@ -1,0 +1,8 @@
+30 61 25 37 11 46
+Folio.body
+Folio.leafL
+Folio.leafR
+Folio.pageL
+Folio.pageR
+Folio.wingL
+Folio.wingR

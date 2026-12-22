@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Thornboar.body
+Thornboar.foreL
+Thornboar.foreLFoot
+Thornboar.foreR
+Thornboar.foreRFoot
+Thornboar.head
+Thornboar.hindL
+Thornboar.hindLFoot
+Thornboar.hindR
+Thornboar.hindRFoot
+Thornboar.tail

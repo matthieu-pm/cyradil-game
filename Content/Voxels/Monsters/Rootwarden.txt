@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Rootwarden.armL
+Rootwarden.armR
+Rootwarden.handL
+Rootwarden.handR
+Rootwarden.head
+Rootwarden.hips
+Rootwarden.legL
+Rootwarden.legR
+Rootwarden.shinL
+Rootwarden.shinR
+Rootwarden.torso

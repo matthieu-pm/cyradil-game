@@ -2,7 +2,7 @@
 
 An angled top-down fantasy RPG about inheriting a guild hall from a grandfather you never met.
 
-The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Choose Human, Elf, Ash or Ember. Human and Elf have a Male/Female body selector. Old Custom saves keep their gear and progress. Humans and dwarves become Human, elves and dark elves become Elf, and demonic characters become Ash or Ember according to body. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed. Characters keep their original clothing in the creator and during play. Equipped weapons and work tools remain visible.
+The first scene lets you create an heir and practice attacks inside the abandoned guild hall. Choose Human, Elf, Ash or Ember. Human and Elf have a Male/Female body selector. Humans and dwarves become Human, elves and dark elves become Elf, and demonic characters become Ash or Ember according to body. Every class can wear any headgear, cloak, torso piece, gloves and boots in the catalog. Equipment changes attack damage, recovery and movement speed. Characters keep their original clothing in the creator and during play. Equipped weapons and work tools remain visible.
 
 Each armor slot has its starter pieces plus 32 more, and each weapon kind has its starter plus 32 more. The new pieces come in four tiers of eight: Common, Uncommon, Rare and Epic. You can choose these in the creator or find them as loot.
 
@@ -90,37 +90,67 @@ Going from level n to n + 1 takes 100 × n^1.6 XP, rounded. Level 1 needs 100 XP
 
 At level 0, follow the carpet north past the broken tables. The planning table and mission board are left of the double doors. The bar is on the right. Walk up to the table and press **E** to open the village plan.
 
-At the board, press **E** and click a poster to see the objective and reward. Choose **Accept mission** to start tracking. You can take both posters at once. Gather four new units of the requested goods and keep them in stock, or defeat three wolves or goblins. Open the poster again to deliver or claim. The planning table handles buildings, members and supplies.
+At the board, press **E** and click a poster to read the mission and its reward. Choose **Accept mission** to track it, and come back to the board to claim. See [Missions](#missions).
 
-Select an adventurer under **Members** to meet them near the training dummy. Talk to an adventurer in the hall or on village patrol with **E**, then choose **Follow me** with **E**. **Esc** cancels. Up to three adventurers travel with you and fight enemies you engage. Talk again to send someone back to patrol. Assigning a workplace also takes them out of your party. Party membership and accepted missions are saved.
+Select an adventurer under **Members** to meet them near the training dummy. Talk to an adventurer in the hall or on village patrol with **E**, then choose **Follow me** with **E**. **Esc** cancels. Up to four adventurers travel with you and fight the enemies you engage with their class's techniques. They have their own health, so watch the bar over their heads. Priests heal. Talk again to send someone back to patrol. Assigning a workplace also takes them out of your party. The eight [named adventurers](#adventurers) join the same way once you have helped them.
 
 The first renovation clears the rubble and repairs the hall furniture. At rank 3, take the stairs on the right with **E** to reach the sleeping quarters. Rank 6 adds a study and rank 9 opens the guildmaster’s suite. Use **E** beside a bed to restore health or at the door to go down one floor. The south wing remains accessible separately.
 
+### Missions
+
+The board starts with two posters and gains one for every six people living in Briarwell, up to twelve. Families returning to cottages and guild members both count. You can hold five missions. A finished or dropped poster is replaced after about two minutes, and papers nobody takes change each game day. Rewards grow with the mission level and the rank of the hall.
+
+| Poster | What it asks |
+| --- | --- |
+| Bounty | Thin out one family of beasts |
+| Wanted | Bring down a named elite |
+| Gathering | Bring blue clay, moor herbs, tallow wax, honeycomb or brambleberries |
+| Delivery | Carry a parcel to Fen, Hazel, Barnaby or Corporal Dace |
+| Supply | Hand over grain, ore or wood from the storehouse |
+| Missing | Find a lost villager and walk them home |
+| Delve | Light the furnaces, clear the rooms or beat the Keeper in The Buried Oven |
+
+Accepted missions are listed at the top right with their distance. The numbered markers point the way.
+
+### Guild members
+
+Press **G** anywhere in the vale to open the guild. Every member has a class, a role, a level from 1 to 100, two traits, gear and a mood.
+
+| Tab | What it does |
+| --- | --- |
+| Members | Sort the roster, give gear from your pack, change a role or job, treat a wound, invite someone along or let them go |
+| Missions | Send one to five people on a contract. It shows the odds, what moves them, and the risk of wounds and death |
+| Raid | Choose a target, their level, up to 15 fighters in four squads, and supplies |
+| Reports | What each party and raid came home with |
+| Memorial | Everyone the guild has lost |
+
+Scaling ladders, fire pots and ram heads are siege supplies. Carry them and turn on **Siege supplies** under **Raid** before marching on a fort or guild post. Each kind makes the defenders 12% weaker, and one of each is used up.
+
+Monsters turn on whoever is near and hurts them most. A tank's blows count four times over, so tanks keep them off the others.
+
+Contracts take 2 to 12 minutes and several parties can be out at once. They keep going while the game is closed. A death risk only appears on perilous work, and always before you send anyone. Wounded members rest until they heal, and a tonic halves what is left.
+
+You lead raids yourself. **Tab** picks a squad or everyone, then **F1** attacks, **F2** holds, **F3** follows and **F4** falls back. A member at zero health is down for 40 seconds. Help them up with **E** or leave it to a healer. After that they are gone for good. If you lose, anyone still on the ground may be lost too. A raid is not saved halfway: loading puts everyone back at home.
+
+The dead get a stone in the graveyard on the east bank, south of the village lane. Press **E** to read a name. A numbered member's bed goes to the next recruit, and the eight named adventurers do not come back.
+
 ### Combat
 
-Thorn, Bog and Knuckle spawn alongside the training dummy for testing. Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The bottom panel names the nearest available target and shows when your weapon is ready. The dummy grants no XP.
+Press **Space** or click to attack. In range, you automatically face the nearest available target. Otherwise you attack straight ahead. The dummy in the hall grants no XP.
 
-Goblins only fight back once hit. They chase you and swing when close. Step out of reach before the club lands to dodge. Each hit makes you flinch. At zero HP, you collapse for two seconds, then wake at your starting spot in the hall with full health and keep your XP. Surviving goblins reset. Defeated goblins respawn independently after 60 seconds, even if you leave the room.
-
-Each spawn rolls a random level in the range below. Each level above the minimum adds 20% of the starting values, rounded to the nearest integer.
-
-| Goblin | Levels | HP | Damage per hit | XP per kill |
-| --- | --- | --- | --- | --- |
-| Thorn and Bog | 1–5 | 30–54 | 5–9 | 30–54 |
-| Knuckle (Elite) | 4–7 | 100–160 | 12–19 | 150–240 |
+Most beasts attack when they see you. Thornboars wait until you hit them. Step out of reach during the wind-up to dodge a blow. Leave their ground or break line of sight and they go home at full health. At zero HP, you collapse for two seconds, then wake in the hall with full health and keep your XP.
 
 ## Loot and inventory
 
-Every defeated goblin or wolf leaves a glowing loot bag. The glow takes the color of the rarest gear inside. Walk up and press **E** to open it. The gold goes straight to your purse. Click **Take** on single items, or press **E** again to take everything. Bags vanish after 2 minutes.
+Every defeated beast leaves a glowing loot bag. The glow takes the color of the rarest gear inside. Walk up and press **E** to open it. The gold goes straight to your purse. Click **Take** on single items, or press **E** again to take everything. Bags vanish after 2 minutes.
 
-| Enemy | Always | Gear chance | Potion chance |
-| --- | --- | --- | --- |
-| Thorn and Bog | 1–4 gold + level, 1–2 goblin teeth | 8% | 10% |
-| Knuckle (Elite) | 8–16 gold + 2 × level, iron band | 50% | 35% |
-| Timber wolf | 1–4 gold + level, wolf pelt | 8% | 10% |
-| Brindle (Elite alpha) | 8–16 gold + 2 × level, alpha pelt | 50% | 35% |
+| Enemy | Always | Gear | Potion | Legendary sword |
+| --- | --- | --- | --- | --- |
+| Common | 1–4 gold + level, and what its kind leaves behind | 8% | 10% | — |
+| Elite | 8–16 gold + 2 × level, and a trophy | 50% | 35% | 3% |
+| The Oven Keeper | 8–16 gold + 2 × level, and its brand | 100% | 35% | 25% |
 
-Elites also have a 3% chance to drop a legendary sword. Legendary swords are always Epic.
+Wolves leave pelts, goblins teeth, boars tusks, briarlings briarwood, crabs shells, claykin fired clay, wicks tallow wax and cinderlings cinder hearts. Legendary swords are always Epic.
 
 Each Luck point raises gold and every drop chance by 5% of its base value. Chances stop at 100%. Luck also makes Uncommon, Rare and Epic gear more likely. Elites roll better rarities.
 
@@ -133,26 +163,39 @@ Gear drops are random pieces from any slot, including weapons for other classes.
 | Rare | Blue | 2 | 2–4 |
 | Epic | Purple | 3 | 3–6 |
 
-Press **I** to open the inventory. The left column shows equipped items. Head and cloak can be removed. Filter the pack grid by gear, potions or materials. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. Press **C** and open **Equipment** to browse the full armor catalog and every weapon your class can wield. Click an item name for the list, or use the arrows. The list includes individual copies of gear you own. Entering the hall keeps your final choices, including previously unowned pieces at their base tier. Browsing alone adds nothing to your pack.
+Press **I** to open the inventory. The left column shows equipped items. Head and cloak can be removed. Filter the pack grid by gear, potions, materials or other goods. Select a piece to compare its damage, haste and speed with your equipped gear. Use **Equip**, **Drink** or **Drop** on the selected item. Dropping puts the item in a loot bag at your feet. Use **Undo drop** before you close the inventory or the bag vanishes. Worn items can't be dropped. Press **C** and open **Equipment** to browse the full armor catalog and every weapon your class can wield. Click an item name for the list, or use the arrows. The list includes individual copies of gear you own. Entering the hall keeps your final choices, including previously unowned pieces at their base tier. Browsing alone adds nothing to your pack.
 
-You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Materials have no use yet.
+You can carry 50 kg plus 1 kg per Strength point, counting worn gear. Above that limit you move 40% slower until you drop something. Plate weighs 18 kg, the longsword 5 kg, a wolf pelt 2 kg and an alpha pelt 3 kg. Gold weighs nothing. Sell materials to Marta at the planning table once the market square is restored, or spend them on gathering missions.
 
 Minor health potions restore 30% of max HP and Greater ones restore 60%. Press **Q** to drink the smallest potion that heals you fully, or your largest if none does. Potions share a 5-second cooldown. You keep your inventory and gold when defeated.
 
-Saves made before the inventory existed keep their look. Each piece the heir was wearing becomes a Common item.
+Heirs from before the western vale start over. Their old save file, `GuildHeir`, stays on disk untouched.
 
 ## Briarwell
 
-Leave the hall by the double doors. The path runs south through the flowering court to the well. Turn west for the forge and the hillside lanes, east for the garden, river walk and stone bridge, or south for the ruined market and town hall. The river flows south through the 450 × 350 metre valley. Pale stones mark the four wading routes. Deep water blocks travel.
+Briarwell sits on both banks of the river, with the guild hall on the island between them. Leave the hall by the double doors and follow the path to the well. The town hall and shrine are south of the square and the ruined mill stands by the west channel. Both bridges are down when you arrive. You can wade across at the fords upstream and downstream, but mending the west bridge opens the short way to the market, the forge and the wild country.
 
 ### Rebuild the village
 
-Use **E** at the hall planning table. The charter chest grants 90 gold once, with 30 wood and 18 ore in store. Choose one of the 23 numbered sites, pick **Guild house**, cycle the eight designs with the arrows and choose **Build**. The first house takes ten seconds. Recruit a member under **Members**, then build a workplace and assign a job. New members patrol until assigned. Press **Esc** to leave the table.
+Use **E** at the hall planning table. The charter chest grants 90 gold once, with 20 wood and 10 ore in store. Mend the west bridge first. Then choose one of the 23 numbered sites, pick **Guild house**, cycle the eight designs with the arrows and choose **Build**. The first house takes ten seconds. Recruit a member under **Members**, then build a workplace and assign a job. New members patrol until assigned. Press **Esc** to leave the table.
 
 - Every guild parcel is 12 × 12 metres. Houses sleep two, four or six members at levels 1, 2 and 3. Eight fully upgraded houses fit all 48 members and leave room for every workplace and the library. You can swap finished buildings and rehouse occupants when removing a surplus house.
-- C1 through C12 are civilian cottages, including the western ruin. Repair one for 6 gold, 2 wood and 1 ore. Two residents return at each level, separate from guild capacity. Members and villagers follow the streets between home and daytime destinations. A game day lasts two minutes.
+- Red squares are the eight ruined landmarks. Each stands again in the village once restored, and each one helps:
+
+| Landmark | Gold | Reputation | Benefit |
+| --- | --- | --- | --- |
+| West bridge | 10 | 0 | Opens the road to the west |
+| East bridge | 25 | 0 | Opens the east bank, 2 more gold per cycle |
+| Water mill | 45 | 15 | 2 more grain per cycle, and farmers bring in double |
+| River docks | 40 | 15 | 2 fish per cycle |
+| Moon shrine | 35 | 20 | Pray for health and a day's blessing |
+| Market square | 60 | 30 | Sales pay 2 more gold, and Marta buys your finds |
+| Street lamps | 50 | 40 | Patrolling adventurers bring in 1 more gold |
+| Watchtower | 70 | 60 | Elite beasts appear on your map |
+
+- C1 through C12 are civilian cottages, including the western ruin. Families already live in C1 and C2. Repair another for 6 gold, 2 wood and 1 ore. Two residents return at each level, separate from guild capacity. Members and villagers follow the streets between home and daytime destinations. A game day lasts two minutes.
 - The heir runs the guild hall. Recruitment, construction, repairs, upgrades and contracts earn reputation. The hall starts at level 0. Rank N requires 10 × N² reputation and a paid renovation. Each rank adds a gold piece per production cycle and three per contract. Look for the new wing entrance along the south wall after the first renovation. Ranks 3, 6 and 9 each raise the roof by a full storey. Both side wings open out at rank 5 and gain upper galleries at rank 7. Rank 10 crowns the entrance with the guild crest. The town hall, Vale cottage, forge and seed pantry also have upgrades.
-- Every 30 seconds the village gathers basic supplies and pays patrol income. Each staffed workshop can make one unit per worker per level per cycle if supplies allow. The storehouse buys wood and ore and sells goods in batches of up to five. Deliver four requested goods or defeat three wolves or goblins to claim a contract.
+- Every 30 seconds the village gathers basic supplies and pays patrol income. Each staffed workshop can make one unit per worker per level per cycle if supplies allow. The storehouse buys wood and ore and sells goods in batches of up to five.
 - Press **E** at a front door to enter. Step away from the exit to use services. Rest in a house, share a meal at a stocked bakery or tavern, or bottle a tonic at the apothecary. Construction, assignments, stock, time and reputation save with the heir. Progress runs during play.
 
 | Job | Workplace | Output or benefit |
@@ -174,20 +217,160 @@ Use **E** at the hall planning table. The charter chest grants 90 gold once, wit
 
 The library improves patrol earnings. The Vale garden and pantry supply grain, Oren's forge provides ore, and the town hall improves sale prices.
 
-From the market, pass under the pennants and follow the stone path past the long table to the town hall bell tower. Press **E** beside Mayor Alden on the left of the steps to talk about the Vales. Use **E** at the double doors to explore the council room.
+Fifteen people keep their own routines around the village and the vale. Approach one and press **E** for a short conversation. Many of them hint at where to go next.
 
-Tess carries water from the well, Mira tends the beans, and Oren works between the anvil and forge. Their routines repeat while you explore the village. Approach them for a short conversation. They gesture as they talk, and you fold your arms and nod at each new line.
+## Trades
 
-## Wolf pack
+Press **B** for the trades window. You and every guild member have thirteen trades, each from level 1 to 100.
 
-Leave the hall and walk north around either side of the building. Two wolves (levels 1 and 3) and an Elite alpha (level 4) wait on the hillside behind it. Click or press **Space** to attack the nearest visible wolf within weapon range. Each wolf fights back only after you hit it. Step out of reach during the wind-up to dodge a bite. Breaking line of sight or moving more than 15 m from a wolf's spawn sends it home at full health.
+| Gathering | Tool | | Making | Bench | Where in Briarwell |
+| --- | --- | --- | --- | --- | --- |
+| Mining | Pick | | Smithing | Forge and anvil | Oren's Forge from the start, Smithy |
+| Woodcutting | Axe | | Tailoring | Tailor's table | Tailor |
+| Herbalism | Sickle | | Alchemy | Alchemist's still | Apothecary |
+| Fishing | Fishing rod | | Cooking | Kitchen hearth | Seed Pantry from the start, Bakery, Tavern |
+| Hunting | Skinning knife | | Jewelling | Jeweler's bench | Jeweler |
+| Farming | Sickle | | Enchanting | Rune table | Enchanter |
+| | | | Carpentry | Carpenter's bench | Lumberyard, Builder's shop |
 
-| Wolf | Level range | Starting HP | Bite damage | XP per kill |
+**Gathering.** Press **E** at a patch and stand still. A second press inside the notch on the ring brings one more. Spots that sparkle are rich and give half as much again. To fish, wait for the bite, press **E**, then press again each time the hand crosses the green. Tools come in iron, steel, cobalt and starmetal; the best one you carry is used. Beasts with hides, tusks or shells give more, and sometimes sinew, as Hunting rises. Rare finds such as rough gems, amber, pearls and moonseed grow with trade level and Luck.
+
+**Making.** Press **E** in a workshop. The bench uses your pack and the village stores. **Make one** has a timing step: strike with **E**, **Space** or the mouse when the marker crosses the bright band. Each bench has its own rhythm. Good timing raises rarity, bonuses and yield, and cuts flawless gems. **Make many** skips the timing at plain quality. City benches use only your pack.
+
+| Band | Trade level | Materials | Gear |
+| --- | --- | --- | --- |
+| 1 | 1 | Vale iron, boards, homespun, leather | Common |
+| 2 | 10 | Bronze, steel, oak, linen | Uncommon |
+| 3 | 25 | Silver, cedar, fine cotton, cured leather | Gems and the first rune |
+| 4 | 40 | Cobalt steel, gold, silk, warded leather | Rare |
+| 5 | 58 | Obsidian, ironwood, crystal | Epic |
+| 6 | 78 | Star alloy, dreamweave | Starforged Epic |
+
+Meals raise stats for 8 to 15 minutes, one at a time. Draughts fill stamina or mana, and brews of might, stoneskin, swiftness and fortune last one to five minutes. Select a gem or rune in the pack to set it in worn gear, one per piece. Arrows, saddles and harness have their own button there.
+
+**Guild members** with a workplace work on their own every 30 seconds. Gatherers fill the stores. Makers fill the order book: choose a recipe at a bench in Briarwell and order any number, then set its priority or let it repeat. Each building level lets its workers handle two more bands. Collect finished work under **Stores** in the trades window. Named recruits can take a workplace under **Members**.
+
+The rules are in [Trades.h](Source/Cyradil/Trades.h) with [recipes](Source/Cyradil/Recipes.inl) and [materials](Source/Cyradil/Goods/Materials.inl) as tables, checked by [a test](Tests/trades.cpp). [The item models](Art/trades.py) are written with `python3 Art/trades.py`. Run the game with `-CyradilSmoke -SmokeTrades` to check gathering, benches, orders and saves.
+### The realms
+
+Press **N** to open the realms: a map of who rules what, letters, your holdings and the guild halls of 24 cities. Eleven realms trade, ally, fight and take land from each other whether you watch or not. The world moves once the hall's charter is found, and a day lasts two minutes.
+
+- Open a realm to see its rulers, its mood and every reason for it. Gifts, treaties, demands, spies and war each show how likely a yes is and why.
+- Letters may want an answer before a deadline. Silence counts as a refusal. Unread letters show under your portrait, and an envoy waits at the desk in the great hall.
+- Places you rule pay gold each day. Set their tax, garrison and governor, or they rise against you. Capitals can fall, and a fallen realm stands again if you give its seat back.
+- A guild that hates you sends a warning, then raiders two or three days later. Pay them, call for aid or fight. They come in up to three waves, rob the stores and set buildings alight. Press **E** at a burning house to put it out. If they win, you lose gold, stock and building levels, and members who fell may die. The hall, the landmarks and the family cottages are spared.
+- Raids only come once the hall has been renovated and the guild has two members.
+
+The rules are in [Realms.h](Source/Cyradil/Realms.h), with the letters in [RealmsLetters.h](Source/Cyradil/RealmsLetters.h). [Tools/realms.py](Tools/realms.py) writes the borders and the map from the atlas.
+
+## The western vale
+
+The vale is the open country around the village, for levels 1 to 9. Press **M** and choose **The vale** to see it. Only interiors and The Buried Oven are separate rooms.
+
+| Place | Levels | What is there |
+| --- | --- | --- |
+| Bramble Kiln | 2–3 | Fen's bottle kiln, briarlings and blue clay |
+| Mirror Mere | 2–3 | A still lake, moor herbs and boars |
+| Barnaby's Bees | 2–3 | Hives and honeycomb |
+| Old Tower | 2–3 | A ruin on the hill |
+| Quarry Yard | 3–5 | Claykin among the old diggings |
+| Swallow Pit | 3–6 | Clay seams, nesting swallows and the pit golem |
+| Crock Meadow | 3–7 | Kiln crabs in buried jars, and the Glazeback |
+| Toll Camp | 2–6 | Goblin tents, a cage and Knuckle |
+| Fallen Chapel | 4–6 | Wicks that never burn out |
+| Tallow Copse | 4–8 | Wolves among pale candle trees |
+| The Buried Oven | 5–9 | The dungeon |
+| Lone Oak | 5–6 | A great tree and its boars |
+| Standing Stones | 6–7 | An old riddle |
+| White Muzzle's Den | 6–9 | The oldest wolf in the vale |
+| Hazel's Hut | 5 | Hazel, and advice about furnaces |
+
+Look for eleven caches hidden off the paths. Gather a clay seam, herb patch, hive, bush or shoal of fish with **E**. It grows back after a while.
+
+### Beasts
+
+| Beast | HP | Damage | XP | |
 | --- | --- | --- | --- | --- |
-| Timber | 1–5 | 50 | 7 | 30 |
-| Brindle (Elite alpha) | 4–7 | 120 | 13 | 150 |
+| Wolf | 50 | 7 | 30 | |
+| Thornboar | 64 | 6 | 32 | Leaves you alone until hit |
+| Briarling | 36 | 5 | 24 | |
+| Kiln crab | 58 | 7 | 34 | |
+| Claykin | 52 | 7 | 32 | |
+| Wick | 42 | 8 | 33 | |
+| Cinderling | 44 | 8 | 34 | |
+| Thorn, Bog, Shard and Kettle | 36–56 | 6–8 | 30–34 | |
+| Alpha wolf | 120 | 13 | 150 | Elite, from level 4 |
+| Knuckle | 120 | 13 | 150 | Elite, from level 4 |
+| Glazeback | 210 | 16 | 260 | Elite, from level 5 |
+| Pit golem | 250 | 18 | 280 | Elite, from level 5 |
+| White Muzzle | 230 | 21 | 420 | Elite, from level 7 |
+| The Oven Keeper | 720 | 25 | 1200 | Boss, level 9 |
 
-The table shows values at the lowest level for each rank. Each additional level adds 20% of the starting value to HP, damage and XP. Round the final result to the nearest integer. Defeated wolves return after 30 seconds with a random level in their range. If you fall, you collapse for two seconds and wake up in the guild hall at full HP with your level and XP intact.
+These are the values at level 1, or at the first level listed. Each level above adds 20% up to level 12. Common beasts return after 1 minute and elites after 3.
+
+### Creatures of the wide world
+
+Outside the vale live about 80 more creatures, the soldiers of eleven realms and five world bosses, up to level 100. Their strength follows [one curve](Source/Cyradil/Creatures.h) that keeps pace with your points, gear and affixes: a common creature falls in one to five seconds and an elite takes about fifteen. [Habitats.h](Source/Cyradil/Habitats.h) says who lives where.
+
+- Archers, gunners, casters and a few others shoot. Shots fly straight at where you stood, so step aside or put a wall between you.
+- Big elites and world bosses announce their strongest blows. A mark spreads over the ground and the blow lands when it reaches the edge. Get out of the ring or lane first.
+- World bosses expect a raid of sixteen and take three to four minutes. The Kite Mother is level 90. The Rime Auditor, the Cloud Ray, the Archivore and the Walking Kiln are level 100.
+- When several people fight one creature, it goes for the nearest, or for whoever hurts it most.
+
+Past level 12, loot gets rarer and its bonuses larger. At level 100 a single bonus can reach 30 points instead of 6.
+
+### The Buried Oven
+
+Go through the door in the hillside northwest of the village. Three cold furnaces are stamped with one, two and three bars. Light them in that order to open the gate to the Keeper. A mistake puts them all out. The Keeper calls cinderlings to its side as it weakens. The dungeon resets each time you enter.
+
+### Adventurers
+
+Eight adventurers are waiting around the vale. Talk to them, do what they ask, then talk again to bring them into the guild.
+
+| Name | Class | Where | Asks for |
+| --- | --- | --- | --- |
+| Sera Holt | Warrior | Toll Camp | Defeat Knuckle |
+| Juniper Vane | Archer | Tallow Copse | Defeat 3 wolves |
+| Bastian Crook | Priest | Fallen Chapel | Defeat 3 wicks |
+| Nyx Marrow | Assassin | Crock Meadow | Defeat the Glazeback |
+| Orla Finch | Mage | Bramble Kiln | Bring 4 blue clay |
+| Tobb Ironkettle | Warrior | Quarry Yard | Defeat 4 claykin |
+| Ilse Mere | Mage | Mirror Mere | Bring 4 moor herbs |
+| Wren Ashdown | Archer | Lone Oak | Defeat 3 thornboars |
+
+## The wide world
+
+Three roads lead out of the vale, north, east and south, into [the atlas](Atlas/README.md) built at full size: 139 more places on four continents, about 30 km across. It loads around you as you go, with no loading screens between regions.
+
+| Kind of place | What to do there |
+| --- | --- |
+| 10 capitals and 17 towns, ports and villages | Talk, trade, craft at city benches, sleep at the inn, take work, and visit the realm's court and its guild |
+| Forts and guild posts | Guards in peace, a garrison in war. Beat the garrison and the place is yours |
+| Mines and dungeons | Their own rooms below ground, with chests, elites and a way deeper |
+| Dens, wilds, ruins, shrines and quest camps | Beasts, gathering, notes and work |
+| 5 world bosses | Bring a raid |
+| Passes and secrets | Ways through, and things nobody marked |
+
+Each realm builds in its own style, from the timber towns of the Vale to the canals and pagodas in the far east. The kits are in [Art/World](Art/World).
+
+**Work.** Innkeepers, camp folk and city boards hand out bounties, deliveries, escorts, gathering, scouting and raids. Track one to see the way. It also shows on the map.
+
+**Shops.** Eight kinds of shop sell different goods and restock every other day. Prices follow what the city's rulers think of you.
+
+**Getting around**
+
+| Way | How |
+| --- | --- |
+| Horse | Press **H** outdoors. Hold **Left Shift** to gallop, about three times as fast as running. Attacking or going inside dismounts you |
+| Ship | Press **E** at a pier and choose a port |
+| Tunnel | Seven old galleries link far places. Press **E** at the mouth |
+| Map | Press **M**, choose a place you have visited, then **Travel here**. Not while something is hunting you. **Mark on the way** shows the direction to any place |
+
+Time passes on every journey, so letters, orders and raids move on too. Leave the game anywhere and you wake up in the same spot.
+
+**Raids abroad.** Choose a world boss, fort or guild post under **Raid** in the guild window. The band makes camp a short walk from it. Members told to attack march on the enemy from across the field, and step out of marked ground, though now and then one is too slow.
+
+[Terra.h](Source/Cyradil/Terra.h) shapes the land and [Town.h](Source/Cyradil/Town.h) plans the towns. [Tools/World](Tools/World) turns the atlas into `Content/World`. `-CyradilWide` checks cities (`-WideStops=Tokai+Isken` picks some), `-CyradilTravel` rides, sails, shops and conquers, `-TravelRaid` adds a far raid, and `-CyradilDelve` goes down every mine and dungeon.
 
 ## Play on Apple Silicon
 
@@ -210,12 +393,17 @@ The script uses the Epic Games Launcher path by default. For a custom installati
 | Scroll | Zoom in for a close-up or out for an overview. Steps get finer as you approach your character. |
 | Click or Space | Attack the nearest target in reach, or attack straight ahead anywhere, including indoors |
 | R | Draw or stow your weapon without attacking |
-| M | Browse the world map and location levels. Press M or Escape to close. |
+| M | Open the map, travel to places you know, or mark one. Press M or Escape to close. |
+| H | Mount or dismount your horse outdoors |
+| N | Open the realms |
+| G | Open the guild |
+| Tab, F1–F4 | In a raid: pick a squad, then attack, hold, follow or fall back |
 | K | Open or close your class spellbook |
 | 1–5 | Cast a spell, or assign the selected spell while the book is open |
 | E | Inspect the mission board, open a loot bag, take everything from it, use a door, talk, advance dialogue or say goodbye |
 | I | Open or close the inventory |
 | Q | Drink a health potion |
+| B | Open or close the trades window |
 | Escape | Close the spellbook, inventory or a loot bag, or leave a conversation early |
 | C | Return to the creator and reset the room |
 
@@ -353,7 +541,7 @@ python3 Tests/skeletons.py
 
 ## Goblin showcase
 
-[Thorn and Bog](Art/Goblins/Melee.gif) are the standard melee goblins. Thorn carries a spiked branch and Bog carries a stone club. **Knuckle** is the **Elite** goblin and carries a heavy iron-banded club. Shard and Kettle remain in the showcase for reference.
+[Thorn and Bog](Art/Goblins/Melee.gif) are the standard melee goblins. Thorn carries a spiked branch and Bog carries a stone club. **Knuckle** is the **Elite** goblin and carries a heavy iron-banded club. Shard and Kettle fight beside them at the Toll Camp.
 
 [Watch the lineup](Art/Goblins/Review.mp4) or run `Tools/mac.sh play -GoblinShowcase` for the interactive Unreal preview. The showcase loops through idle, walk, attack, hit and death in sync. It skips character creation and leaves your saved heir alone.
 
@@ -379,7 +567,15 @@ See [Wolves](Art/Wolves/README.md) for the animated Timber and Brindle models, v
 
 Open [Village.blend](Art/Village.blend) to edit [Briarwell](Art/Village.png). The five original smaller interiors sit south of the outdoor map. [Renewal](Art/renewal.py) builds the hidden modular facades, furnishings, rooms and hall stages. Plot markers have stable numeric IDs. The first 23 belong to the guild and the next 11 hold civilian cottages. The western ruin supplies C12. Export edits with `blender -b Art/Village.blend --python-exit-code 1 -P Art/export.py`. The Village scene exports into `Content/Voxels/Village`. The restored interior and stairs export separately with `blender -b --factory-startup --python-exit-code 1 -P Art/create.py -- --restored`. Running `blender -b --factory-startup --python-exit-code 1 -P Art/village.py -- --preview` regenerates the source scene, meshes and preview, replacing manual edits.
 
-[Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain and bridge, river, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge deck supply their own collision surfaces.
+[Works](Art/works.py) models the eight landmarks in ruins and restored, and [Wilds](Art/wilds.py) builds the places outside the village with their dens, caches and gathering spots. Add `--wide` to the preview for [the whole region](Art/Region.png), or use `--chart` to redraw the in-game map.
+
+The wide world's creatures share [one set of rigs](Art/Monsters/rigs.py): [beasts](Art/Monsters/beasts.py), [insects, birds and shore life](Art/Monsters/swarm.py), [spirits and giants](Art/Monsters/spirits.py), [world bosses](Art/Monsters/titans.py), [soldiers](Art/Monsters/soldiers.py), and [what they drop and throw](Art/Monsters/trophies.py). Add `-- --preview` to redraw a script's line-up sheet.
+
+[Monsters](Art/Monsters/create.py), [villagers](Art/Folk/create.py) and [The Buried Oven](Art/Oven/create.py) each have a script that rebuilds the Blender scene and the game files. Sera, Juniper, Bastian, Nyx and Orla start from generated models in `Art/Recruits/Source`, which [create.py](Art/Recruits/create.py) fits to the heir's skeleton. Tobb, Ilse and Wren are built with the villagers.
+
+[The horse](Art/Horse/create.py) comes in [three coats](Art/Horse/HorseCoats.png). `blender -b --factory-startup --python-exit-code 1 -P Art/Horse/create.py` rebuilds it, and [ride.py](Art/Horse/ride.py) run the same way rebuilds the hero's riding pose.
+
+[Highlands](Art/highlands.py) lays out the landscape in metres east and north of the well. It generates the walkable terrain, river, roads, survey stakes, crops and trees. The Blender exporter writes plot centres and half extents to `plots.txt` and vertex instance positions to `groves.txt` in Unreal coordinates (centimetres, north then east). The game uses those positions to share meshes for repeated vegetation. The terrain and bridge decks supply their own collision surfaces. `roads.txt` holds the road network villagers walk and `spots.txt` places people, dens, chests and lamps.
 
 The river uses [a custom Unreal material](Tools/river.usf) for animated currents, depth coloring, foam and screen-space reflections. [The material script](Tools/river.py) embeds the shader in `Content/Art/M_River.uasset`. Running `Tools/mac.sh play` regenerates it when the script or shader changes. Blender uses static glints for the preview. The game reads the separate water surface and rocks from `River.vxm` and `Banks.vxm`, and uses the animated boot positions to trigger wakes.
 
@@ -556,7 +752,10 @@ The sheet is saved as `Art/gear/head.png`, one tier per row. Add `--focus 12` to
 ```sh
 Tools/mac.sh editor
 Tools/mac.sh play -CyradilSmoke -unattended
-Tools/mac.sh play -CyradilSmoke -CyradilWolves -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilVale -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilOven -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilLight -LightOnly=Vale+Nodes+Plants+Room2 -unattended
+blender -b --factory-startup --python-exit-code 1 -P Art/World/nature.py
 Tools/mac.sh play -CyradilSmoke -CyradilSpells -unattended
 Tools/mac.sh play -CyradilSmoke -CyradilSpells -CyradilSpellGallery -unattended -benchmark -fps=30
 Tools/mac.sh play -CyradilSmoke -CyradilSpells -CyradilPackFx -unattended -benchmark -fps=30
@@ -565,9 +764,14 @@ xcrun clang++ -std=c++20 -I Source/Cyradil Tests/spells.cpp -o /tmp/cyradil-spel
 Tools/mac.sh package
 python3 Tests/art.py
 python3 Tests/goblins.py
-xcrun clang++ -std=c++20 -I Source/Cyradil Tests/goblin_combat.cpp -o /tmp/cyradil-goblins
-/tmp/cyradil-goblins
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/creatures.cpp -o /tmp/cyradil-creatures
+/tmp/cyradil-creatures
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/quests.cpp -o /tmp/cyradil-quests
+/tmp/cyradil-quests
 Tools/mac.sh play -CyradilCombat -CyradilSmoke -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilBeasts -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilBeasts -BeastsFights -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilBeasts -BeastsBosses -unattended
 Tools/mac.sh play -GoblinShowcase -CyradilSmoke -unattended
 Tools/mac.sh play -MedievalMap -CyradilSmoke -unattended
 python3 Tests/medieval.py
@@ -576,21 +780,38 @@ Tools/mac.sh play -CyradilGuildkeeper -CyradilSmoke -unattended
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/resources.cpp -o /tmp/cyradil-resources
 /tmp/cyradil-resources
 python3 Tests/village.py
-clang++ -std=c++20 Tests/briarwell.cpp -o /tmp/briarwell && /tmp/briarwell
+python3 Tests/kits.py
+python3 Tests/sites.py
+python3 Tests/folk.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/briarwell.cpp -o /tmp/briarwell && /tmp/briarwell
 Tools/mac.sh play -CyradilSmoke -BriarwellCheck -unattended
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/members.cpp -o /tmp/cyradil-members && /tmp/cyradil-members
+Tools/mac.sh play -CyradilSmoke -SmokeMembers -unattended
+blender -b --factory-startup --python-exit-code 1 -P Art/graveyard.py
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/realms.cpp -o /tmp/realms && /tmp/realms
+Tools/mac.sh play -CyradilSmoke -SmokeRealms -unattended
 python3 Tests/vellmoor.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/trade.cpp -o /tmp/cyradil-trade
 /tmp/cyradil-trade
 Tools/mac.sh play -Vellmoor -CyradilSmoke -unattended
 python3 Tests/wolves.py
 python3 Art/Legendary/convert.py
-xcrun clang++ -std=c++20 -I Source/Cyradil Tests/wolves.cpp -o /tmp/cyradil-wolves
-/tmp/cyradil-wolves
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/training.cpp -o /tmp/cyradil-training
 /tmp/cyradil-training
 python3 Tests/heir_motion.py
 xcrun clang++ -std=c++20 -I Source/Cyradil Tests/loot.cpp -o /tmp/cyradil-loot
 /tmp/cyradil-loot
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/trades.cpp -o /tmp/cyradil-trades
+/tmp/cyradil-trades
+Tools/mac.sh play -SmokeTrades -CyradilSmoke -unattended
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/town.cpp -o /tmp/cyradil-town && /tmp/cyradil-town Content
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/contracts.cpp -o /tmp/cyradil-contracts && /tmp/cyradil-contracts Content
+xcrun clang++ -std=c++20 -I Source/Cyradil Tests/stores.cpp -o /tmp/cyradil-stores && /tmp/cyradil-stores
+Tools/mac.sh play -CyradilSmoke -CyradilWide -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilTravel -TravelRaid -unattended
+Tools/mac.sh play -CyradilSmoke -CyradilDelve -unattended
 ```
+
+Add `-SmokeRun=name` to give a scripted run its own save, so two can run at once.
 
 Packaging produces a local development build under Builds. Distribution signing and notarization are separate.

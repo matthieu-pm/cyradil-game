@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Lynx.body
+Lynx.foreL
+Lynx.foreLFoot
+Lynx.foreR
+Lynx.foreRFoot
+Lynx.head
+Lynx.hindL
+Lynx.hindLFoot
+Lynx.hindR
+Lynx.hindRFoot
+Lynx.tail

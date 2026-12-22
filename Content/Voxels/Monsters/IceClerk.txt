@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+IceClerk.armL
+IceClerk.armR
+IceClerk.cape
+IceClerk.handL
+IceClerk.handR
+IceClerk.head
+IceClerk.hips
+IceClerk.legL
+IceClerk.legR
+IceClerk.shinL
+IceClerk.shinR
+IceClerk.torso

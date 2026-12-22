@@ -1,0 +1,530 @@
+piece Tent0 446 425 277 -223 0
+box Tent0 25 0 95 178 113 95
+light Tent0 -137 -18 142 ffbd4e
+piece Tent1 592 504 275 -238 0
+box Tent1 44 0 115 220 174 115
+box Tent1 44 0 115 128 226 115
+light Tent1 -210 -92 128 ffbd4e
+piece Tent2 316 410 208 -158 0
+box Tent2 114 0 45 55 157 45
+box Tent2 -74 -155 90 11 11 90
+box Tent2 -74 155 90 11 11 90
+light Tent2 -74 52 158 ffbd4e
+piece Tent3 637 826 542 -248 0
+box Tent3 262 0 130 15 310 130
+box Tent3 42 -304 130 230 17 130
+box Tent3 -184 -240 130 17 75 130
+box Tent3 42 304 130 230 17 130
+box Tent3 -184 240 130 17 75 130
+box Tent3 82 0 45 59 100 45
+light Tent3 -228 -132 178 ffbd4e
+light Tent3 -228 132 178 ffbd4e
+piece Lookout 368 394 926 -184 0
+box Lookout -130 -143 280 20 20 280
+box Lookout 130 -143 280 20 20 280
+box Lookout -130 117 280 20 20 280
+box Lookout 130 117 280 20 20 280
+box Lookout 86 -101 31 33 33 31
+box Lookout -140 -33 100 25 45 100
+light Lookout -60 51 660 ff9a3c
+piece Palisade 151 404 265 -49 0
+box Palisade 6 0 125 22 200 125
+piece PalisadeGate 332 840 646 -127 -1
+box PalisadeGate 0 -335 270 83 80 270
+box PalisadeGate 142 -266 145 63 13 145
+box PalisadeGate 0 335 270 83 80 270
+box PalisadeGate 142 266 145 63 13 145
+light PalisadeGate -84 -336 380 ff9a3c
+light PalisadeGate -84 336 380 ff9a3c
+piece Campfire 197 171 84 -98 0
+box Campfire -27 15 20 56 56 20
+light Campfire -27 15 60 ff9a3c
+piece Bedroll 184 155 72 -92 0
+box Bedroll 2 -26 13 85 44 13
+piece Cookpot 130 234 180 -65 0
+box Cookpot 11 -9 55 52 52 55
+light Cookpot 1 -9 36 ff9a3c
+piece Crates 158 196 148 -79 0
+box Crates 23 -44 74 48 49 74
+box Crates 35 48 37 42 42 37
+box Crates -43 62 26 30 30 26
+box Crates -53 -24 22 23 45 22
+piece Barrels 151 192 165 -75 0
+box Barrels 31 -21 80 39 80 80
+box Barrels -43 41 33 40 35 33
+box Barrels -49 -69 17 24 24 17
+piece Cart 414 218 173 -207 0
+box Cart 83 0 65 125 95 65
+light Cart -31 80 146 ffbd4e
+piece Woodpile 198 339 139 -99 0
+box Woodpile 20 -41 65 75 116 65
+box Woodpile -26 119 23 30 30 23
+piece WeaponRack 107 250 240 -53 0
+box WeaponRack 13 -3 80 37 120 80
+piece MineMouth 758 1043 637 -139 3
+box MineMouth 81 -327 230 260 170 230
+box MineMouth -179 -155 150 110 22 150
+box MineMouth -284 -247 50 40 60 50
+box MineMouth 81 333 230 260 170 230
+box MineMouth -179 161 150 110 22 150
+box MineMouth -284 253 50 40 60 50
+box MineMouth 181 3 230 150 165 230
+light MineMouth -299 -155 236 ffbd4e
+light MineMouth -299 161 236 ffbd4e
+light MineMouth -199 3 200 ff9a3c
+piece MineRig 550 678 936 -275 0
+box MineRig 147 -164 100 33 165 100
+box MineRig -3 -314 60 165 33 60
+box MineRig -153 -164 100 33 165 100
+box MineRig -3 -14 60 165 33 60
+box MineRig -3 256 100 150 65 100
+box MineRig 235 -144 35 40 80 35
+light MineRig -199 -314 170 ffbd4e
+piece CaveMouth 671 853 435 -114 11
+box CaveMouth 156 11 165 130 170 165
+box CaveMouth 46 -279 150 235 135 150
+box CaveMouth -154 -167 130 65 40 130
+box CaveMouth 46 301 150 235 135 150
+box CaveMouth -154 189 130 65 40 130
+piece TunnelMouth 798 1311 678 -110 0
+box TunnelMouth 0 -420 300 320 130 300
+box TunnelMouth -80 -272 150 240 10 150
+box TunnelMouth 0 420 300 320 130 300
+box TunnelMouth -80 272 150 240 10 150
+box TunnelMouth 260 0 300 60 300 300
+light TunnelMouth -394 -300 262 ffbd4e
+light TunnelMouth -394 300 262 ffbd4e
+piece OreCart 260 140 146 -130 0
+box OreCart 0 0 70 92 70 70
+piece SpoilHeap 420 498 185 -210 0
+box SpoilHeap -5 -5 45 145 165 45
+piece Hatch 355 395 89 -106 0
+box Hatch 144 0 40 45 130 40
+box Hatch 4 -156 40 100 45 40
+box Hatch 4 156 40 100 45 40
+piece DungeonForest 850 1205 949 -166 0
+box DungeonForest 164 0 270 180 260 270
+box DungeonForest -106 -210 190 130 85 190
+box DungeonForest -16 -345 90 110 65 90
+box DungeonForest -106 210 190 130 85 190
+box DungeonForest -16 345 90 110 65 90
+light DungeonForest -276 0 330 8ff0a0
+light DungeonForest -336 -220 60 6fe0d0
+light DungeonForest -366 240 50 6fe0d0
+piece DungeonDesert 783 1145 760 -17 1
+box DungeonDesert 139 -289 310 170 170 310
+box DungeonDesert -231 -195 105 125 62 105
+box DungeonDesert -221 -329 50 35 35 50
+box DungeonDesert 139 291 310 170 170 310
+box DungeonDesert -231 197 105 125 62 105
+box DungeonDesert -221 331 50 35 35 50
+box DungeonDesert 249 1 225 55 150 225
+box DungeonDesert -221 -469 100 50 50 100
+light DungeonDesert -221 -329 138 ff9a3c
+light DungeonDesert -221 331 138 ff9a3c
+piece DungeonMountain 776 1262 765 -137 3
+box DungeonMountain 183 3 350 140 210 350
+box DungeonMountain 83 -377 310 240 190 310
+box DungeonMountain -187 -173 230 55 42 230
+box DungeonMountain -205 -315 220 80 86 220
+box DungeonMountain -337 -193 60 37 37 60
+box DungeonMountain 83 383 310 240 190 310
+box DungeonMountain -187 179 230 55 42 230
+box DungeonMountain -205 321 220 80 86 220
+box DungeonMountain -337 199 60 37 37 60
+light DungeonMountain -277 -315 408 ffcf70
+light DungeonMountain -337 -193 156 ff9a3c
+light DungeonMountain -277 321 408 ffcf70
+light DungeonMountain -337 199 156 ff9a3c
+piece DungeonTomb 821 1209 660 -110 -8
+box DungeonTomb 140 -253 200 260 130 200
+box DungeonTomb -186 -238 190 45 105 190
+box DungeonTomb -290 -418 60 46 46 60
+box DungeonTomb 140 237 200 260 130 200
+box DungeonTomb -186 222 190 45 105 190
+box DungeonTomb -290 402 60 46 46 60
+box DungeonTomb 220 -8 200 160 150 200
+box DungeonTomb 240 462 150 45 45 150
+light DungeonTomb -300 -418 150 7fc0ff
+light DungeonTomb -300 402 150 7fc0ff
+piece DungeonIce 712 1200 900 -101 0
+box DungeonIce 179 0 230 130 180 230
+box DungeonIce 49 -320 210 220 150 210
+box DungeonIce -151 -186 190 60 50 190
+box DungeonIce -181 -420 120 70 80 120
+box DungeonIce 49 320 210 220 150 210
+box DungeonIce -151 186 190 60 50 190
+box DungeonIce -181 420 120 70 80 120
+light DungeonIce -61 0 130 6fd0ff
+piece Nest0 461 540 170 -231 0
+box Nest0 186 8 40 45 190 40
+box Nest0 6 -208 40 150 45 40
+box Nest0 6 224 40 150 45 40
+piece Nest1 521 603 462 -260 0
+box Nest1 174 -20 100 50 170 100
+box Nest1 44 -246 80 110 50 80
+box Nest1 44 206 80 110 50 80
+light Nest1 44 -20 70 b8f0a8
+piece Nest2 556 662 166 -278 0
+box Nest2 90 -160 55 85 110 55
+box Nest2 112 130 60 95 125 60
+box Nest2 -152 -6 30 45 65 30
+piece BoneHeap 271 318 173 -136 0
+box BoneHeap 6 -1 45 90 110 45
+piece ClawedRock 273 313 276 -136 0
+box ClawedRock 40 3 125 85 110 125
+piece Noon0 1195 2245 1208 -598 0
+box Noon0 152 0 350 165 380 350
+box Noon0 62 0 150 115 160 150
+box Noon0 142 -640 250 140 260 250
+box Noon0 42 -950 130 170 120 130
+box Noon0 -188 -800 165 70 70 165
+box Noon0 -18 -620 210 70 70 210
+box Noon0 -298 -470 90 45 180 90
+box Noon0 142 640 250 140 260 250
+box Noon0 42 950 130 170 120 130
+box Noon0 -188 800 165 70 70 165
+box Noon0 -18 620 210 70 70 210
+box Noon0 -298 470 90 45 180 90
+light Noon0 -38 -620 490 9adcff
+light Noon0 -208 -800 400 9adcff
+light Noon0 -38 620 490 9adcff
+light Noon0 -208 800 400 9adcff
+light Noon0 82 0 690 ffd98c
+light Noon0 -18 0 380 9adcff
+piece Fell0 1078 2042 1376 -539 0
+box Fell0 -343 -835 62 75 88 62
+box Fell0 -373 925 62 75 88 62
+box Fell0 -413 -535 62 75 88 62
+box Fell0 -453 545 62 75 88 62
+box Fell0 77 -415 80 210 150 80
+box Fell0 77 465 80 210 150 80
+box Fell0 287 25 80 80 350 80
+light Fell0 77 -95 720 ffbd4e
+piece Rain0 1126 2136 1272 -563 0
+box Rain0 135 0 280 410 720 280
+box Rain0 135 -620 58 430 430 58
+box Rain0 -135 -760 240 60 60 240
+box Rain0 -455 -205 120 85 45 120
+box Rain0 135 620 58 430 430 58
+box Rain0 -135 760 240 60 60 240
+box Rain0 -455 205 120 85 45 120
+light Rain0 25 -250 640 ffbd4e
+light Rain0 25 250 640 ffbd4e
+light Rain0 115 0 710 8fe4ec
+piece Mile0 828 2283 1094 -414 0
+box Mile0 134 0 500 120 310 500
+box Mile0 74 -520 370 130 260 370
+box Mile0 -116 -880 220 165 165 220
+box Mile0 -186 -300 150 65 50 150
+box Mile0 74 520 370 130 260 370
+box Mile0 -116 880 220 165 165 220
+box Mile0 -186 300 150 65 50 150
+box Mile0 -256 0 70 70 145 70
+light Mile0 -226 -300 286 a9d8ff
+light Mile0 -226 300 286 a9d8ff
+piece Break0 1248 2284 1156 -624 0
+box Break0 312 2 500 230 420 500
+box Break0 12 -398 350 240 165 350
+box Break0 142 -818 165 180 210 165
+box Break0 -108 -978 90 130 140 90
+box Break0 12 402 350 240 165 350
+box Break0 142 822 165 180 210 165
+box Break0 -108 982 90 130 140 90
+light Break0 -38 -598 150 ff8a3a
+light Break0 -38 602 150 ff8a3a
+light Break0 -198 2 260 ff8a3a
+light Break0 142 2 700 ff7a26
+piece Noon1 447 600 900 -224 0
+box Noon1 -28 0 280 150 150 280
+box Noon1 -8 -200 80 80 60 80
+box Noon1 -8 200 80 80 60 80
+light Noon1 -158 0 300 ffe0a0
+piece Noon2 440 983 778 -220 0
+box Noon2 -35 -317 250 85 85 250
+box Noon2 -35 13 250 85 85 250
+box Noon2 -35 343 160 85 85 160
+box Noon2 -45 -152 100 50 55 100
+box Noon2 -135 203 45 55 140 45
+light Noon2 -185 27 500 ffe0a0
+piece Fell1 536 932 633 -268 0
+box Fell1 -138 -398 45 54 63 45
+box Fell1 62 -88 200 135 135 200
+box Fell1 -128 242 60 85 210 60
+piece Fell2 1255 942 789 -628 0
+box Fell2 224 -392 35 50 50 35
+box Fell2 164 418 35 50 50 35
+box Fell2 54 -152 35 50 50 35
+box Fell2 324 118 150 130 210 150
+box Fell2 434 -202 200 100 130 200
+piece Rain1 364 766 891 -182 0
+box Rain1 52 -17 100 115 230 100
+box Rain1 12 -17 320 70 150 320
+light Rain1 -48 -297 420 8fe4ec
+piece Rain2 486 771 972 -243 0
+box Rain2 3 -88 165 140 150 165
+box Rain2 -87 242 30 140 130 30
+light Rain2 -117 -88 400 8fe4ec
+light Rain2 -68 321 277 ffbd4e
+piece Mile1 479 719 726 -239 0
+box Mile1 31 -48 320 95 220 320
+box Mile1 -29 172 45 85 130 45
+light Mile1 -119 202 130 9fdcea
+piece Mile2 491 744 696 -246 0
+box Mile2 9 -200 310 105 80 310
+box Mile2 9 230 310 105 80 310
+box Mile2 9 15 390 115 115 170
+light Mile2 -151 15 320 a9e6f2
+piece Break1 584 861 606 -292 0
+box Break1 57 -38 240 180 230 240
+box Break1 37 282 130 115 130 130
+box Break1 17 -308 100 100 110 100
+light Break1 -213 -38 150 ff8a3a
+piece Break2 532 725 884 -266 0
+box Break2 16 -60 350 165 190 350
+box Break2 -4 230 65 70 85 65
+light Break2 -144 -90 220 ff8a3a
+light Break2 -4 50 800 ff8a3a
+piece Shrine0 156 209 226 -78 0
+box Shrine0 6 -1 110 70 80 110
+light Shrine0 -10 -1 94 ffbd4e
+piece Shrine1 432 427 200 -216 0
+box Shrine1 51 4 95 38 140 95
+box Shrine1 -83 4 23 125 130 23
+piece Shrine2 337 504 430 -169 0
+box Shrine2 -21 -6 65 95 100 65
+piece Shrine3 223 219 256 -111 0
+box Shrine3 43 6 115 63 63 115
+box Shrine3 48 -92 33 65 8 33
+box Shrine3 48 104 33 65 8 33
+light Shrine3 3 6 152 ffb04a
+piece Stele 342 227 362 -171 0
+box Stele -20 0 35 125 90 35
+box Stele -10 0 180 25 65 180
+piece StandingStone0 140 179 265 -70 0
+box StandingStone0 1 0 130 36 53 130
+piece StandingStone1 152 195 334 -76 0
+box StandingStone1 -2 -2 165 41 60 165
+light StandingStone1 -73 -2 198 6fe0d0
+piece StandingStone2 154 215 217 -77 0
+box StandingStone2 -1 2 105 46 67 105
+light StandingStone2 -80 2 126 ffc25a
+piece Statue0 180 190 470 -90 0
+box Statue0 0 0 215 86 90 215
+piece Statue1 346 258 225 -173 0
+box Statue1 0 3 85 173 98 85
+piece Statue2 439 523 243 -220 0
+box Statue2 -23 -89 110 130 140 110
+box Statue2 -143 181 80 45 60 80
+piece Ruin0 670 825 561 -335 0
+box Ruin0 -179 -207 110 30 125 110
+box Ruin0 -179 178 100 30 125 100
+box Ruin0 301 -12 120 30 330 120
+box Ruin0 61 -332 200 250 35 200
+box Ruin0 61 308 80 250 35 80
+box Ruin0 151 108 100 20 20 100
+piece Ruin1 624 709 749 -312 0
+box Ruin1 131 146 192 70 70 192
+box Ruin1 249 30 284 70 70 284
+box Ruin1 250 -135 330 70 70 330
+box Ruin1 134 -253 299 70 70 299
+box Ruin1 -31 -255 235 70 70 235
+box Ruin1 -35 145 112 70 70 112
+piece Ruin2 635 765 651 -318 0
+box Ruin2 -66 -230 260 45 110 260
+box Ruin2 -66 230 230 45 110 230
+box Ruin2 -66 0 60 45 130 60
+box Ruin2 104 -330 75 165 35 75
+box Ruin2 -86 -330 210 85 55 210
+box Ruin2 104 330 75 165 35 75
+box Ruin2 -86 330 210 85 55 210
+box Ruin2 164 -170 70 45 45 70
+box Ruin2 164 170 45 45 45 45
+box Ruin2 -236 110 30 65 130 30
+piece Ruin3 775 840 346 -387 0
+box Ruin3 353 -25 130 35 380 130
+box Ruin3 63 -385 120 300 35 120
+box Ruin3 63 335 70 300 35 70
+box Ruin3 -227 -245 100 35 140 100
+box Ruin3 -227 195 100 35 140 100
+box Ruin3 173 -215 130 40 40 130
+box Ruin3 173 165 115 40 40 115
+box Ruin3 -57 -215 75 40 40 75
+piece Ruin4 416 989 526 -208 0
+box Ruin4 15 -320 210 52 52 210
+box Ruin4 15 -145 210 52 52 210
+box Ruin4 15 30 210 52 52 210
+box Ruin4 15 205 150 52 52 150
+box Ruin4 15 380 75 52 52 75
+box Ruin4 -95 260 35 100 165 35
+piece Ruin5 575 924 790 -287 0
+box Ruin5 25 -292 350 110 95 350
+box Ruin5 25 264 210 110 95 210
+piece Ruin6 419 850 1170 -210 0
+box Ruin6 31 -232 280 80 95 280
+box Ruin6 31 228 280 80 95 280
+piece Ruin7 678 725 500 -339 0
+box Ruin7 -187 74 200 31 31 200
+box Ruin7 -101 177 200 31 31 200
+box Ruin7 31 200 140 31 31 140
+box Ruin7 147 133 200 31 31 200
+box Ruin7 193 7 80 31 31 80
+box Ruin7 147 -119 200 31 31 200
+box Ruin7 31 -186 200 31 31 200
+box Ruin7 -101 -163 110 31 31 110
+box Ruin7 -187 -60 200 31 31 200
+box Ruin7 7 7 130 60 65 130
+box Ruin7 37 7 30 210 280 30
+piece Ruin8 713 856 416 -356 0
+box Ruin8 318 3 160 40 320 160
+box Ruin8 68 -307 165 260 40 165
+box Ruin8 68 313 80 260 40 80
+box Ruin8 -187 -202 145 45 105 145
+box Ruin8 -187 208 115 45 105 115
+light Ruin8 108 3 130 ff8a3a
+piece Column 160 254 334 -80 0
+box Column 22 -16 160 55 55 160
+box Column -24 82 30 45 40 30
+piece Rubble0 181 231 81 -91 0
+box Rubble0 -5 3 30 65 90 30
+piece Rubble1 187 246 64 -94 0
+box Rubble1 -4 -14 30 65 90 30
+piece Rubble2 184 225 128 -92 0
+box Rubble2 -3 -14 30 65 90 30
+light Rubble2 -33 -14 50 ff8a3a
+piece Windmill 552 775 1063 -279 0
+box Windmill 21 0 280 220 220 280
+box Windmill -205 150 30 45 45 30
+light Windmill -269 0 200 ffb04a
+piece Aqueduct 296 1074 876 -151 -5
+box Aqueduct 0 -440 245 97 61 245
+box Aqueduct 0 440 245 97 61 245
+box Aqueduct 0 0 815 95 500 75
+piece Kiln 418 603 459 -209 0
+box Kiln -1 -7 230 195 195 230
+box Kiln -25 255 45 70 55 45
+box Kiln -21 -243 35 110 65 35
+light Kiln -201 -7 80 ff9a3c
+piece SaltPan 601 601 47 -300 0
+box SaltPan -288 0 8 13 300 8
+box SaltPan 0 -288 8 300 13 8
+box SaltPan 288 0 8 13 300 8
+box SaltPan 0 288 8 300 13 8
+piece Beehive 118 179 130 -59 0
+box Beehive 12 8 60 38 85 60
+piece Scarecrow 67 193 204 -33 0
+box Scarecrow 0 1 95 15 20 95
+piece Haystack 346 355 250 -173 0
+box Haystack -1 -9 90 115 115 90
+piece Signpost 84 222 276 -42 0
+box Signpost 7 -8 130 17 17 130
+light Signpost -21 34 224 ffbd4e
+piece Milestone 72 104 92 -36 0
+box Milestone 8 4 43 20 30 43
+piece Beacon 365 412 532 -183 0
+box Beacon 12 -29 180 135 135 180
+box Beacon -2 161 35 60 50 35
+light Beacon -8 -29 480 ff9a3c
+piece PassGate 379 1002 744 -207 0
+box PassGate 0 -336 245 115 86 245
+box PassGate -150 -336 50 35 35 50
+box PassGate 0 336 245 115 86 245
+box PassGate -150 336 50 35 35 50
+light PassGate -160 -336 120 ff9a3c
+light PassGate -160 336 120 ff9a3c
+piece Ship 2536 723 1540 -1113 0
+box Ship 0 0 98 950 280 108
+box Ship 0 -280 261 850 12 55
+box Ship 0 280 261 850 12 55
+box Ship -920 0 306 165 240 100
+box Ship -300 0 506 30 30 300
+box Ship 420 0 506 30 30 300
+box Ship 250 0 236 140 60 30
+light Ship -1086 -253 470 ffbd4e
+light Ship -1086 253 470 ffbd4e
+piece Junk 1835 668 1204 -895 93
+box Junk 0 0 68 750 225 78
+box Junk 20 -226 186 600 11 40
+box Junk 20 226 186 600 11 40
+box Junk -640 0 226 150 210 80
+box Junk -80 0 396 30 30 250
+box Junk 420 0 396 30 30 250
+box Junk -230 0 345 115 135 5
+light Junk -790 -209 374 ff9a5a
+light Junk -790 209 374 ff9a5a
+piece Ferry 1379 654 912 -687 0
+box Ferry 0 0 28 540 180 38
+box Ferry -30 -186 96 480 10 30
+box Ferry -30 186 96 480 10 30
+box Ferry -430 0 136 100 110 70
+box Ferry 70 0 266 25 25 200
+light Ferry -330 0 250 ffbd4e
+light Ferry 600 0 178 ffbd4e
+piece RowBoat 433 387 112 -196 0
+box RowBoat 0 0 10 180 65 30
+light RowBoat 214 0 92 ffbd4e
+piece Jetty 800 308 262 -400 0
+box Jetty 0 0 114 400 150 6
+box Jetty -330 -132 150 15 15 30
+box Jetty 0 -132 150 15 15 30
+box Jetty 330 -132 150 15 15 30
+box Jetty -330 132 150 15 15 30
+box Jetty 0 132 150 15 15 30
+box Jetty 330 132 150 15 15 30
+box Jetty 250 -96 151 25 25 31
+light Jetty 330 102 232 ffbd4e
+piece Wreck 1064 1993 470 -532 0
+box Wreck 28 -5 210 165 850 210
+box Wreck -212 555 25 100 165 25
+box Wreck -382 -195 35 45 85 35
+piece Outpost 842 952 1210 -389 0
+box Outpost 45 0 260 345 445 260
+box Outpost -345 -290 45 40 85 45
+box Outpost -339 320 60 45 45 60
+light Outpost 135 -260 960 ffbd4e
+light Outpost -403 -140 172 ffbd4e
+light Outpost -403 140 172 ffbd4e
+piece Siege0 700 285 432 -350 0
+box Siege0 -20 0 190 240 145 190
+box Siege0 270 0 105 65 45 105
+piece Siege1 557 452 205 -279 0
+box Siege1 -16 -46 35 265 110 35
+box Siege1 -136 134 95 55 100 95
+piece Banner0 84 200 528 -42 0
+box Banner0 0 0 240 35 35 240
+piece Banner1 84 200 528 -42 0
+box Banner1 0 0 240 35 35 240
+piece Banner2 84 200 528 -42 0
+box Banner2 0 0 240 35 35 240
+piece Banner3 84 200 528 -42 0
+box Banner3 0 0 240 35 35 240
+piece Banner4 84 200 528 -42 0
+box Banner4 0 0 240 35 35 240
+piece Banner5 84 200 528 -42 0
+box Banner5 0 0 240 35 35 240
+piece Banner6 84 200 528 -42 0
+box Banner6 0 0 240 35 35 240
+piece Banner7 84 200 528 -42 0
+box Banner7 0 0 240 35 35 240
+piece Banner8 84 200 528 -42 0
+box Banner8 0 0 240 35 35 240
+piece Banner9 84 200 528 -42 0
+box Banner9 0 0 240 35 35 240
+piece Banner10 84 200 528 -42 0
+box Banner10 0 0 240 35 35 240
+piece Banner11 84 200 528 -42 0
+box Banner11 0 0 240 35 35 240
+piece Chest0 71 104 76 -35 0
+box Chest0 4 0 34 33 50 34
+piece Chest1 78 116 84 -39 0
+box Chest1 4 0 39 36 56 39
+piece Chest2 90 128 101 -45 0
+box Chest2 6 0 44 40 62 44
+piece ChestOpen0 95 104 115 -48 0
+box ChestOpen0 -16 0 23 33 50 23
+piece ChestOpen1 107 116 128 -54 0
+box ChestOpen1 -18 0 26 36 56 26
+light ChestOpen1 -26 0 86 ffd98a
+piece ChestOpen2 126 128 143 -63 0
+box ChestOpen2 -24 0 29 40 62 29
+light ChestOpen2 -32 0 91 ffd98a

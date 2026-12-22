@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+Bellbat.body
+Bellbat.head
+Bellbat.tipL
+Bellbat.tipR
+Bellbat.wingL
+Bellbat.wingR

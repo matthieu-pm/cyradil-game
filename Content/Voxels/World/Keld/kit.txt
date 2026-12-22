@@ -1,0 +1,508 @@
+piece House0 820 760 315 -454 0
+box House0 90 0 120 112 282 120
+box House0 90 0 120 282 112 120
+box House0 90 0 120 213 213 120
+box House0 -204 -79 98 48 25 98
+box House0 -204 79 98 48 25 98
+box House0 -194 0 98 30 54 98
+box House0 -286 -78 59 31 25 59
+box House0 -286 78 59 31 25 59
+box House0 -348 -78 42 31 25 42
+box House0 -348 78 42 31 25 42
+box House0 -410 -78 25 31 25 25
+box House0 -410 78 25 31 25 25
+box House0 -210 230 35 35 65 35
+light House0 -240 -250 50 ff7a30
+piece House1 860 1120 350 -474 -150
+box House1 90 -150 135 120 301 135
+box House1 90 -150 135 301 120 135
+box House1 90 -150 135 227 227 135
+box House1 -224 -229 98 48 25 98
+box House1 -224 -71 98 48 25 98
+box House1 -214 -150 98 30 54 98
+box House1 -306 -228 59 31 25 59
+box House1 -306 -72 59 31 25 59
+box House1 -368 -228 42 31 25 42
+box House1 -368 -72 42 31 25 42
+box House1 -430 -228 25 31 25 25
+box House1 -430 -72 25 31 25 25
+box House1 130 320 96 81 202 96
+box House1 130 320 96 202 81 96
+box House1 130 320 96 153 153 96
+box House1 -162 546 30 30 40 30
+box House1 -223 509 30 30 40 30
+box House1 -268 441 30 30 40 30
+box House1 -289 354 30 30 40 30
+box House1 -282 263 30 30 40 30
+light House1 -300 -440 50 ff7a30
+piece House2 720 960 543 -230 -90
+box House2 70 0 185 217 397 185
+box House2 -216 -350 45 40 45 45
+box House2 -250 180 30 30 65 30
+light House2 -250 300 50 ff7a30
+piece House3 1120 1240 345 -20 0
+box House3 270 0 134 101 254 134
+box House3 270 0 134 254 101 134
+box House3 270 0 134 192 192 134
+box House3 8 0 100 35 95 100
+box House3 60 -390 106 78 196 106
+box House3 60 -390 106 196 78 106
+box House3 60 -390 106 148 148 106
+box House3 -290 -370 79 56 141 79
+box House3 -290 -370 79 141 56 79
+box House3 -290 -370 79 106 106 79
+box House3 90 390 106 73 182 106
+box House3 90 390 106 182 73 106
+box House3 90 390 106 138 138 106
+box House3 -290 370 79 56 141 79
+box House3 -290 370 79 141 56 79
+box House3 -290 370 79 106 106 79
+box House3 -130 0 20 21 53 20
+box House3 -130 0 20 53 21 20
+box House3 -130 0 20 40 40 20
+light House3 -130 0 80 ff7a30
+piece House4 860 1060 523 -362 -130
+box House4 100 -130 200 105 263 200
+box House4 100 -130 200 263 105 200
+box House4 100 -130 200 199 199 200
+box House4 -174 -209 98 48 25 98
+box House4 -174 -51 98 48 25 98
+box House4 -164 -130 98 30 54 98
+box House4 -256 -208 59 31 25 59
+box House4 -256 -52 59 31 25 59
+box House4 -318 -208 42 31 25 42
+box House4 -318 -52 42 31 25 42
+box House4 60 300 200 50 126 200
+box House4 60 300 200 126 50 200
+box House4 60 300 200 95 95 200
+box House4 -250 184 30 85 55 30
+box House4 -250 330 30 33 33 30
+light House4 -130 300 90 ff8a3a
+light House4 -280 -390 50 ff7a30
+piece Shop0 700 900 373 -190 0
+box Shop0 80 -368 145 230 23 145
+box Shop0 80 368 145 230 23 145
+box Shop0 288 0 100 25 390 100
+box Shop0 236 0 60 40 350 60
+box Shop0 -250 -220 50 48 123 50
+box Shop0 -250 220 50 48 123 50
+light Shop0 -330 0 50 ff7a30
+light Shop0 -190 0 210 ffb066
+piece Shop1 740 1000 473 -180 0
+box Shop1 80 -418 150 240 23 150
+box Shop1 80 298 150 240 23 150
+box Shop1 298 -60 100 25 380 100
+box Shop1 140 -270 100 38 94 100
+box Shop1 140 -270 100 94 38 100
+box Shop1 140 -270 100 71 71 100
+box Shop1 20 -40 40 25 48 40
+box Shop1 -260 210 50 48 138 50
+box Shop1 -252 -240 50 55 115 50
+box Shop1 60 420 110 165 30 110
+light Shop1 -10 -220 120 ff8a3a
+light Shop1 -190 40 220 ffb066
+piece Shop2 780 880 351 -180 -10
+box Shop2 110 -358 135 220 23 135
+box Shop2 110 238 135 220 23 135
+box Shop2 308 -60 95 25 320 95
+box Shop2 250 -150 45 40 135 45
+box Shop2 80 330 85 50 126 85
+box Shop2 80 330 85 126 50 85
+box Shop2 80 330 85 95 95 85
+box Shop2 -250 -200 45 51 138 45
+box Shop2 -250 190 40 45 115 40
+light Shop2 -110 330 70 ff8a3a
+light Shop2 -280 190 100 ff7a30
+light Shop2 -160 -60 200 ffb066
+piece Inn 1300 1820 533 -230 0
+box Inn 260 0 230 155 389 230
+box Inn 260 0 230 389 155 230
+box Inn 260 0 230 294 294 230
+box Inn -144 0 140 55 135 140
+box Inn 150 -620 182 217 247 182
+box Inn 190 620 182 217 247 182
+box Inn -350 -420 30 85 212 30
+box Inn -350 -420 30 212 85 30
+box Inn -350 -420 30 160 160 30
+box Inn -330 420 45 48 115 45
+box Inn -426 420 23 19 110 23
+box Inn -234 420 23 19 110 23
+box Inn -330 -150 125 20 30 125
+light Inn -216 -100 190 ffb066
+light Inn -216 100 190 ffb066
+light Inn -390 -670 50 ff7a30
+piece Hall 1600 2200 782 -330 0
+box Hall 260 0 280 186 466 280
+box Hall 260 0 280 466 186 280
+box Hall 260 0 280 352 352 280
+box Hall -226 0 200 70 195 200
+box Hall 250 -470 135 60 62 135
+box Hall 146 -558 125 60 62 125
+box Hall 42 -641 115 60 62 115
+box Hall -62 -717 105 60 62 105
+box Hall -166 -783 95 60 62 95
+box Hall -270 -834 85 60 62 85
+box Hall -374 -870 75 60 62 75
+box Hall -478 -888 65 60 62 65
+box Hall -582 -887 55 60 62 55
+box Hall 330 -850 114 86 216 114
+box Hall 330 -850 114 216 86 114
+box Hall 330 -850 114 163 163 114
+box Hall -640 -860 115 25 40 115
+box Hall 250 470 135 60 62 135
+box Hall 146 558 125 60 62 125
+box Hall 42 641 115 60 62 115
+box Hall -62 717 105 60 62 105
+box Hall -166 783 95 60 62 95
+box Hall -270 834 85 60 62 85
+box Hall -374 870 75 60 62 75
+box Hall -478 888 65 60 62 65
+box Hall -582 887 55 60 62 55
+box Hall 330 850 114 86 216 114
+box Hall 330 850 114 216 86 114
+box Hall 330 850 114 163 163 114
+box Hall -640 860 115 25 40 115
+box Hall -300 -440 45 89 120 45
+box Hall -560 -480 90 20 120 90
+box Hall -300 440 45 89 120 45
+box Hall -560 480 90 20 120 90
+light Hall 220 0 700 ff8a3a
+light Hall -450 -190 50 ff7a30
+light Hall -450 190 50 ff7a30
+piece Court 2800 3700 1143 -125 0
+box Court 640 0 350 240 602 350
+box Court 640 0 350 602 240 350
+box Court 640 0 350 454 454 350
+box Court 20 0 230 95 260 230
+box Court 640 -930 136 101 254 136
+box Court 640 -930 136 254 101 136
+box Court 640 -930 136 192 192 136
+box Court 210 -1290 148 112 282 148
+box Court 210 -1290 148 282 112 148
+box Court 210 -1290 148 213 213 148
+box Court -430 -1230 130 101 254 130
+box Court -430 -1230 130 254 101 130
+box Court -430 -1230 130 192 192 130
+box Court 470 -700 220 50 50 220
+box Court 330 -980 210 50 50 210
+box Court -120 -1010 210 50 50 210
+box Court -560 -900 200 50 50 200
+box Court -820 -700 190 50 50 190
+box Court 800 -1335 105 150 65 105
+box Court 540 -1523 105 150 65 105
+box Court 253 -1624 105 150 65 105
+box Court -44 -1632 105 150 65 105
+box Court -334 -1546 105 150 65 105
+box Court -600 -1372 105 150 65 105
+box Court -827 -1119 105 150 65 105
+box Court -1002 -802 105 150 65 105
+box Court 208 -544 110 35 40 110
+box Court -15 -618 110 35 40 110
+box Court -247 -585 110 35 40 110
+box Court -446 -449 110 35 40 110
+box Court 640 930 136 101 254 136
+box Court 640 930 136 254 101 136
+box Court 640 930 136 192 192 136
+box Court 210 1290 148 112 282 148
+box Court 210 1290 148 282 112 148
+box Court 210 1290 148 213 213 148
+box Court -430 1230 130 101 254 130
+box Court -430 1230 130 254 101 130
+box Court -430 1230 130 192 192 130
+box Court 470 700 220 50 50 220
+box Court 330 980 210 50 50 210
+box Court -120 1010 210 50 50 210
+box Court -560 900 200 50 50 200
+box Court -820 700 190 50 50 190
+box Court 800 1335 105 150 65 105
+box Court 540 1523 105 150 65 105
+box Court 253 1624 105 150 65 105
+box Court -44 1632 105 150 65 105
+box Court -334 1546 105 150 65 105
+box Court -600 1372 105 150 65 105
+box Court -827 1119 105 150 65 105
+box Court -1002 802 105 150 65 105
+box Court 208 544 110 35 40 110
+box Court -15 618 110 35 40 110
+box Court -247 585 110 35 40 110
+box Court -446 449 110 35 40 110
+box Court -795 114 26 47 58 26
+box Court -731 211 26 57 57 26
+box Court -634 275 26 58 47 26
+box Court -520 298 26 50 30 26
+box Court -406 275 26 58 47 26
+box Court -309 211 26 57 57 26
+box Court -245 114 26 47 58 26
+box Court -245 -114 26 47 58 26
+box Court -309 -211 26 57 57 26
+box Court -406 -275 26 58 47 26
+box Court -520 -298 26 50 30 26
+box Court -634 -275 26 58 47 26
+box Court -731 -211 26 57 57 26
+box Court -795 -114 26 47 58 26
+box Court -520 0 50 62 156 50
+box Court -520 0 50 156 62 50
+box Court -520 0 50 118 118 50
+box Court -1170 -230 165 30 58 165
+box Court -1170 230 165 30 58 165
+light Court 380 0 760 ff9a4a
+light Court -100 -104 270 ffb066
+light Court -100 104 270 ffb066
+light Court -960 -700 50 ff7a30
+light Court -960 700 50 ff7a30
+light Court -560 0 160 ff7a30
+piece Landmark 1040 1040 897 -400 0
+box Landmark 120 0 430 85 212 430
+box Landmark 120 0 430 212 85 430
+box Landmark 120 0 430 160 160 430
+box Landmark -190 -330 60 22 56 60
+box Landmark -190 -330 60 56 22 60
+box Landmark -190 -330 60 43 43 60
+box Landmark -140 340 60 22 56 60
+box Landmark -140 340 60 56 22 60
+box Landmark -140 340 60 43 43 60
+box Landmark -104 -413 115 30 37 115
+box Landmark -291 -271 115 30 37 115
+box Landmark -291 271 115 30 37 115
+box Landmark -104 413 115 30 37 115
+box Landmark -330 0 55 15 100 55
+light Landmark -80 0 90 ff6a2a
+light Landmark 60 0 900 ff8a3a
+piece Tower 640 640 914 -408 0
+box Tower 0 0 370 108 271 370
+box Tower 0 0 370 271 108 370
+box Tower 0 0 370 204 204 370
+box Tower -282 -79 98 48 25 98
+box Tower -282 79 98 48 25 98
+box Tower -272 0 98 30 54 98
+box Tower -364 -78 59 31 25 59
+box Tower -364 78 59 31 25 59
+light Tower 0 0 860 ff8a3a
+piece Wall 180 800 342 -90 0
+box Wall 0 0 165 95 400 165
+piece WallTower 540 540 615 -270 0
+box WallTower 0 0 280 94 235 280
+box WallTower 0 0 280 235 94 280
+box WallTower 0 0 280 178 178 280
+piece Gate 620 1420 673 0 0
+box Gate 0 -475 300 200 200 300
+box Gate 0 -495 300 100 240 300
+box Gate 0 475 300 200 200 300
+box Gate 0 495 300 100 240 300
+light Gate -170 0 330 ff8a3a
+light Gate -160 -196 260 ffb066
+light Gate -160 196 260 ffb066
+piece Well 340 340 228 -170 0
+box Well 0 0 50 41 103 50
+box Well 0 0 50 103 41 50
+box Well 0 0 50 78 78 50
+box Well 110 0 100 20 20 100
+piece Stall0 240 290 253 -120 0
+box Stall0 -10 0 40 54 130 40
+box Stall0 -20 166 20 28 28 20
+piece Stall1 240 290 253 -120 0
+box Stall1 -10 0 40 54 130 40
+box Stall1 -10 168 25 28 28 25
+light Stall1 -60 -60 120 ff7a30
+piece Lamp 70 70 259 -35 0
+box Lamp 0 0 110 25 25 110
+light Lamp -26 0 222 ff9a4a
+piece Fence 50 400 108 -25 0
+box Fence 0 0 55 22 200 55
+piece Prop0 180 340 150 -90 0
+box Prop0 20 -60 50 33 105 50
+box Prop0 0 114 25 65 55 25
+piece Prop1 220 440 232 -110 0
+box Prop1 40 0 110 30 210 110
+light Prop1 -56 -60 50 ff7a30
+piece Prop2 160 360 211 -80 0
+box Prop2 0 0 100 50 165 100
+piece Prop3 160 320 135 -80 0
+box Prop3 0 0 45 73 118 45
+piece Prop4 180 320 281 -90 0
+box Prop4 14 0 110 30 145 110
+piece Prop5 140 380 208 -70 0
+box Prop5 0 0 100 20 185 100
+piece Dock 800 400 239 -400 0
+box Dock 0 0 100 400 200 20
+box Dock 300 80 155 70 45 35
+box Dock 330 -110 150 30 70 30
+light Dock -40 -60 169 ff7a30
+light Dock -384 176 200 ffb066
+piece Bridge 500 1000 213 -250 0
+box Bridge -230 0 55 23 500 55
+box Bridge 230 0 55 23 500 55
+box Bridge 0 0 -40 250 500 40
+light Bridge -234 -483 170 ffb066
+light Bridge -234 483 170 ffb066
+piece RoomHouse 560 640 245 -280 0
+box RoomHouse 0 -345 140 330 25 140
+box RoomHouse 0 345 140 330 25 140
+box RoomHouse 305 0 140 25 370 140
+box RoomHouse -310 0 140 25 370 140
+box RoomHouse 260 -300 110 35 35 110
+box RoomHouse 260 300 110 35 35 110
+box RoomHouse 40 0 20 50 75 20
+box RoomHouse 244 0 100 27 112 100
+box RoomHouse 60 -245 25 96 52 25
+box RoomHouse 80 250 25 96 52 25
+box RoomHouse -180 190 39 38 65 39
+box RoomHouse -108 190 21 20 20 21
+box RoomHouse -120 -270 27 45 26 27
+box RoomHouse -226 -266 37 30 52 37
+light RoomHouse 40 0 70 ff8a3a
+light RoomHouse 40 0 206 ffb066
+spot RoomHouse door -220 0 0 0
+spot RoomHouse bed 60 -140 0 -90
+spot RoomHouse table -170 85 0 90
+spot RoomHouse chest -120 -199 0 -90
+spot RoomHouse guest -100 -90 0 20
+piece RoomShop 580 760 249 -290 0
+box RoomShop 0 -405 140 340 25 140
+box RoomShop 0 405 140 340 25 140
+box RoomShop 315 0 140 25 430 140
+box RoomShop -320 0 140 25 430 140
+box RoomShop 270 -360 110 35 35 110
+box RoomShop 270 360 110 35 35 110
+box RoomShop 60 -30 48 35 203 48
+box RoomShop 268 -150 90 21 115 90
+box RoomShop 268 110 90 21 115 90
+box RoomShop 116 300 100 27 68 100
+box RoomShop 116 300 100 68 27 100
+box RoomShop 116 300 100 51 51 100
+box RoomShop -60 -352 95 125 15 95
+box RoomShop -188 290 45 50 80 45
+box RoomShop -220 -320 27 45 26 27
+light RoomShop 0 290 80 ff8a3a
+light RoomShop -30 -30 206 ffb066
+spot RoomShop door -230 0 0 0
+spot RoomShop keeper 155 -30 0 -180
+spot RoomShop guest -60 -30 0 0
+piece RoomInn 800 1080 251 -400 0
+box RoomInn 0 -565 140 450 25 140
+box RoomInn 0 565 140 450 25 140
+box RoomInn 425 0 140 25 590 140
+box RoomInn -430 0 140 25 590 140
+box RoomInn 380 -520 110 35 35 110
+box RoomInn 380 520 110 35 35 110
+box RoomInn 210 -330 48 35 143 48
+box RoomInn 340 -380 80 45 45 80
+box RoomInn 378 -180 90 21 85 90
+box RoomInn 60 -40 20 65 90 20
+box RoomInn -90 -300 40 42 100 40
+box RoomInn -166 -300 23 15 95 23
+box RoomInn -14 -300 23 15 95 23
+box RoomInn -190 -10 40 42 100 40
+box RoomInn -266 -10 23 15 95 23
+box RoomInn -114 -10 23 15 95 23
+box RoomInn 270 150 30 46 117 30
+box RoomInn 270 150 30 117 46 30
+box RoomInn 270 150 30 88 88 30
+box RoomInn 250 456 25 96 52 25
+box RoomInn 10 456 25 96 52 25
+box RoomInn -230 456 25 96 52 25
+box RoomInn -320 -480 45 30 55 45
+box RoomInn 60 -490 40 33 33 40
+light RoomInn 60 -40 70 ff8a3a
+light RoomInn -90 -300 208 ffb066
+light RoomInn -190 -10 208 ffb066
+spot RoomInn door -340 0 0 0
+spot RoomInn keeper 280 -300 0 -180
+spot RoomInn guest 110 -330 0 0
+spot RoomInn table -110 -445 0 82
+spot RoomInn table -70 -155 0 -98
+spot RoomInn table -210 -155 0 82
+spot RoomInn table -170 135 0 -98
+spot RoomInn bed 250 350 0 90
+spot RoomInn bed 10 350 0 90
+spot RoomInn bed -230 350 0 90
+piece RoomHall 980 1400 258 -490 0
+box RoomHall 0 -725 140 540 25 140
+box RoomHall 0 725 140 540 25 140
+box RoomHall 515 0 140 25 750 140
+box RoomHall -520 0 140 25 750 140
+box RoomHall 470 -680 110 35 35 110
+box RoomHall 470 680 110 35 35 110
+box RoomHall 300 0 45 50 130 45
+box RoomHall 458 -400 95 12 120 95
+box RoomHall -40 0 20 85 115 20
+box RoomHall -300 -530 105 20 38 105
+box RoomHall 10 -530 105 20 38 105
+box RoomHall 300 -530 105 20 38 105
+box RoomHall -270 -268 40 45 110 40
+box RoomHall -349 -268 23 15 105 23
+box RoomHall -191 -268 23 15 105 23
+box RoomHall -300 530 105 20 38 105
+box RoomHall 10 530 105 20 38 105
+box RoomHall 300 530 105 20 38 105
+box RoomHall -270 268 40 45 110 40
+box RoomHall -349 268 23 15 105 23
+box RoomHall -191 268 23 15 105 23
+box RoomHall 0 -672 95 210 25 95
+box RoomHall 170 600 45 110 48 45
+box RoomHall 450 560 27 26 45 27
+light RoomHall -40 0 70 ff8a3a
+light RoomHall -270 -280 208 ffb066
+light RoomHall 130 -250 208 ffb066
+light RoomHall -270 280 208 ffb066
+light RoomHall 130 250 208 ffb066
+spot RoomHall door -430 0 0 0
+spot RoomHall master 400 0 0 -180
+spot RoomHall envoy 190 0 0 0
+spot RoomHall board 388 -400 0 0
+spot RoomHall keeper 370 -290 0 -180
+spot RoomHall table -290 -423 0 83
+spot RoomHall table -250 -113 0 -97
+spot RoomHall table -290 113 0 83
+spot RoomHall table -250 423 0 -97
+spot RoomHall chest 379 560 0 0
+spot RoomHall guest -90 215 0 -70
+piece RoomCourt 1160 1600 262 -580 0
+box RoomCourt 0 -825 140 630 25 140
+box RoomCourt 0 825 140 630 25 140
+box RoomCourt 605 0 140 25 850 140
+box RoomCourt -610 0 140 25 850 140
+box RoomCourt 560 -780 110 35 35 110
+box RoomCourt 560 780 110 35 35 110
+box RoomCourt 450 0 18 125 350 18
+box RoomCourt 500 0 111 41 73 75
+box RoomCourt -90 0 30 37 92 30
+box RoomCourt -90 0 30 92 37 30
+box RoomCourt -90 0 30 70 70 30
+box RoomCourt -307 158 28 48 51 28
+box RoomCourt -173 255 28 50 39 28
+box RoomCourt -7 255 28 50 39 28
+box RoomCourt 127 158 28 48 51 28
+box RoomCourt 127 -158 28 48 51 28
+box RoomCourt -7 -255 28 50 39 28
+box RoomCourt -173 -255 28 50 39 28
+box RoomCourt -307 -158 28 48 51 28
+box RoomCourt -380 -540 110 42 42 110
+box RoomCourt 0 -540 110 42 42 110
+box RoomCourt 330 -540 110 42 42 110
+box RoomCourt -200 -756 24 130 22 24
+box RoomCourt 150 -756 24 130 22 24
+box RoomCourt -480 -700 90 20 35 90
+box RoomCourt -380 540 110 42 42 110
+box RoomCourt 0 540 110 42 42 110
+box RoomCourt 330 540 110 42 42 110
+box RoomCourt -200 756 24 130 22 24
+box RoomCourt 150 756 24 130 22 24
+box RoomCourt -480 700 90 20 35 90
+box RoomCourt 548 -560 90 21 100 90
+box RoomCourt 540 600 90 25 125 90
+light RoomCourt -90 0 110 ff7a30
+light RoomCourt -350 -440 208 ffb066
+light RoomCourt 360 -440 208 ffb066
+light RoomCourt -350 440 208 ffb066
+light RoomCourt 360 440 208 ffb066
+spot RoomCourt door -520 0 0 0
+spot RoomCourt master 285 0 0 -180
+spot RoomCourt envoy 180 0 0 0
+spot RoomCourt bench -200 -691 0 90
+spot RoomCourt bench 150 -691 0 90
+spot RoomCourt guest -90 -420 0 90
+spot RoomCourt bench -200 691 0 -90
+spot RoomCourt bench 150 691 0 -90
+spot RoomCourt guest -90 420 0 -90
+spot RoomCourt keeper 450 600 0 0

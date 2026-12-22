@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Ur1.armL
+Ur1.armR
+Ur1.handL
+Ur1.handR
+Ur1.head
+Ur1.hips
+Ur1.legL
+Ur1.legR
+Ur1.shinL
+Ur1.shinR
+Ur1.torso

@@ -1,12 +1,14 @@
 #include "Cyradil.h"
 #include "GuildLayout.h"
 #include "SpellIcon.h"
-#include "WildWolf.h"
+#include "Monster.h"
+#include "WideWorld.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "ProceduralMeshComponent.h"
 #include "Rendering/DrawElements.h"
 #include "Widgets/SLeafWidget.h"
+#include "Widgets/SOverlay.h"
 
 class SGuildMarkers : public SLeafWidget
 {
@@ -98,6 +100,8 @@ public:
             const float Width = Elite ? 124 : 102;
             float X = FMath::Clamp(float(At.X)-Width/2,1.f,W-Width-1);
             float Y = FMath::Max(23.f,float(At.Y)-12);
+            // The squad cards hang there.
+            if (P->Raiding() && Y<124 && FMath::Abs(X+Width/2-W/2)<330+Width/2) return;
             const float BelowPortrait = Heir.Burdened() ? 162.f : 139.f;
             if (X<265 && Y<BelowPortrait)
             {
@@ -113,28 +117,37 @@ public:
         const auto Blood = Color(0xf14354);
         if (P->RoomIndex==0)
         {
-            for (const auto& Enemy : P->Goblins)
-            {
-                const auto& Foe = Enemy.Fighter;
-                const bool Elite = Foe.Kind==Goblin::EKind::Knuckle;
-                Overhead(Enemy.Position()+FVector(0,0,Elite?184:151),Enemy.Name,Foe.Attributes.Level,
-                    Foe.Health,Foe.Attributes.Health,Blood,Elite);
-            }
             if (P->Target.Health<100)
                 Overhead(P->Dummy->GetComponentLocation()+FVector(0,0,210),TEXT("Training dummy"),0,P->Target.Health,100,Blood);
         }
-        else if (P->RoomIndex==INDEX_NONE)
+        else if (P->InTheWild())
         {
-            for (const auto& Wolf : P->Pack)
+            const FVector Eye = P->Hero->GetActorLocation();
+            TArray<const AMonster*,TInlineAllocator<24>> Near;
+            for (const auto& Beast : P->Pack)
+                if (Beast->Combat.Health>0 && FVector::Dist2D(Beast->GetActorLocation(),Eye)<=2400 && Beast->CanSee(P->Hero)) Near.Add(Beast);
+            const auto Weight = [&](const AMonster& Beast) {
+                return FVector::Dist2D(Beast.GetActorLocation(),Eye)-(&Beast==P->Foe ? 1e6 : 0)-Beast.Kind().Rank*1e4;
+            };
+            Near.Sort([&](const AMonster& A,const AMonster& B) { return Weight(A)<Weight(B); });
+            TArray<FVector2D,TInlineAllocator<24>> Plates;
+            for (const auto* Beast : Near)
             {
-                if (!Wolf->CanSee(P->Hero)) continue;
-                const bool Elite = Wolf->Rank==Wolves::ERank::Elite;
-                const auto& Combat = Wolf->Combat;
-                Overhead(Wolf->GetActorLocation()+FVector(0,0,98),Elite ? TEXT("Alpha wolf") : TEXT("Wolf"),
-                    Combat.Stats.Level,Combat.Health,Combat.Stats.Health,Blood,Elite);
+                const FVector Head = Beast->GetActorLocation()+FVector(0,0,Beast->Height());
+                const auto& Combat = Beast->Combat;
+                FVector2D At;
+                if (!Project(Head,At)) continue;
+                // In a crowd the names would hide the creatures, so only a wounded one keeps its bar there.
+                const bool bCrowded = Plates.ContainsByPredicate([&](FVector2D N) {
+                    return FMath::Abs(N.X-At.X)<122 && FMath::Abs(N.Y-At.Y)<32;
+                });
+                if (bCrowded && Combat.Health==Combat.Stats.Health) continue;
+                if (!bCrowded) Plates.Add(At);
+                Overhead(Head,bCrowded ? FString() : Beast->Title(),bCrowded ? 0 : Combat.Stats.Level,Combat.Health,Combat.Stats.Health,Blood,
+                    Beast->Kind().Rank!=Beast::Common);
             }
         }
-        if (P->RoomIndex==INDEX_NONE || P->RoomIndex==0)
+        if (P->InTheWild() || P->RoomIndex==0)
         {
             TArray<FVector2D,TInlineAllocator<12>> Names;
             for (int32 I=0; I<P->Walkers.Num(); ++I)
@@ -148,7 +161,8 @@ public:
                     return FMath::Abs(N.X-Point.X)<105 && FMath::Abs(N.Y-Point.Y)<24;
                 })) continue;
                 Names.Add(Point);
-                Label(P->WorkerName(Id),Point.X,Point.Y,14,Id<Briar::Members ? Green : Gold,100);
+                Label(P->WorkerName(Id),Point.X,Point.Y,14,P->Walkers[I]->Allegiance==AHeir::EAllegiance::Recruitable ? Color(0x6fbcff) :
+                    P->Walkers[I]->Allegiance==AHeir::EAllegiance::Recruited ? Green : Gold,120);
             }
         }
         if (P->RoomIndex==INDEX_NONE)
@@ -183,15 +197,94 @@ public:
         if (Heir.Burdened()) Label(TEXT("Over-encumbered"),135,128,14,Red);
         if (!P->Town && !P->Busy())
         {
-            float Y=46;
-            auto Track=[&](const FString& Text,FLinearColor Tint){
-                Label(Text,W-139,Y,16,Tint,230);
-                Y+=25;
+            float Y=22;
+            constexpr float Wide=246;
+            auto Track=[&](const FString& Title,const FString& Note,FLinearColor Tint,int32 Number=0){
+                const float X=W-Wide-14, Height=Note.IsEmpty() ? 25 : 42;
+                Box(X,Y,Wide,Height,FLinearColor(.012f,.008f,.016f,.66f));
+                Box(X,Y,3,Height,Tint);
+                const float Middle=Number ? X+Wide/2+13 : X+Wide/2, Room=Number ? Wide-48 : Wide-20;
+                if (Number) Label(FString::FromInt(Number),X+19,Y+Height/2,17,Tint);
+                Label(Title,Middle,Y+13,15,Tint,Room);
+                if (!Note.IsEmpty()) Label(Note,Middle,Y+30,13,Paper,Room);
+                Y+=Height+4;
             };
-            const auto& G=Heir.Village.State;
-            if (G.Kills>=0) Track(FString::Printf(TEXT("North hunt    %d / 3"),G.Kills),Gold);
-            if (G.Supplies>=0) Track(FString::Printf(TEXT("Supply   %s    %d / 4"),UTF8_TO_TCHAR(Briar::Goods[G.Order()]),G.Progress(false)),Gold);
-            for (int Id : Heir.Party) Track(P->WorkerName(Id),Green);
+            struct FMark { FVector Where; int32 Number; bool Ready; };
+            TArray<FMark,TInlineAllocator<Quest::Hold>> Marks;
+            int32 Number=0;
+            for (const auto& Q : Heir.Village.Board.Slot)
+            {
+                if (!Q.Kind || Q.State==Quest::Open) continue;
+                ++Number;
+                const bool Ready=P->QuestReady(Q);
+                FVector Where;
+                const bool Known=P->QuestPoint(Q,Where);
+                const int32 Gap=Known ? FMath::RoundToInt(FVector::Dist2D(Where,P->Hero->GetActorLocation())*.01) : 0;
+                TArray<FString,TInlineAllocator<2>> Note;
+                if (Ready) Note.Add(TEXT("Claim at the hall"));
+                else if (Q.Need>1) Note.Add(FString::Printf(TEXT("%d / %d"),P->QuestCount(Q),Q.Need));
+                else if (Q.Kind==Quest::Rescue && P->Escorted.Contains(Q.Target)) Note.Add(TEXT("Following you"));
+                else if (Q.Kind==Quest::Rescue && !Known && P->RoomIndex==INDEX_NONE) Note.Add(TEXT("Close by"));
+                if (Known && Gap>12) Note.Add(FString::Printf(TEXT("%d m"),Gap));
+                Track(P->QuestTitle(Q),FString::Join(Note,TEXT("     ")),Ready ? Green : Gold,Number);
+                if (Known && Gap>6) Marks.Add({Where,Number,Ready});
+            }
+            if (const auto& World = P->Wide)
+            {
+                auto Point=[&](int32 Place) { const auto& L=World->Land.Places[Place]; return FWideWorld::Spot(L.X,L.Y,L.Z); };
+                auto Far=[&](FVector Where) {
+                    const double Away=FVector::Dist2D(Where,FWideWorld::Spot(World->Whereabouts().X,World->Whereabouts().Y,0))*.01;
+                    return Away<950 ? FString::Printf(TEXT("%.0f m"),Away) : FString::Printf(TEXT("%.1f km"),Away*.001);
+                };
+                const bool Roaming=World->Abroad();
+                for (const auto& J : World->Look().Held)
+                {
+                    if (!J.Kind) continue;
+                    ++Number;
+                    const int32 Have=J.Kind==Contract::Gather ? FMath::Min(World->Holding(J),J.Need) : J.Have;
+                    const bool Ready=Have>=J.Need;
+                    const FVector Where=Point(World->Errand(J));
+                    TArray<FString,TInlineAllocator<3>> Note;
+                    if (Ready) Note.Add(TEXT("Claim at a board"));
+                    else if (J.Need>1) Note.Add(FString::Printf(TEXT("%d / %d"),Have,J.Need));
+                    Note.Add(Far(Where));
+                    Track(World->JobTitle(J),FString::Join(Note,TEXT("     ")),Ready ? Green : Gold,Number);
+                    if (Roaming && P->RoomIndex==INDEX_NONE && (Ready || J.Kind!=Contract::Gather) && FVector::Dist2D(Where,P->Hero->GetActorLocation())>2500) Marks.Add({Where,Number,Ready});
+                }
+                if (const int32 Goal=World->Chart.Goal; Goal!=INDEX_NONE)
+                {
+                    const FVector Where=Point(Goal);
+                    Track(World->Title(Goal),TEXT("Marked on your map     ")+Far(Where),Paper);
+                    if (P->RoomIndex==INDEX_NONE && FVector::Dist2D(Where,P->Hero->GetActorLocation())>2500) Marks.Add({Where,0,false});
+                }
+            }
+            if (!P->Raiding())
+                for (int Id : Heir.Party)
+                {
+                    const auto* Friend=P->Fighter(Id);
+                    const FString State=!Friend ? FString() : !Friend->Up() ? FString::Printf(TEXT("Down    ·    %d s"),FMath::CeilToInt(Friend->Down)) :
+                        FString::Printf(TEXT("%d / %d HP"),FMath::CeilToInt(Friend->Health),FMath::RoundToInt(Friend->Most));
+                    Track(P->WorkerName(Id),State,Friend && !Friend->Up() ? Red : Green);
+                }
+            for (int Lost : P->Escorted) Track(P->LostName(Lost),TEXT("Lead them home"),Paper);
+            for (const auto& Mark : Marks)
+            {
+                FVector2D At;
+                const FVector Toward=Mark.Where-P->Hero->GetActorLocation();
+                if (!Project(Mark.Where+FVector(0,0,170),At) || At.Y<165 || At.Y>H-110 || At.X<30 || At.X>W-30)
+                {
+                    // The camera always looks north, so east is right and north is up.
+                    const FVector2D Way=FVector2D(Toward.Y,-Toward.X).GetSafeNormal();
+                    const float Across=(W/2-46)/FMath::Max(FMath::Abs(Way.X),.001), Down=(H/2-(Way.Y<0 ? 60 : 125))/FMath::Max(FMath::Abs(Way.Y),.001);
+                    At=FVector2D(W/2,H/2)+Way*FMath::Min(Across,Down);
+                }
+                // Clear of the name and health bar beneath it.
+                else At.Y-=52;
+                if (At.X<290 && At.Y<150) At.Y=150;
+                if (At.X>W-Wide-34 && At.Y<Y+18) At.Y=Y+18;
+                Frame(At.X-14,At.Y-14,28,29,Gold,Mark.Ready ? Color(0x2f7a4d) : Color(0x894627));
+                Label(Mark.Number ? FString::FromInt(Mark.Number) : FString(TEXT("X")),At.X,At.Y-1,15,Gold);
+            }
         }
         if (P->Busy() && P->Speaker==INDEX_NONE) return Layer;
         const float CX=W*.5f;
@@ -244,10 +337,11 @@ public:
         }
         Tile(CX+194,TEXT("potion"),TEXT("Q"),42,Color(0x502436));
         Tile(W-68,TEXT("bag"),TEXT("I"),44,Color(0x493037));
-        Label(FString::FromInt(Heir.Count(Loot::Potion,Loot::Minor)+Heir.Count(Loot::Potion,Loot::Greater)),CX+231,Dock+46,13,Paper);
+        Label(FString::FromInt(Heir.Count(Loot::Potion,Loot::Minor)+Heir.Count(Loot::Potion,Loot::Greater)+Heir.Count(Loot::Potion,Loot::Superior)),CX+231,Dock+46,13,Paper);
         if (P->PotionTime>0) Label(FString::FromInt(FMath::CeilToInt(P->PotionTime)),CX+215,Dock+28,17,Paper);
         if (P->Target.Recovery>0 || !P->Resources.Ready(Heir.Held))
             Box(CX-184,Dock+12,39,36,FLinearColor(.01f,.01f,.02f,.58f));
+        if (P->AtWork()) return Layer;
         const int32 Bag = P->NearbyBag(), Person = P->NearbyVillager(), Door = P->NearbyDoor();
         FString Message = P->Prompt();
         FVector2D Pos(CX,Dock-31);
@@ -257,7 +351,7 @@ public:
         else if (Person!=INDEX_NONE && Door==INDEX_NONE && Project(P->Family[Person]->GetActorLocation()+FVector(0,0,132),Point))
             Pos = Point-FVector2D(0,62);
         if (P->RoomIndex==0 && Message.IsEmpty() && P->Target.Reset<=0 &&
-            FVector::Dist2D(P->Hero->GetActorLocation(),P->Dummy->GetComponentLocation())<=Heir.Gear().Skill.Reach && P->ClosestTarget()==INDEX_NONE &&
+            FVector::Dist2D(P->Hero->GetActorLocation(),P->Dummy->GetComponentLocation())<=Heir.Gear().Skill.Reach &&
             Project(P->Dummy->GetComponentLocation()+FVector(0,0,202),Point))
         {
             Pos = Point;
@@ -287,5 +381,8 @@ private:
 
 TSharedRef<SWidget> ACyradilController::Hud()
 {
-    return SNew(SGuildMarkers,this);
+    return Herald(SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+        + SOverlay::Slot()[SNew(SGuildMarkers,this)]
+        + SOverlay::Slot()[WorkRing()]
+        + SOverlay::Slot()[SquadBar()]);
 }

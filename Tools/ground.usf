@@ -1,0 +1,170 @@
+// Pigment is painted per square metre. Everything below happens inside those squares and along the edges of roads.
+// Metres come as an exact local part and a far part in steps of 16. Fine patterns start over every 4096 metres,
+// past which their arithmetic would grow coarse; the broad washes take the whole way.
+float2 base16 = round(Base.xy/16)*16, whole = Meters.xy+base16;
+float2 p = Meters.xy+(base16-round(base16/4096)*4096);
+float surface = round(Kind.x), edge = Kind.y;
+float2 dx = ddx(Meters.xy), dy = ddy(Meters.xy);
+float px = max(length(dx),length(dy));
+#define SEEN(size) (1-smoothstep((size)*.22,(size)*.7,px))
+float3 pigment = max(0,Tint.rgb);
+float grey = dot(pigment,float3(.3,.59,.11));
+pigment = max(0,lerp(grey.xxx,pigment,1.0));
+float broad = w.fbm(whole*.045), wide = w.noise(whole*.31+3.7), mid = w.noise(p*1.35+11.3), fine = w.noise(p*5.7);
+float green = saturate((pigment.g-max(pigment.r*.92,pigment.b*1.15))*9);
+float white = saturate((min(pigment.r,min(pigment.g,pigment.b))-.5)*4);
+
+// Wild ground: broad washes, then dabs of a dry brush.
+float3 land = pigment*(1+.2*(broad-.5)+.13*(wide-.5));
+land *= lerp(float3(.965,1.0,1.04),float3(1.03,1.0,.96),smoothstep(.25,.75,wide*.6+mid*.4));
+float2 slant = float2(p.x+p.y*.32,p.y);
+float dab = w.noise(slant*float2(3.1,.95)+mid*1.3);
+float bristle = w.noise(slant*float2(17,3.4)+dab*2);
+land *= 1+SEEN(.5)*.17*(smoothstep(.34,.72,dab)-.5)+SEEN(.09)*.14*(bristle-.5);
+{
+    // Short blades, lit at the tip.
+    float2 cell = slant*float2(6.4,4.1), id = floor(cell), f = frac(cell);
+    float2 r = w.hash2(id);
+    float blade = (1-smoothstep(.05,.15,abs(f.x-.2-.6*r.x-(f.y-.5)*.22)))*smoothstep(.02,.2,f.y)*(1-smoothstep(.5+.4*r.y,.66+.34*r.y,f.y));
+    blade *= step(.44,w.hash(id+3.1))*smoothstep(.36,.6,mid+.25*(r.x-.5));
+    land *= 1+blade*green*SEEN(.13)*lerp(-.24,.36,smoothstep(.15,.75,f.y));
+    // Bare ground and rock get grit instead.
+    land *= 1+(1-green)*(1-white)*SEEN(.07)*.17*(w.noise(p*19)-.5);
+}
+
+if (surface > 4.5)
+{
+    if (surface < 5.5)
+    {
+        float bend = w.noise(p*.55)*2.6+w.noise(p*.17)*5;
+        float ripple = .5+.5*sin((p.y*.8+p.x*.32)*13+bend*2.6);
+        float strength = smoothstep(.25,.7,w.noise(p*.23+5));
+        land = pigment*(1+.12*(broad-.5)+.05*(wide-.5));
+        land *= 1+SEEN(.42)*(.05+.11*strength)*(smoothstep(.12,.95,ripple)-.55);
+        land *= 1+SEEN(.05)*.09*(w.noise(p*27)-.5);
+        float2 id = floor(p*3.3), at = frac(p*3.3)-.5-(w.hash2(id)-.5)*.6;
+        float shell = step(.965,w.hash(id+8.2))*(1-smoothstep(.09,.15,length(at*float2(1,1.35))));
+        land = lerp(land,float3(.86,.72,.6),shell*SEEN(.09));
+    }
+    else if (surface < 6.5)
+    {
+        float drift = w.noise(float2(p.x*.24+p.y*.1,p.y*.75)+broad*2);
+        land = pigment*lerp(float3(.86,.925,1.0),float3(1.03,1.01,.985),smoothstep(.2,.75,drift*.65+wide*.35));
+        land *= 1+SEEN(.3)*.05*(mid-.5);
+        float2 id = floor(p*9), at = frac(p*9)-.5-(w.hash2(id)-.5)*.7;
+        float spark = step(.945,w.hash(id+2.4))*(1-smoothstep(.05,.17,abs(at.x)+abs(at.y)));
+        land += spark*SEEN(.055)*float3(.3,.36,.42);
+    }
+    else
+    {
+        // Furrows run east, three to two metres, with clods on the ridges.
+        float row = p.y*1.5+.17*(w.noise(p*float2(.5,.3))-.5)+.1*(mid-.5);
+        float wave = .5+.5*cos(row*6.2832);
+        land = pigment*(1+.14*(broad-.5)+.1*(wide-.5));
+        land *= lerp(1,lerp(.66,1.13,smoothstep(.12,.8,wave)),SEEN(.7));
+        float2 id = floor(p*float2(6,7.5)), at = frac(p*float2(6,7.5))-.5-(w.hash2(id)-.5)*.5;
+        float clod = step(.6,w.hash(id+5.5))*(1-smoothstep(.2,.32,length(at)))*wave;
+        land *= 1+clod*SEEN(.14)*.2*(at.x+at.y < 0 ? 1 : -.8);
+    }
+}
+else if (surface > .5)
+{
+    // Tufts lean over the edge, a few long ones among many short.
+    float tuft = w.noise(p*float2(7.5,2.6)), clump = w.noise(p*1.7+23);
+    float ragged = surface > 2.5 ? .3 : surface < 1.5 ? .85 : .62;
+    float reach = edge+ragged*((clump-.5)*.75+(tuft-.5)*.62*SEEN(.16));
+    float soft = max(.035,px*.8);
+    float inside = 1-smoothstep(-soft,soft,reach);
+    float3 way;
+    if (surface < 2.5)
+    {
+        bool narrow = surface < 1.5;
+        float3 soil = lerp(float3(.33,.18,.083),float3(.4,.238,.118),smoothstep(.3,.7,wide*.5+mid*.5));
+        soil = lerp(soil,grey*float3(1.08,.96,.8),.22);
+        soil *= 1+.18*(broad-.5);
+        way = soil*(1+SEEN(.4)*.17*(w.noise(p*float2(2.1,2.6)+31)-.5)+SEEN(.08)*.13*(w.noise(p*17)-.5));
+        float middle = smoothstep(.1,.75,-edge);
+        way *= lerp(.89,1.07,middle);
+        if (!narrow)
+        {
+            float rut = edge+.47+.1*(wide-.5)+.08*(mid-.5);
+            // The distance flattens where a square straddles the crown of a narrow road, and no rut runs there.
+            float slope = length(float2(ddx(edge),ddy(edge)))/max(1e-5,px);
+            float worn = smoothstep(.25,.55,w.noise(p*.21+61))*smoothstep(.35,.7,slope);
+            float groove = (1-smoothstep(.05,.16,abs(rut)))*worn, lip = (1-smoothstep(.02,.09,abs(abs(rut)-.18)))*worn;
+            way *= 1+SEEN(.34)*(.11*lip-.27*groove);
+        }
+        else way = lerp(way,land,.55*smoothstep(.45,.75,clump*.6+w.noise(p*.8+4)*.4));
+        {
+            float2 cell = p*4.6, id = floor(cell), r = w.hash2(id+1.7);
+            float2 at = frac(cell)-.5-(r-.5)*.55;
+            float size = .1+.17*r.y;
+            float reachOut = length(at*float2(1,1.2+.4*r.x));
+            float pebble = step(narrow ? .8 : .84,w.hash(id+9.1));
+            float seen = SEEN(.09)*pebble;
+            way *= 1-.3*seen*(1-smoothstep(size,size+.11,length((at+float2(-.05,-.05))*float2(1,1.3))));
+            float3 stone = lerp(float3(.4,.36,.31),float3(.62,.56,.47),r.x)*(at.x+at.y < 0 ? 1.12 : .86);
+            way = lerp(way,stone,seen*(1-smoothstep(size-.03,size+.03,reachOut)));
+        }
+        {
+            // Horseshoes, open at the heel.
+            float2 cell = p*float2(1.15,1.15), id = floor(cell), r = w.hash2(id+77.7);
+            float2 at = (frac(cell)-.5-(r-.5)*.5)/1.15;
+            float turn = (r.x-.5)*1.4;
+            at = float2(at.x*cos(turn)-at.y*sin(turn),at.x*sin(turn)+at.y*cos(turn));
+            float shoe = (1-smoothstep(.016,.032,abs(length(at*float2(1,.86))-.068)))*step(-.035,at.y);
+            way *= 1-.3*shoe*SEEN(.05)*step(.58,w.hash(id+3.9))*smoothstep(-.25,-.5,edge);
+        }
+    }
+    else
+    {
+        bool alley = surface > 3.5;
+        float2 size = alley ? float2(.27,.135) : float2(.68,.46);
+        float course = floor(p.y/size.y+.5), slide = alley ? .5*fmod(abs(course),2) : .5*fmod(abs(course),2)+.22*(w.hash(float2(course,3))-.5);
+        float along = p.x/size.x-slide, stoneId = floor(along+.5);
+        // Now and then two flags were cut as one.
+        float pair = floor(stoneId*.5), joined = alley ? 0 : step(.8,w.hash(float2(pair,course)+13));
+        float2 id = float2(joined > .5 ? pair+.37 : stoneId,course);
+        float2 at = float2((along-(joined > .5 ? pair*2+.5 : stoneId))*size.x,p.y-course*size.y);
+        float2 extent = float2(size.x*(joined > .5 ? 1 : .5),size.y*.5);
+        float2 r = w.hash2(id);
+        float wobble = alley ? .004 : .02;
+        float2 gap = extent-abs(at)-wobble*(float2(w.noise(p*5.1+r*9),w.noise(p*5.1+r.yx*7+40))-.2);
+        float corner = alley ? .022 : .06;
+        float rim = min(min(gap.x,gap.y),corner-length(max(0,corner-gap)))-(alley ? .008 : .017);
+        float body = smoothstep(-max(.006,px*.5),max(.006,px*.5),rim);
+        float3 base = alley ? lerp(float3(.37,.17,.1),float3(.5,.27,.16),r.x) : lerp(float3(.4,.36,.32),float3(.63,.57,.48),r.x);
+        base = lerp(base,base*float3(.86,.95,1.12),step(.66,r.y));
+        base = lerp(base,grey*(alley ? float3(1.25,.95,.8) : float3(1.1,1.02,.92)),.2);
+        base *= 1+.14*(broad-.5)+SEEN(.2)*.12*(w.noise(p*4.3+r*5)-.5)+SEEN(.05)*.09*(w.noise(p*23)-.5);
+        // Light catches the south-west rims, and feet have polished the middle of the street.
+        float bevel = (1-smoothstep(0,alley ? .016 : .036,rim))*SEEN(.06);
+        float lit = (gap.x < gap.y ? -sign(at.x) : -sign(at.y));
+        base *= 1+bevel*(lit > 0 ? .14 : -.2);
+        base *= lerp(.93,1.05,smoothstep(.15,1.3,-edge));
+        float crack = step(.86,w.hash(id+31))*(1-smoothstep(.004,.013,abs(at.x*.7+at.y*.5+.05*(w.noise(p*8)-.5))));
+        if (!alley) base *= 1-.28*crack*SEEN(.035);
+        float moss = smoothstep(.45,.75,mid*.5+wide*.5+.35*smoothstep(-.7,0,edge));
+        float3 joint = lerp(float3(.2,.16,.12),float3(.17,.24,.07),moss*(alley ? .35 : .8));
+        float3 mean = lerp(base,joint,alley ? .17 : .12);
+        way = lerp(mean,lerp(joint,base,body),SEEN(alley ? .13 : .3));
+        if (alley)
+        {
+            float curb = 1-smoothstep(.0,.02+px,abs(edge+.13)-.1);
+            float3 stone = float3(.5,.46,.4)*(1+.22*(w.hash(floor((p.x+p.y)*2.2).xx)-.5));
+            way = lerp(way,stone,curb*.85);
+        }
+    }
+    // The grass stands above the road and shades its rim.
+    way *= 1-(surface > 2.5 ? .14 : .22)*smoothstep(-.2,-.02,reach)*SEEN(.3);
+    float tip = smoothstep(.0,.05,reach)*(1-smoothstep(.08,.26,reach));
+    land *= 1+.13*tip*green*SEEN(.2);
+    // Feet spill a little earth onto the verge.
+    float spill = (1-smoothstep(0,.75,edge))*smoothstep(.45,.8,clump)*(surface < 2.5 ? .4 : .14);
+    land = lerp(land,lerp(land,float3(.42,.27,.12),.6),spill);
+    land = lerp(land,way,inside);
+}
+float up = saturate(Facing.z);
+Shade = land*lerp(float3(.19,.208,.272),float3(.219,.219,.228),up);
+return land*lerp(float3(1,1,1),float3(1.025,1.0,.965),up);
+#undef SEEN

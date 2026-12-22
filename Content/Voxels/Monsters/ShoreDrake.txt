@@ -1,0 +1,15 @@
+30 61 25 37 11 46
+ShoreDrake.body
+ShoreDrake.foreL
+ShoreDrake.foreLFoot
+ShoreDrake.foreR
+ShoreDrake.foreRFoot
+ShoreDrake.head
+ShoreDrake.hindL
+ShoreDrake.hindLFoot
+ShoreDrake.hindR
+ShoreDrake.hindRFoot
+ShoreDrake.jaw
+ShoreDrake.tail
+ShoreDrake.tail2
+ShoreDrake.tail3

@@ -52,6 +52,8 @@ public:
 
     /** Loads the clips once. Returns nullptr if the file is missing or malformed. */
     static const FHeirMotion* Get();
+    /** The clips of a rider, baked beside the horse. */
+    static const FHeirMotion* Riding();
 
     int32 Find(FName Name) const;
     const FClip& Clip(int32 Id) const { return Clips[Id]; }

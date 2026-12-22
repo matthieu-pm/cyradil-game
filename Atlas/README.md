@@ -20,13 +20,13 @@ A branch is a practical promise. Reopen Flood Ledger and the post can follow a f
 
 | Evidence | Status and use |
 |---|---|
-| [Project guide](../README.md), [Village.cpp](../Source/Cyradil/Village.cpp), [WildWolf.cpp](../Source/Cyradil/WildWolf.cpp) | Established home, grandfather, abandoned hall, village, neighbours, hillside pack and level 1–100 heir. The empty board and level-zero hall remain intact. Human, Elf, Ash and Ember are available throughout. No homeland is assigned by appearance. |
+| [Project guide](../README.md), [Village.cpp](../Source/Cyradil/Village.cpp), [Region.cpp](../Source/Cyradil/Region.cpp) | Established home, grandfather, abandoned hall, village, neighbours, hillside pack and level 1–100 heir. The empty board and level-zero hall remain intact. Human, Elf, Ash and Ember are available throughout. No homeland is assigned by appearance. |
 | [Highlands](../Art/highlands.py), [village art](../Art/village.py), [survey exports](../Content/Voxels/Village) | Established 450 × 350 m site. The survey reads exported trunks and plot bounds, the river function, fords, fields and orchards. It illustrates the lanes, contours, garden, market and roofs schematically. |
 | [Deepbell](../Art/Mines/README.md), [Watchers’ Vault](../Art/Dungeon/README.md), [seeded themes](../Art/Dungeon/Themes/README.md) | Separate previews. Proposed anchors are the eastern lime workings and the old March inspection bridge. Forest goes to Elder Ricks, Desert to the Empty Aqueduct, Mountain to Enrai Steps, Mine to Flue Nine and Tomb to the Index of Sleep. Seeds can vary internal rooms without moving their entrances. |
 | Medieval map, [Harbor](../Art/Harbor/README.md), [Kingdom](../Art/Kingdom/README.md) | Separate medieval preview proposed as Wickbarrow’s keep district. The harbour assembly is a static art scene. Reuse its quay at Pearmouth and its vessels along the Sound. Kingdom and siege assets suit Tithe Cut. |
 | [Canal town](../Art/Japanese/README.md), [Dojo](../Art/Dojo/README.md), model, goblin and skeleton showcases | Art or presentation assets. Canal streets and training equipment suit Mizukai. Goblins can work the Sula pits, skeletons can guard the old Index. No showcase stage becomes a geographical place. |
 
-Everything beyond those established bounds is new design, including the river name, wider history, proposed missions and all placements of previews. This package changes no game state or playable terrain.
+Everything beyond those established bounds is new design, including the river name, wider history, proposed missions and all placements of previews. The game now builds all of it as [one open world](../README.md#the-wide-world), using the levels, realms and routes from this atlas.
 
 ## Choosing the coastline
 

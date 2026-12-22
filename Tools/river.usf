@@ -20,11 +20,12 @@ WaterPattern w;
 float t = Seconds;
 float2 p = Meters.xy;
 float2 flow = float2(p.x, Stream.x);
-flow.y = lerp(flow.y,p.y,Dusk);
+flow.y = lerp(flow.y,p.y,max(Dusk,Stream.y));
 float side = abs(flow.y);
-float arch = exp2(-.45 * abs(p.x-7.0));
-arch *= 1-Dusk;
-float shoulder = smoothstep(2.4,5.1,side)*(1-Dusk);
+float arch = exp2(-.45 * abs(p.x+7.0));
+// Still pools have no bridge or banks to break the current.
+arch *= (1-Dusk)*(1-Stream.y);
+float shoulder = smoothstep(2.4,5.1,side)*(1-Dusk)*(1-Stream.y);
 flow.y += flow.y * arch * .09 + .085*sin(flow.x*2.7 + flow.y*1.6) * shoulder;
 // Offset the streamlines at exposed stones and leave broken foam downstream.
 float turbulence = 0;

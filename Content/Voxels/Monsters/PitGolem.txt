@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+PitGolem.armL
+PitGolem.armR
+PitGolem.handL
+PitGolem.handR
+PitGolem.head
+PitGolem.hips
+PitGolem.legL
+PitGolem.legR
+PitGolem.shinL
+PitGolem.shinR
+PitGolem.torso

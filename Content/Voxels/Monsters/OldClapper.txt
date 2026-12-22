@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+OldClapper.body
+OldClapper.head
+OldClapper.tipL
+OldClapper.tipR
+OldClapper.wingL
+OldClapper.wingR

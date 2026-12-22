@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Claykin.armL
+Claykin.armR
+Claykin.handL
+Claykin.handR
+Claykin.head
+Claykin.hips
+Claykin.legL
+Claykin.legR
+Claykin.shinL
+Claykin.shinR
+Claykin.torso

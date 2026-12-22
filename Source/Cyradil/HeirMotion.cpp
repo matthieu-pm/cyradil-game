@@ -18,6 +18,13 @@ const FHeirMotion* FHeirMotion::Get()
     return bLoaded ? &Motion : nullptr;
 }
 
+const FHeirMotion* FHeirMotion::Riding()
+{
+    static FHeirMotion Motion;
+    static const bool bLoaded = Motion.Load(FPaths::ProjectContentDir() / TEXT("Voxels/Heir/riding.bin"));
+    return bLoaded ? &Motion : nullptr;
+}
+
 bool FHeirMotion::Load(const FString& Path)
 {
     TArray<uint8> Bytes;

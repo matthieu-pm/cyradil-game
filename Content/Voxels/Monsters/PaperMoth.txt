@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+PaperMoth.body
+PaperMoth.head
+PaperMoth.underL
+PaperMoth.underR
+PaperMoth.wingL
+PaperMoth.wingR

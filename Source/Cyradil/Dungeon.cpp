@@ -1,4 +1,5 @@
 #include "Dungeon.h"
+#include "DungeonDress.h"
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "Camera/CameraActor.h"
@@ -38,34 +39,6 @@ void ReadDungeon(const TCHAR* File, int32 Count, Callback Apply)
 FVector Position(const TArray<FString>& Fields, int I)
 {
     return FVector(FCString::Atod(*Fields[I]),FCString::Atod(*Fields[I+1]),FCString::Atod(*Fields[I+2]));
-}
-}
-
-namespace
-{
-struct FDungeonStyle
-{
-    const TCHAR* Name;
-    const TCHAR* Lamp;
-    const TCHAR* Sky;
-    const TCHAR* Fill;
-};
-constexpr FDungeonStyle Styles[] = {
-    {TEXT("Desert"),TEXT("ffb64d"),TEXT("ffdda3"),TEXT("67e8ed")},
-    {TEXT("Forest"),TEXT("b7ff68"),TEXT("83bca6"),TEXT("ffe282")},
-    {TEXT("Mountain"),TEXT("ff9839"),TEXT("aecbff"),TEXT("78dfff")},
-    {TEXT("Mine"),TEXT("ff8638"),TEXT("80739e"),TEXT("55cfff")},
-    {TEXT("Tomb"),TEXT("43ffe1"),TEXT("876fa9"),TEXT("cb75ff")}
-};
-
-FVector RoomCenter(int C, int Height)
-{
-    return FVector(C/Dungeon::Width*Dungeon::Pitch,(C%Dungeon::Width-Dungeon::Start)*Dungeon::Pitch,Height);
-}
-
-FVector Axis(int D)
-{
-    return FVector(Dungeon::North[D],Dungeon::East[D],0);
 }
 }
 
@@ -133,7 +106,7 @@ void ADungeonController::Build()
         return;
     }
 
-    const auto& Style = Styles[ThemeIndex];
+    const auto& Style = Dungeon::Styles[ThemeIndex];
     const auto Theme = static_cast<Dungeon::ETheme>(ThemeIndex);
     Plan = Dungeon::Generate(Theme,Seed);
     Moon->SetLightColor(FLinearColor::FromSRGBColor(FColor::FromHex(Style.Sky)));
@@ -147,150 +120,7 @@ void ADungeonController::Build()
         Box->SetCollisionProfileName(TEXT("BlockAll"));
         Box->RegisterComponent();
     };
-    auto Beacon = [&](FVector P) {
-        Add(Prefix+TEXT("Beacon"),P);
-        Add(Prefix+TEXT("Glow"),P,0,1,TEXT("Glow"));
-        Block(P,60,60,150);
-        Light(P+FVector(0,0,180),490,535,Style.Lamp);
-    };
-
-    Add(TEXT("Pit"),FVector(3000,0,0));
-    TreasureCount = 0;
-    for (int C=0; C<Dungeon::Count; ++C)
-    {
-        const auto& Room = Plan[C];
-        if (!Room.Mask) continue;
-        const FVector P = RoomCenter(C,Room.Height);
-        const int Variant = Room.Style;
-        Light(P+FVector(0,0,380),980,830,Style.Fill);
-        if (Room.Pit)
-        {
-            for (int S : {-1,1})
-            {
-                Block(P+FVector(300*S,0,-38),300,900,38);
-                Block(P+FVector(0,300*S,-38),300,300,38);
-            }
-            Add(Prefix+TEXT("PitRim"),P);
-            Light(P-FVector(0,0,105),740,430,Style.Lamp);
-        }
-        else Block(P-FVector(0,0,38),Dungeon::RoomSize,Dungeon::RoomSize,38);
-        for (int X=-375; X<=375; X+=150)
-            for (int Y=-375; Y<=375; Y+=150)
-            {
-                if (Room.Pit && FMath::Abs(X)<150 && FMath::Abs(Y)<150) continue;
-                const bool Border = FMath::Abs(X)==375 || FMath::Abs(Y)==375;
-                const int Tile = Border || (X+2*Y+Variant)%7==0 ? 1 : 0;
-                Add(Prefix+TEXT("Floor")+FString::FromInt(Tile),P+FVector(X,Y,0),90*((X-Y)/150%4));
-            }
-        for (int X=-300; X<=300; X+=300)
-            for (int Y=-300; Y<=300; Y+=300)
-                if (X || Y) Add(Prefix+TEXT("Foundation"),P+FVector(X,Y,-38));
-        if (!Room.Pit && !Room.Trap) Add(Prefix+TEXT("Floor2"),P+FVector(0,0,3));
-        for (int D=0; D<4; ++D)
-        {
-            const FVector N = Axis(D), E = Axis((D+1)%4);
-            const FVector Edge = P+N*450;
-            const FVector Corner = P+(N+E)*420;
-            Add(Prefix+TEXT("Pier"),Corner);
-            Block(Corner,65,65,330);
-            for (int J=-1; J<=1; ++J)
-            {
-                if (J==0 && Room.Open(D)) continue;
-                const FVector Wall = Edge+E*(300*J);
-                if ((Theme==Dungeon::ETheme::Mountain && (D==2 || (D+Variant)%3==0)) ||
-                    (Theme==Dungeon::ETheme::Forest && (D==2 || (Variant+D+J)%4==0)))
-                {
-                    Add(Prefix+TEXT("Rail"),Wall,90*D);
-                    Block(Wall,30,300,100,D);
-                    continue;
-                }
-                const int Type = J==0 ? 1 : (Variant+D+J+1)%3;
-                Add(Prefix+TEXT("Wall")+FString::FromInt(Type),Wall,90*D);
-                Block(Wall,Type==2 ? 110 : 62,300,330,D);
-            }
-            if (!Room.Open(D)) continue;
-            Add(Prefix+TEXT("Arch"),Edge,90*D);
-            for (int S : {-1,1}) Block(Edge+E*(125*S),65,50,300,D);
-            if (D>=2) continue;
-            const auto& Other = Plan[Dungeon::Neighbor(C,D)];
-            const int Delta = Other.Height-Room.Height;
-            const int Up = Delta<0 ? D+2 : D;
-            const FVector Along = Axis(Up);
-            const FVector Low = Delta<0 ? Edge+N*600+FVector(0,0,Delta) : Edge;
-            if (Delta)
-            {
-                Add(Prefix+TEXT("Stairs"),Low+Along*150,90*Up);
-                for (int I=0; I<10; ++I)
-                    Block(Low+Along*(15+30*I)-FVector(0,0,42),30,300,42+12*(I+1),Up);
-            }
-            const bool Tunnel = (Variant+D)%3==0 || Theme==Dungeon::ETheme::Mine;
-            for (int I=Delta ? 1 : 0; I<2; ++I)
-            {
-                const FVector Mid = Low+Along*(150+300*I)+FVector(0,0,FMath::Abs(Delta));
-                Add(Prefix+TEXT("Bridge"),Mid,90*Up);
-                Block(Mid-FVector(0,0,42),300,300,42,Up);
-                for (int S : {-1,1})
-                    Add(Prefix+(Tunnel ? TEXT("Wall0") : TEXT("Rail")),Mid+E*(S*140),90*(D+S));
-            }
-            for (int S : {-1,1}) Block(Low+Along*300+E*(S*144),600,22,450,D);
-            Light(Low+Along*300+FVector(0,0,320),520,590,Style.Lamp);
-        }
-        for (int S : {-1,1})
-        {
-            if (Room.Pit)
-            {
-                Beacon(P+FVector(310*S,310,0));
-                Add(Prefix+TEXT("Pier"),P+FVector(310*S,-310,0));
-                Block(P+FVector(310*S,-310,0),70,70,330);
-                continue;
-            }
-            const int Turn = C==Dungeon::Start || Room.Treasure ? 0 : Variant%4;
-            const FVector Side = Axis((Turn+1)%4)*S;
-            Beacon(P+Axis(Turn)*287+Side*148);
-            const int Prop = S<0 || Theme==Dungeon::ETheme::Tomb ? 0 : 1+Variant%2;
-            const FVector At = P+Axis(Turn)*275+Side*290;
-            Add(Prefix+TEXT("Prop")+FString::FromInt(Prop),At,90*Turn);
-            Block(At,130,110,175,Turn);
-            if (Theme==Dungeon::ETheme::Mine || Theme==Dungeon::ETheme::Tomb)
-                Light(At+FVector(0,0,165),210,330,Style.Fill);
-            const FVector Back = P-Axis(Turn)*280+Side*285;
-            if (Theme==Dungeon::ETheme::Mine && S<0)
-            {
-                Add(TEXT("Rails1"),Back,90*Turn);
-                Add(TEXT("Cart1"),Back+FVector(0,0,16),90*Turn);
-            }
-            else if (Room.Trap)
-            {
-                Add(Prefix+TEXT("Pier"),Back);
-            }
-            else
-            {
-                const int Detail = S<0 ? 1+Variant%2 : 2-Variant%2;
-                Add(Prefix+TEXT("Prop")+FString::FromInt(Detail),Back,90*Turn);
-            }
-            Block(Back,130,110,135,Turn);
-        }
-        if (Room.Treasure)
-        {
-            const FVector At = P+FVector(0,220,0);
-            Add(TEXT("Chest90"),At);
-            Add(TEXT("Lid90"),At+FVector(36,0,72*.59),0,1,TEXT("Lid"));
-            Block(At,72,90,72);
-            ++TreasureCount;
-        }
-        if (Room.Trap)
-        {
-            Add(TEXT("Plate"),P+FVector(0,0,5));
-            Add(TEXT("Spikes"),P+FVector(0,0,11),0,1,TEXT("Trap"));
-        }
-        if (C==Dungeon::Start)
-        {
-            const FVector At = P+FVector(70,-156,0);
-            Add(TEXT("Rubble60"),At);
-            Add(TEXT("Switch"),At+FVector(0,0,63),0,1,TEXT("Lever"));
-            Block(At,65,65,60);
-        }
-    }
+    TreasureCount = Dungeon::Dress(Plan,Theme,Prefix,Style.Lamp,Style.Fill,Add,Block,Light);
     UE_LOG(LogTemp,Display,TEXT("Dungeon %s seed %d, %d chests"),Style.Name,Seed,TreasureCount);
 }
 
@@ -301,8 +131,8 @@ void ADungeonController::BeginPlay()
     FString ThemeName;
     if (FParse::Value(FCommandLine::Get(),TEXT("DungeonTheme="),ThemeName))
     {
-        for (int I=0; I<UE_ARRAY_COUNT(Styles); ++I)
-            if (ThemeName.Equals(Styles[I].Name,ESearchCase::IgnoreCase)) ThemeIndex = I;
+        for (int I=0; I<UE_ARRAY_COUNT(Dungeon::Styles); ++I)
+            if (ThemeName.Equals(Dungeon::Styles[I].Name,ESearchCase::IgnoreCase)) ThemeIndex = I;
         if (ThemeIndex==INDEX_NONE) UE_LOG(LogTemp,Warning,TEXT("Unknown dungeon theme %s, loading vault"),*ThemeName);
     }
     FParse::Value(FCommandLine::Get(),TEXT("DungeonSeed="),Seed);
@@ -456,7 +286,7 @@ void ADungeonHUD::DrawHUD()
         constexpr float Gap = 31, X0 = 53, Y0 = 198;
         const FLinearColor Gold(1,.72f,.24f), Ink(.014f,.012f,.026f,.86f);
         DrawRect(Ink,20,20,190,232);
-        DrawText(FString::Printf(TEXT("%s    /    %d"),Styles[Controller->ThemeIndex].Name,Controller->Seed),
+        DrawText(FString::Printf(TEXT("%s    /    %d"),Dungeon::Styles[Controller->ThemeIndex].Name,Controller->Seed),
                  FLinearColor::White,34,32,nullptr,1.25f);
         int Opened = 0;
         for (int C=0; C<Dungeon::Count; ++C)
@@ -471,7 +301,7 @@ void ADungeonHUD::DrawHUD()
             if (Room.Treasure)
             {
                 const auto* Lid = Controller->Mechanisms.FindByPredicate([&](const auto& Item) {
-                    return Item.Action==TEXT("Lid") && FVector::Dist2D(Item.Pivot,RoomCenter(C,0))<450;
+                    return Item.Action==TEXT("Lid") && FVector::Dist2D(Item.Pivot,Dungeon::RoomCenter(C,0))<450;
                 });
                 if (Lid && Lid->Open) ++Opened;
                 else DrawRect(Gold,X-5,Y-5,10,10);
@@ -504,7 +334,7 @@ void ADungeonController::Smoke()
             check(Prompt.Contains(TEXT("Disarm")));
             Interact(0,true);
             check(!bArmed);
-            FScreenshotRequest::RequestScreenshot(FString(Styles[ThemeIndex].Name)+TEXT(".png"),true,false);
+            FScreenshotRequest::RequestScreenshot(FString(Dungeon::Styles[ThemeIndex].Name)+TEXT(".png"),true,false);
             ++Step;
             Next = Elapsed+.6f;
             return;
@@ -544,7 +374,7 @@ void ADungeonController::Smoke()
         if (Step==3)
         {
             check(Prompt.Contains(TEXT("Close")));
-            FScreenshotRequest::RequestScreenshot(FString(Styles[ThemeIndex].Name)+TEXT("Chest.png"),true,false);
+            FScreenshotRequest::RequestScreenshot(FString(Dungeon::Styles[ThemeIndex].Name)+TEXT("Chest.png"),true,false);
             ++Step;
             Next = Elapsed+.6f;
             return;
@@ -555,7 +385,7 @@ void ADungeonController::Smoke()
                 if (Plan[C].Pit)
                 {
                     Hero->GetCharacterMovement()->StopMovementImmediately();
-                    Hero->SetActorLocation(RoomCenter(C,Plan[C].Height+105));
+                    Hero->SetActorLocation(Dungeon::RoomCenter(C,Plan[C].Height+105));
                     break;
                 }
             ++Step;
@@ -571,7 +401,7 @@ void ADungeonController::Smoke()
             return;
         }
         check(Prompt.Contains(TEXT("Disarm")));
-        UE_LOG(LogTemp,Display,TEXT("CYRADIL DUNGEON PASS %s"),Styles[ThemeIndex].Name);
+        UE_LOG(LogTemp,Display,TEXT("CYRADIL DUNGEON PASS %s"),Dungeon::Styles[ThemeIndex].Name);
         FPlatformMisc::RequestExit(false);
         return;
     }

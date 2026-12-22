@@ -1,0 +1,7 @@
+// Broad cumulus shapes a street or two across, their rims soft over a few metres.
+float2 p = Place.xy*.01-float2(2.1,3.2)*Seconds;
+float2 warp = float2(w.noise(p*.028+9),w.noise(p*.028+77))*16;
+float cover = w.noise((p+warp)*.0125)*.7+w.noise((p+warp)*.036+31)*.3;
+cover = smoothstep(.52,.64,cover)*smoothstep(0,4000,Place.x-Edge);
+// Skylight still reaches the shade, so the land ends up about a quarter darker.
+return 1-.4*cover;

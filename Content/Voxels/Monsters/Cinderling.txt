@@ -1,0 +1,13 @@
+30 61 25 37 11 46
+Cinderling.armL
+Cinderling.armR
+Cinderling.flame
+Cinderling.handL
+Cinderling.handR
+Cinderling.head
+Cinderling.hips
+Cinderling.legL
+Cinderling.legR
+Cinderling.shinL
+Cinderling.shinR
+Cinderling.torso

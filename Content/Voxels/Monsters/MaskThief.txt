@@ -1,0 +1,10 @@
+30 61 25 37 11 46
+MaskThief.body
+MaskThief.clawL
+MaskThief.clawR
+MaskThief.head
+MaskThief.tail
+MaskThief.tipL
+MaskThief.tipR
+MaskThief.wingL
+MaskThief.wingR

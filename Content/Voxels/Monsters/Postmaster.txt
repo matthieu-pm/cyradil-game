@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+Postmaster.armL
+Postmaster.armR
+Postmaster.body
+Postmaster.head
+Postmaster.hem
+Postmaster.rags

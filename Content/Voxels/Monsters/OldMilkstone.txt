@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+OldMilkstone.body
+OldMilkstone.foreL
+OldMilkstone.foreLFoot
+OldMilkstone.foreR
+OldMilkstone.foreRFoot
+OldMilkstone.head
+OldMilkstone.hindL
+OldMilkstone.hindLFoot
+OldMilkstone.hindR
+OldMilkstone.hindRFoot
+OldMilkstone.tail

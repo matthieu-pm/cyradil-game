@@ -1,0 +1,7 @@
+30 61 25 37 11 46
+Sentinel.body
+Sentinel.pillar0
+Sentinel.pillar1
+Sentinel.pillar2
+Sentinel.pillar3
+Sentinel.ring

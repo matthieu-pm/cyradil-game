@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+DrumOni.armL
+DrumOni.armR
+DrumOni.handL
+DrumOni.handR
+DrumOni.head
+DrumOni.hips
+DrumOni.legL
+DrumOni.legR
+DrumOni.shinL
+DrumOni.shinR
+DrumOni.torso

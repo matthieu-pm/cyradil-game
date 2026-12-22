@@ -1,0 +1,13 @@
+float3 pigment = Tint.rgb;
+float grey = dot(pigment,float3(.3,.59,.11));
+pigment = max(0,lerp(grey.xxx,pigment,1.02));
+float2 root = Root.xy*.01;
+float own = w.hash(floor(root*4)), patch = w.noise(root*.09);
+// Neighbours differ a little, and whole stands lean warm or cool together.
+pigment *= .93+.14*own;
+pigment *= lerp(float3(.94,1.0,1.05),float3(1.05,1.0,.95),patch);
+float up = saturate(Facing.z), high = saturate((Place.z-Root.z)/max(30,Top));
+Shade = pigment*lerp(float3(.188,.212,.262),float3(.222,.226,.222),up);
+Shade += pigment*float3(.05,.05,.03)*up*high*high;
+// Leaves low in the crown sit in the shade of the rest.
+return pigment*lerp(.9,1.05,high)*lerp(float3(1,1,1),float3(1.03,1.0,.96),up);

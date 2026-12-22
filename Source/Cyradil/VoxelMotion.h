@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
+#include "Serialization/MemoryReader.h"
 
 struct FVoxelMotion
 {
@@ -39,6 +40,40 @@ struct FVoxelMotion
             Poses.Emplace(FQuat(P[3],P[4],P[5],P[6]).GetNormalized(),
                 FVector(P[0],P[1],P[2]),FVector(P[7],P[8],P[9]));
         }
+        return true;
+    }
+
+    /** Reads the goblins' own format, whose clips come in the same order. */
+    bool LoadGoblin(const FString& Folder)
+    {
+        TArray<uint8> Bytes;
+        if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Voxels")/Folder/TEXT("motion.bin"))) ||
+            Bytes.Num()<28 || FMemory::Memcmp(Bytes.GetData(),"GOB1",4)) return false;
+        FMemoryReader Reader(Bytes);
+        Reader.Seek(4);
+        int32 Parts = 0, Total = 0;
+        Reader << Parts;
+        if (Parts<1 || Parts>64) return false;
+        for (int32 I=0; I<Count; ++I)
+        {
+            int32 Samples = 0;
+            Reader << Samples;
+            if (Samples<=0 || Samples>900) return false;
+            Start[I] = Total;
+            Frames[I] = Samples+1;
+            Total += Samples+1;
+        }
+        if (Bytes.Num() != Reader.Tell()+int64(Total)*Parts*7*sizeof(float)) return false;
+        const FString Name = FPaths::GetCleanFilename(Folder);
+        for (int32 I=0; I<Parts; ++I) Names.Add(Name/FString::Printf(TEXT("%s_%02d"),*Name,I));
+        Poses.Reserve(Total*Parts);
+        for (int32 I=0; I<Total*Parts; ++I)
+        {
+            float V[7];
+            Reader.Serialize(V,sizeof(V));
+            Poses.Emplace(FQuat(V[3],V[4],V[5],V[6]).GetNormalized(),FVector(V[0],V[1],V[2]));
+        }
+        Fps = 30;
         return true;
     }
 

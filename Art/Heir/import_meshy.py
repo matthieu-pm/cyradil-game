@@ -6,11 +6,14 @@ animated = globals().get('showcase', False)
 stage = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())) / '.artifacts' / ('showcase' if animated else 'meshy')
 name = globals()['character']
 costume = not animated and name.startswith(('Ember', 'Ash')) and name not in ('Ember', 'Ash')
-assert animated or costume or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
+recruit = name in ('Sera', 'Juniper', 'Bastian', 'Nyx', 'Orla')
+assert animated or costume or recruit or name in ('Ash', 'Ember', 'HumanFemale', 'HumanMale', 'ElfFemale', 'ElfMale')
 has_cape = name in ('Ash', 'Ember')
 appearance = 'Showcase' if animated else name.removesuffix('Female').removesuffix('Male')
 if costume:
     appearance = 'Ember' if name.startswith('Ember') else 'Ash'
+if recruit:
+    appearance = 'Recruits'
 folder = f'/Game/Art/{appearance}'
 assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 tools = ue.AssetToolsHelpers.get_asset_tools()
@@ -76,7 +79,7 @@ assert isinstance(mesh, ue.SkeletalMesh)
 slots = mesh.get_editor_property('materials')
 names = {str(slot.get_editor_property('material_slot_name')) for slot in slots}
 ue.log(f'{name} slots {names}')
-parts = ['Body'] if animated or costume else ['Body', 'Coat', 'Gloves', 'Boots']
+parts = ['Body'] if animated or costume or recruit else ['Body', 'Coat', 'Gloves', 'Boots']
 if has_cape:
     parts.append('Cape')
 assert names == {name + part for part in parts}

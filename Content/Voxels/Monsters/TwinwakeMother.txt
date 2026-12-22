@@ -1,0 +1,15 @@
+30 61 25 37 11 46
+TwinwakeMother.body
+TwinwakeMother.foreL
+TwinwakeMother.foreLFoot
+TwinwakeMother.foreR
+TwinwakeMother.foreRFoot
+TwinwakeMother.head
+TwinwakeMother.hindL
+TwinwakeMother.hindLFoot
+TwinwakeMother.hindR
+TwinwakeMother.hindRFoot
+TwinwakeMother.jaw
+TwinwakeMother.tail
+TwinwakeMother.tail2
+TwinwakeMother.tail3

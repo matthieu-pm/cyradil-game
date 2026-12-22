@@ -1,0 +1,12 @@
+30 61 25 37 11 46
+Hammerman.armL
+Hammerman.armR
+Hammerman.handL
+Hammerman.handR
+Hammerman.head
+Hammerman.hips
+Hammerman.legL
+Hammerman.legR
+Hammerman.shinL
+Hammerman.shinR
+Hammerman.torso

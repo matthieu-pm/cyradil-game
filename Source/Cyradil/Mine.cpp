@@ -1,4 +1,5 @@
 #include "Mine.h"
+#include "MineDress.h"
 #include "Cyradil.h"
 #include "Voxel.h"
 #include "Components/BoxComponent.h"
@@ -95,93 +96,12 @@ void AMineController::Build()
         }
         Light(At+FVector(0,0,26),FColor(255,152,64),2200);
     };
-    const TCHAR* Floors[] = {TEXT("FloorDust"),TEXT("FloorGravel"),TEXT("FloorChalk")};
-    const TCHAR* Walls[] = {TEXT("WallBasalt"),TEXT("WallBanded"),TEXT("WallSlate")};
     Plan = Mine::Generate(Seed);
-    for (int C=0; C<Mine::Count; ++C)
-    {
-        const auto& Tile = Plan[C];
-        if (!Tile.Mask) continue;
-        const FVector P = MineCenter(C);
-        const auto Rail = Mine::Track(Tile.Mask);
-        Add(Floors[Tile.Floor],P);
-        Block(P-FVector(0,0,80),600,600,80);
-        Add(UTF8_TO_TCHAR(Rail.Name),P,Rail.Turn);
-        bool Furnished = false;
-        for (int D=0; D<4; ++D)
-        {
-            const FVector N = Along(D), E = Along((D+1)%4);
-            if (!Tile.Open(D) || !Tile.Open((D+1)%4))
-            {
-                const FVector Corner = P+(N+E)*260;
-                Add(TEXT("Pier"),Corner);
-                Block(Corner,80,80,324);
-            }
-            if (Tile.Open(D))
-            {
-                if (D<2 && (C==Mine::Start || (C+D)%3==0))
-                {
-                    const FVector Beam = P+N*280;
-                    auto* Arch = Add(TEXT("Gantry"),Beam,D);
-                    for (int Side : {-1,1}) Block(Beam+E*(188*Side),42,42,278);
-                    Lantern(Beam-E*136+FVector(0,0,213),Arch);
-                }
-                continue;
-            }
-            Add(Walls[Tile.Wall[D]],P+N*260,D);
-            Block(P+N*260,440,80,340,D);
-            if (D==Tile.Deposit)
-            {
-                const FVector Base = C==Mine::Start ? P+E*115 : P;
-                auto* Ore = Add(FString(Minerals[Tile.Ore])+TEXT("Vein"),Base+N*220,D);
-                auto* Solid = Block(Base+N*185,172,70,150,D);
-                Veins.Add(FVein{Ore,Solid,Tile.Ore,Base+N*157});
-                Light(Base+N*100+FVector(0,0,151),Tile.Ore==3 ? FColor(48,204,255) : FColor(255,185,109),880);
-            }
-            else if (!Furnished && D!=2)
-            {
-                Furnished = true;
-                const FVector At = P+N*178;
-                const int Prop = C==Mine::Start ? 0 : Tile.Prop;
-                if (Prop==0)
-                {
-                    Add(TEXT("AssayBench"),At,D);
-                    Block(At,185,80,91,D);
-                    Lantern(At+E*69+FVector(0,0,91));
-                }
-                else if (Prop==1)
-                {
-                    for (int K : {-1,1}) Add(TEXT("Crate"),At+E*(K*36),D);
-                    Add(TEXT("Crate"),At-E*36+FVector(0,0,65),D);
-                    Block(At,144,70,130,D);
-                    Lantern(At+E*36+FVector(0,0,65));
-                }
-                else if (Prop==2)
-                {
-                    Add(TEXT("Glowcaps"),At,D);
-                    Light(At+FVector(0,0,90),FColor(45,235,215),1200);
-                }
-                else if (Prop==3)
-                {
-                    Add(TEXT("Fence"),At,D);
-                    Block(At,220,42,122,D);
-                }
-                else
-                {
-                    struct FDressing { const TCHAR* Name; int Width,Depth,Height; };
-                    constexpr FDressing Props[] = {
-                        {TEXT("Rockfall"),154,68,76},{TEXT("Scree"),0,0,0},
-                        {TEXT("Hoist"),208,76,201},{TEXT("Barricade"),252,76,196},
-                        {TEXT("Kegs"),142,68,88},{TEXT("Crystals"),154,68,148}
-                    };
-                    const auto& Item = Props[Prop-4];
-                    Add(Item.Name,At,D);
-                    if (Item.Height) Block(At,Item.Width,Item.Depth,Item.Height,D);
-                    if (Prop==9) Light(At-N*55+FVector(0,0,150),FColor(91,188,255),1600);
-                }
-            }
-        }
-    }
+    Mine::Dress(Plan,Add,Block,Light,Lantern,[&](int Ore, FVector Base, FVector N, int D) {
+        auto* Body = Add(FString(Minerals[Ore])+TEXT("Vein"),Base+N*220,D);
+        auto* Solid = Block(Base+N*185,172,70,150,D);
+        Veins.Add(FVein{Body,Solid,Ore,Base+N*157});
+    });
     auto* Sun = NewObject<UDirectionalLightComponent>(Stage);
     Sun->SetupAttachment(Root);
     Sun->SetRelativeRotation(FRotator(-61,36,0));
