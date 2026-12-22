@@ -1,4 +1,5 @@
 #include "Cyradil.h"
+#include "Engine/OverlapResult.h"
 
 #if !UE_BUILD_SHIPPING
 #include "Engine/World.h"
@@ -205,7 +206,12 @@ void ACyradilController::SmokeRooms(float Delta)
         const FVector In=Hero->GetActorLocation();
         FCollisionQueryParams Query(NAME_None,true,Hero);
         if (FMath::Abs(In.Z-103)>40) Fail(FString::Printf(TEXT("%s floor is off, hero at %.0f"),*What,In.Z));
-        if (GetWorld()->OverlapBlockingTestByChannel(In+FVector(0,0,30),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(34,80),Query)) Fail(What+TEXT(" entrance is blocked"));
+        TArray<FOverlapResult> Hits;
+        GetWorld()->OverlapMultiByChannel(Hits,In+FVector(0,0,30),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(34,80),Query);
+        for (const auto& Hit : Hits)
+            if (Hit.bBlockingHit && Hit.GetComponent())
+                Fail(FString::Printf(TEXT("%s entrance is blocked by %s of %s at %s, hero at %s"),*What,*Hit.GetComponent()->GetName(),*GetNameSafe(Hit.GetActor()),
+                    *Hit.GetComponent()->Bounds.GetBox().ToString(),*In.ToString()));
         int32 Here=0;
         for (int32 I=0; I<W.People.Num(); ++I)
         {

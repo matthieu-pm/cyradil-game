@@ -304,6 +304,8 @@ private:
     FString Tally(int32 Place) const;
     void Lair(int32 Species, int32 Level, FVector At, int32 Place, bool Leader, bool Below);
     FVector Open(FVector Want, float Girth) const;
+    /** The nearest free standing room that leaves the way in from the door clear. */
+    FVector Aside(FVector Want) const;
     void Stock(int32 Place);
     void Empty(int32 Place, bool Below);
     void Grow(int32 Key, int32 Kind, double E, double N, int32 Level, int32 Place, FIntPoint Tile = FIntPoint::ZeroValue);

@@ -75,6 +75,21 @@ FVector FWideWorld::Open(FVector Want, float Girth) const
     return Want;
 }
 
+FVector FWideWorld::Aside(FVector Want) const
+{
+    const auto Clears=[&](const FVector& At) { return FMath::PointDistToSegment(At,Door,Door+FVector(90,0,0))>=115; };
+    if (Clears(Want)) return Want;
+    FCollisionQueryParams Query(NAME_None,true,Owner.Hero);
+    const FVector Chest(0,0,130);
+    for (int32 I=0; I<160; ++I)
+    {
+        const FVector At = Want+FRotator(0,I%16*22.5f,0).Vector()*(20*(I/16+1));
+        if (!Clears(At) || Owner.GetWorld()->LineTraceTestByChannel(Want+Chest,At+Chest,ECC_Pawn,Query)) continue;
+        if (!Owner.GetWorld()->OverlapBlockingTestByChannel(At+FVector(0,0,105),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(50,95),Query)) return At;
+    }
+    return Want;
+}
+
 void FWideWorld::Lair(int32 Species, int32 Level, FVector At, int32 Place, bool Leader, bool Below)
 {
     if (Species<0) return;

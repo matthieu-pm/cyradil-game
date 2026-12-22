@@ -328,7 +328,7 @@ void FWideWorld::TickPeople(float Delta)
         Body->Animate(Delta,2);
     }
     if (!Next || Shown>=Crowd) return;
-    if (Next->Way==INDEX_NONE && !Next->bRoom) Next->At = Open(Next->At,34);
+    if (Next->Way==INDEX_NONE) Next->At = Next->bRoom ? Aside(Next->At) : Open(Next->At,34);
     if (Next->Role!=FPerson::Guard) Next->Body = Embody(*Next);
     else
     {
